@@ -4,8 +4,13 @@
   <a href="https://glaucia86.github.io/keykin/"><img alt="Live site availability" src="https://img.shields.io/website?url=https%3A%2F%2Fglaucia86.github.io%2Fkeykin%2F&amp;up_message=online&amp;up_color=037a55&amp;down_message=offline&amp;down_color=c33a3a&amp;label=Site&amp;logo=githubpages&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
   <a href="https://github.com/glaucia86/keykin/actions/workflows/ci.yml"><img alt="CI on main" src="https://img.shields.io/github/actions/workflow/status/glaucia86/keykin/ci.yml?branch=main&amp;label=CI&amp;logo=githubactions&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
   <a href="https://github.com/glaucia86/keykin/actions/workflows/pages/pages-build-deployment"><img alt="Latest GitHub Pages deployment" src="https://img.shields.io/github/deployments/glaucia86/keykin/github-pages?label=Deploy&amp;logo=github&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
-  <a href="tsconfig.json"><img alt="TypeScript 7.1.2 in strict mode" src="https://img.shields.io/badge/TypeScript-7.1.2-3047ee?logo=typescript&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/glaucia86/keykin?label=License&amp;color=ffcc4c&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
+</p>
+<p align="center">
+  <a href="tsconfig.json"><img alt="TypeScript 7.1.2 in strict mode" src="https://img.shields.io/badge/TypeScript-7.1.2-3047ee?logo=typescript&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
+  <a href="src/kin.ts"><img alt="Three.js 0.180.0" src="https://img.shields.io/badge/Three.js-r180-3047ee?style=for-the-badge&amp;logo=threedotjs&amp;logoColor=white&amp;labelColor=191a23"></a>
+  <a href="src/play.ts"><img alt="WebGL 2 and Canvas 2D" src="https://img.shields.io/badge/WebGL_2-Canvas_2D-006850?style=for-the-badge&amp;labelColor=191a23"></a>
+  <a href="src/film.ts"><img alt="WebCodecs H.264" src="https://img.shields.io/badge/WebCodecs-H.264-006850?style=for-the-badge&amp;labelColor=191a23"></a>
 </p>
 
 <p align="center">
@@ -21,19 +26,20 @@
 
 Start with [Boko’s fictional year](https://glaucia86.github.io/keykin/studio/) and select **Play demo**. You can explore the whole studio without signing in, installing anything or sharing a file.
 
-Built by [Glaucia Lemos](https://github.com/glaucia86) with **TypeScript 7** in strict mode, Three.js and WebCodecs.
+Built by [Glaucia Lemos](#about-the-creator) · [Technology stack](#technology-stack) · [Contribute](CONTRIBUTING.md) · [Get help](SUPPORT.md)
 
 ## Contents
 
 1. [Why I built Keykin](#why-i-built-keykin)
 2. [From desktop to pocket](#from-desktop-to-pocket)
 3. [Privacy and data handling](#privacy-and-data-handling)
-4. [Architecture](#architecture)
+4. [Architecture](#architecture) and [technology stack](#technology-stack)
 5. [Counting tokens](#counting-tokens)
 6. [How the film is made](#how-the-film-is-made)
 7. [GitHub duo](#github-duo)
 8. [Run Keykin locally](#run-keykin-locally)
 9. [Build, test and contribute](#build-test-and-contribute)
+10. [About the creator](#about-the-creator)
 
 ## Why I built Keykin
 
@@ -128,7 +134,11 @@ The main page receives your selection before the parser is isolated. Use a build
 
 Keykin is a static web app. A local import supplies the main character. An optional public GitHub search supplies a teammate. The renderer consumes a summary of the selected period, so it never needs the conversation transcript.
 
-![The isolated local parser returns monthly totals. Optional public GitHub searches return counts. A period snapshot drives the Three.js scene and Canvas 2D composition for the studio, portrait and film.](docs/images/architecture.png)
+[![Local Codex files go to an isolated reader. Monthly summaries shape the character. Public GitHub counts can add a teammate. The browser renders the studio, Kin Code, PNGs and film.](docs/images/architecture.png)](docs/images/architecture.png)
+
+[Full-size diagram](docs/images/architecture.png) · [Accessible HTML source](docs/architecture.html) · [Privacy guide](docs/privacy.md)
+
+The dashed green path starts with the public handle you enter. The local reader has no network access. A Kin Code takes its six characters from appearance and rhythm, so a friend can meet your companion without receiving your session history.
 
 ### Where the boundary sits
 
@@ -136,6 +146,21 @@ Keykin is a static web app. A local import supplies the main character. An optio
 2. [The worker](src/reader.ts) streams JSONL, decompresses Zstandard files and skips lines larger than 96 KiB. It returns monthly totals, active-day counts, activity bands, coverage warnings and the available token breakdown. Raw messages, paths and response IDs stay out of the summary.
 3. [`snapshot()`](src/film.ts) selects a month or the year. [`traits()`](src/art.ts) uses a seeded generator so the same snapshot and palette reproduce the same character.
 4. [Three.js](src/kin.ts) draws the character. [Canvas 2D](src/film.ts) combines that rendering with backgrounds, captions and credits.
+
+### Technology stack
+
+| Where it runs | Technologies |
+| --- | --- |
+| [Browser interface](src/index.html) | <img alt="HTML5" src="https://img.shields.io/badge/HTML5-252637?style=flat-square&amp;logo=html5&amp;logoColor=white"> <img alt="CSS" src="https://img.shields.io/badge/CSS-252637?style=flat-square&amp;logo=css&amp;logoColor=white"> <img alt="TypeScript 7.1.2" src="https://img.shields.io/badge/TypeScript_7.1.2-3047ee?style=flat-square&amp;logo=typescript&amp;logoColor=white"> |
+| [3D and motion](src/kin.ts) | <img alt="Three.js r180" src="https://img.shields.io/badge/Three.js_r180-3047ee?style=flat-square&amp;logo=threedotjs&amp;logoColor=white"> <img alt="WebGL 2" src="https://img.shields.io/badge/WebGL_2-252637?style=flat-square&amp;logo=webgl&amp;logoColor=white"> <img alt="GLSL" src="https://img.shields.io/badge/GLSL-252637?style=flat-square"> <img alt="Canvas 2D" src="https://img.shields.io/badge/Canvas_2D-252637?style=flat-square"> <img alt="Device Orientation" src="https://img.shields.io/badge/Device_Orientation-252637?style=flat-square"> |
+| [Local import](src/isolate.html) | <img alt="Web Workers" src="https://img.shields.io/badge/Web_Workers-006850?style=flat-square"> <img alt="MessageChannel" src="https://img.shields.io/badge/MessageChannel-006850?style=flat-square"> <img alt="CSP" src="https://img.shields.io/badge/CSP-006850?style=flat-square"> <img alt="File System Access" src="https://img.shields.io/badge/File_System_Access-006850?style=flat-square"> <img alt="fzstd" src="https://img.shields.io/badge/fzstd-006850?style=flat-square"> |
+| [Sound and film](docs/rendering.md) | <img alt="Web Audio" src="https://img.shields.io/badge/Web_Audio-252637?style=flat-square"> <img alt="WebCodecs" src="https://img.shields.io/badge/WebCodecs-3047ee?style=flat-square"> <img alt="H.264" src="https://img.shields.io/badge/H.264-252637?style=flat-square"> <img alt="AAC" src="https://img.shields.io/badge/AAC-252637?style=flat-square"> <img alt="mp4-muxer" src="https://img.shields.io/badge/mp4--muxer-252637?style=flat-square"> |
+| [Opt-in integrations](src/public.ts) | <img alt="GitHub REST API" src="https://img.shields.io/badge/GitHub_REST_API-006850?style=flat-square&amp;logo=github&amp;logoColor=white"> <img alt="Web Share" src="https://img.shields.io/badge/Web_Share-006850?style=flat-square"> <img alt="Clipboard API" src="https://img.shields.io/badge/Clipboard_API-006850?style=flat-square"> |
+| [Build and tests](package.json) | <img alt="Node.js" src="https://img.shields.io/badge/Node.js-252637?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white"> <img alt="npm" src="https://img.shields.io/badge/npm-252637?style=flat-square&amp;logo=npm&amp;logoColor=white"> <img alt="esbuild" src="https://img.shields.io/badge/esbuild-252637?style=flat-square&amp;logo=esbuild&amp;logoColor=white"> <img alt="Bash" src="https://img.shields.io/badge/Bash-252637?style=flat-square&amp;logo=gnubash&amp;logoColor=white"> <img alt="Python 3" src="https://img.shields.io/badge/Python_3-252637?style=flat-square&amp;logo=python&amp;logoColor=white"> <img alt="Prettier" src="https://img.shields.io/badge/Prettier-252637?style=flat-square&amp;logo=prettier&amp;logoColor=white"> |
+| [Offline demo render](composition.py) | <img alt="HyperFrames" src="https://img.shields.io/badge/HyperFrames-3047ee?style=flat-square"> <img alt="GSAP" src="https://img.shields.io/badge/GSAP-252637?style=flat-square&amp;logo=gsap&amp;logoColor=white"> <img alt="Chromium" src="https://img.shields.io/badge/Chromium-252637?style=flat-square"> <img alt="FFmpeg" src="https://img.shields.io/badge/FFmpeg-252637?style=flat-square&amp;logo=ffmpeg&amp;logoColor=white"> |
+| [CI and hosting](.github/workflows/ci.yml) | <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-3047ee?style=flat-square&amp;logo=githubactions&amp;logoColor=white"> <img alt="GitHub Pages" src="https://img.shields.io/badge/GitHub_Pages-3047ee?style=flat-square&amp;logo=githubpages&amp;logoColor=white"> |
+
+The browser generates the personal film locally with WebCodecs. [HyperFrames and GSAP](docs/rendering.md#render-the-hyperframes-demo) are used only for the command-line sample. The static site needs no application server or account.
 
 ### Why TypeScript 7?
 
@@ -269,7 +294,7 @@ Browsers require permission to read a local directory. If your phone doesn’t o
 
 ## Build, test and contribute
 
-After the [local setup](#run-keykin-locally), edit the TypeScript sources and HTML templates. The build recreates the browser scripts under `.build/` and the generated pages under `src/`.
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) for a safe test fixture and a checklist for each area. After the [local setup](#run-keykin-locally), edit the TypeScript sources and HTML templates. The build recreates the browser scripts under `.build/` and the generated pages under `src/`.
 
 ```sh
 npm run typecheck
@@ -315,6 +340,8 @@ Expect 432 video frames at 24 fps, 720 × 1280 and about 18 seconds. A browser e
 | Import and summarize | [import.ts](src/import.ts), [isolate.html](src/isolate.html), [isolate.ts](src/isolate.ts), [reader.ts](src/reader.ts) |
 | Generate and animate | [art.ts](src/art.ts), [kin.ts](src/kin.ts), [play.ts](src/play.ts) |
 | Inspect the live rig | [blueprint.ts](src/blueprint.ts), [loupe.ts](src/loupe.ts), [dome.ts](src/dome.ts) |
+| Bench lighting and exploded view | [bench.ts](src/bench.ts), [benchLight.ts](src/benchLight.ts) |
+| Trading cards and Kin links | [holo.ts](src/holo.ts), [kinLink.ts](src/kinLink.ts) |
 | Controls, impacts and sound effects | [hardware.ts](src/hardware.ts), [impacts.ts](src/impacts.ts), [tactileSynth.ts](src/tactileSynth.ts) |
 | Compose, play and score | [film.ts](src/film.ts), [player.ts](src/player.ts), [score.ts](src/score.ts) |
 | Public activity and games | [public.ts](src/public.ts), [twins.ts](src/twins.ts), [rush.ts](src/rush.ts) |
@@ -338,10 +365,39 @@ The [interactive guide and sample film](https://github.com/glaucia86/keykin/tree
 
 </details>
 
-### Contributions and licensing
+### Community and licensing
 
-To report a bug, include the browser, operating system, steps and expected result. Reproduce it with fictional data. Keep real logs, screenshots of private projects, credentials and network captures out of public issues.
+| I want to… | Start here |
+| --- | --- |
+| Ask a question or troubleshoot an export | [Support](SUPPORT.md) |
+| Propose an idea or report a bug | [Choose an issue form](https://github.com/glaucia86/keykin/issues/new/choose) |
+| Submit a fix or improve the docs | [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) |
+| Report a possible data leak or vulnerability | [Private reporting instructions](SECURITY.md) |
+| Cite Keykin in a paper or presentation | [Citation metadata](CITATION.cff) |
 
-Created by [Glaucia Lemos](https://github.com/glaucia86). The original Keykin code is available under the [MIT license](LICENSE). Third-party libraries and fonts retain their own terms. See the [bundled notices](src/assets/) and the [GSAP license](https://gsap.com/standard-license/).
+Use fictional activity in public reports. Session files can expose prompts, code, credentials and project names.
+
+Keykin’s original code is available under the [MIT license](LICENSE). Third-party libraries and fonts retain their own terms. See the [bundled notices](src/assets/) and the [GSAP license](https://gsap.com/standard-license/).
 
 Keykin is an independent project unaffiliated with OpenAI and GitHub.
+
+---
+
+## About the creator
+
+<div align="center">
+  <a href="https://github.com/glaucia86"><img src="docs/images/glaucia-lemos.png" width="156" height="156" alt="Glaucia Lemos, creator of Keykin"></a>
+  <h3>Glaucia Lemos</h3>
+  <p><strong>Principal Software Engineer · Microsoft MVP · Codex &amp; Devin Ambassador</strong></p>
+  <p>I build AI applications and teach software engineering through open-source projects, workshops and live coding.</p>
+  <p><a href="https://glaucialemos.dev">Website</a> · <a href="https://glaucialemos.hashnode.dev/">Blog</a> · <a href="https://dev.to/glaucia86">DEV Community</a></p>
+  <p>
+    <a href="https://github.com/glaucia86"><img alt="Glaucia Lemos on GitHub" src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white"></a>
+    <a href="https://www.linkedin.com/in/glaucialemos/"><img alt="Glaucia Lemos on LinkedIn" src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge"></a>
+    <a href="https://www.youtube.com/user/l32759"><img alt="Glaucia Lemos on YouTube" src="https://img.shields.io/badge/YouTube-C92121?style=for-the-badge&amp;logo=youtube&amp;logoColor=white"></a>
+    <a href="https://www.instagram.com/glaucia.lemos.dev/"><img alt="Glaucia Lemos on Instagram" src="https://img.shields.io/badge/Instagram-B5275E?style=for-the-badge&amp;logo=instagram&amp;logoColor=white"></a>
+    <a href="https://x.com/glaucia_lemos86"><img alt="Glaucia Lemos on X" src="https://img.shields.io/badge/X-17171D?style=for-the-badge&amp;logo=x&amp;logoColor=white"></a>
+    <a href="https://www.twitch.tv/glaucia_lemos86"><img alt="Glaucia Lemos on Twitch" src="https://img.shields.io/badge/Twitch-7137C6?style=for-the-badge&amp;logo=twitch&amp;logoColor=white"></a>
+  </p>
+  <p><a href="#keykin">Back to top</a></p>
+</div>
