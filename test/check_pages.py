@@ -117,8 +117,12 @@ def check_policy(page, isolated=False):
 
 def check_manifest():
     manifest = json.loads((SITE / "manifest.json").read_text(encoding="utf-8"))
-    for key in ("id", "scope", "start_url"):
-        assert manifest[key] == "./", key
+    # The manifest ID resolves against the start URL’s origin, unlike the
+    # launch URL and scope, which resolve against the manifest URL.
+    start = urljoin(HOME + "manifest.json", manifest["start_url"])
+    assert start == HOME
+    assert urljoin(HOME + "manifest.json", manifest["scope"]) == HOME
+    assert urljoin(urljoin(start, "/"), manifest["id"]) == HOME
     assert manifest["display"] == "standalone"
     sizes = set()
     for icon in manifest["icons"]:

@@ -27,3 +27,7 @@ keykin-*.png
 .DS_Store
 /site/
 /.build/
+
+# Local browser test artifacts
+/playwright-report/
+/test-results/

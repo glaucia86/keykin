@@ -114,7 +114,9 @@ The LCD’s **0 BYTES SENT** describes the session reader’s network policy. It
 
 **Copy link** puts the six-character code in a fragment such as `#kin=ABRMSA`. Browsers omit the fragment from HTTP requests. Older `?kin=` links still work and send the code to the host on first load. Browsers, clipboards and messaging apps can retain the full link.
 
-Once the page has finished loading, you can disconnect and import again in the same tab. **OFFLINE MODE • VERIFIED** means the browser reported a disconnection and Keykin blocked optional GitHub requests. The app makes no connectivity probe. The manual Air-Gap setting survives reconnection. Adding Keykin to the home screen uses the [web app manifest](src/manifest.json). A fresh launch or reload may need a connection.
+Once the page has finished loading, you can disconnect and import again in the same tab. **OFFLINE MODE • VERIFIED** means the browser reported a disconnection and Keykin blocked optional GitHub requests. The app makes no connectivity probe. The manual Air-Gap setting survives reconnection.
+
+**Keep the tab open for offline imports.** Even after adding Keykin to the home screen, opening it again or reloading can require a connection. The browser may show a cached screen while the [local reader is unavailable](docs/browser-verification.md#installation-and-offline-launch).
 
 A Kin Code carries appearance and rhythm. Those traits can reflect usage patterns, but the code contains no username, dates or exact totals. Codes can repeat. A Key Rush challenge also includes the score.
 
@@ -308,6 +310,22 @@ The [DOM type generator](src/dom-types.py) maps element IDs in the HTML template
 
 The checks cover [101 parser cases](parser-test/checks.mts), [six GitHub client cases](test/public.mts), [motion, network isolation and audio controls](test/hardware.mts), [portrait and film rendering calls, including privacy controls](test/twin.mts), and [score repeatability](audio-test/generate.mts). The audio check writes `score.wav`. The canvas tests use a simulated context, so verify the actual film on a WebGL device too.
 
+### Browser verification
+
+Playwright runs [six user journeys](test/journeys.spec.mts) on desktop Chromium, Firefox and WebKit, plus emulated iPhone 16 and Pixel 9 touch profiles. See the [verification report and screenshots](docs/browser-verification.md) for coverage, WebGL fallback behavior and physical device checks.
+
+After `npm ci`, install the browsers once. The suite builds the site and serves it at `http://127.0.0.1:4173/keykin/` to match the Pages path.
+
+```sh
+npx playwright install --no-shell chromium firefox webkit
+npm run test:e2e
+npx playwright show-report playwright-report
+```
+
+On Linux, add `--with-deps` to the install command if system libraries are missing. Set `KEYKIN_EVIDENCE=1` locally to retain successful traces and sample downloads. Use fictional data and keep traces private because they can contain form values, screenshots and URLs.
+
+For a pull request, open its [CI run](https://github.com/glaucia86/keykin/actions/workflows/ci.yml) and download **keykin-browser-report** under **Artifacts**. Extract it and run `npx playwright show-report <extracted-folder>`. CI keeps the report for seven days and disables network traces.
+
 <details>
 <summary><strong>Render the fictional year from the command line</strong></summary>
 
@@ -356,7 +374,7 @@ Expect 432 video frames at 24 fps, 720 × 1280 and about 18 seconds. A browser e
 | Badge | What it checks |
 | --- | --- |
 | **Site** | Whether the [public homepage](https://glaucia86.github.io/keykin/) responds. Check the [studio](https://glaucia86.github.io/keykin/studio/) and [guide](https://glaucia86.github.io/keykin/readme/) separately. |
-| **CI** | The latest [CI run on main](https://github.com/glaucia86/keykin/actions/workflows/ci.yml). Each push to `main` and pull request targeting it runs strict type checks, offline tests and a production build. |
+| **CI** | The latest [CI run on main](https://github.com/glaucia86/keykin/actions/workflows/ci.yml). Each push to `main` and pull request targeting it runs strict type checks, offline tests, a production build and [browser journeys](#browser-verification). |
 | **Deploy** | The latest deployment to the `github-pages` environment. The [Pages workflow](https://github.com/glaucia86/keykin/actions/workflows/pages/pages-build-deployment) runs when the published branch changes. |
 
 Shields.io may cache badge results. Open the linked run for current details.

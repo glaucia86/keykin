@@ -156,7 +156,7 @@ dialog label{font-size:var(--size-button)}
 @media(max-width:360px){#hero #watch,#hero #arcade{padding:0 11px;font-size:var(--size-hint)}#hero .actions{gap:var(--space-sm)}#hero #save{width:var(--touch-target)}#rush{padding-inline:14px}#rewardRow button{font-size:var(--size-caption)}#rGuide{font-size:var(--size-caption)}}
 @media(max-height:640px){#rush{padding:14px 14px 17px}#rush #arena{height:29dvh}#rGuide{margin-top:var(--space-md)}#rush #gameMsg{margin:11px 0}#steps{padding:4px 0 12px}#rush .tag{margin-bottom:6px}}
 @media(orientation:landscape) and (max-height:490px){
- #rush[open]{width:min(96vw,730px);display:grid;grid-template-columns:40% 60%;grid-template-rows:auto auto auto auto auto auto auto auto;align-items:center;column-gap:2px;padding:12px 16px}
+ #rush[open]{width:min(96vw,730px);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto auto auto auto auto auto auto;align-items:center;column-gap:2px;padding:12px 16px}
  #rush>*:not(.close){grid-column:2}#rush #arena{grid-column:1;grid-row:1 / span 8;height:min(68dvh,30vw);width:100%}#rushTitle{font-size:24px}#rush .tag{font-size:var(--size-lcd)}#rush #tapper{height:46px;font-size:20px}#rush #gameMsg{font-size:var(--size-caption);margin:10px 0}#rush #rewardRow{margin-top:var(--space-md)}
  #rewardRow button{height:35px}#rush #rGuide{font-size:var(--size-badge)}#rush .close{right:5px;top:5px}#rush #steps{padding:6px 0 10px}#rush #track{height:26px}
 }
