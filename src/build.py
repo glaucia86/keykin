@@ -6,6 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / 'assets'
+BUILD = ROOT.parent / '.build'
+MODULES = ROOT.parent / 'node_modules'
 def read(f):
     return f.read_text(encoding='utf-8')
 
@@ -16,20 +18,27 @@ def build(footer='',nav='',landing=False):
         fonts+=f'@font-face{{font-family:{name};font-weight:{weight};font-display:swap;src:url(data:font/ttf;base64,{b64}) format("truetype")}}\n'
     petals=''.join(f'<ellipse rx="5.6" ry="20" fill="none" stroke="currentColor" stroke-width="1.25" transform="rotate({n*18})"/>' for n in range(10))
     text=read(ROOT/'index.html')
-    frame=read(ROOT/'isolate.html').replace('/*ZSTD*/',read(ASSETS/'fzstd.js')).replace('/*READER*/',read(ROOT/'reader.js'))
-    private=read(ROOT/'import.js').replace("/*ISOLATED*/''",json.dumps(frame).replace('<',r'\u003c'))
-    parts={'ENGINE':read(ASSETS/'kin.js').replace('</script','<\\/script'),'IMPORT':private,'FORM':read(ROOT/'import.html'),'TYPE':fonts,'CSS':''.join(read(ROOT/f) for f in ['style.css','direct.css','cinema.css','kin.css','home.css']),'MUX':read(ASSETS/'mp4-muxer.js'),'MARK':petals,'NAV':nav,'FOOT':footer}
-    parts.update({'HOME':'','TWINS':read(ROOT/'twins.html'),'TWINSJS':read(ROOT/'twins.js'),'HOMEJS':read(ROOT/'home.js')})
+    if not (BUILD / 'engine.js').is_file():
+        raise SystemExit('Compile the TypeScript sources first with npm ci and npm run build.')
+    frame = (read(ROOT / 'isolate.html')
+             .replace('/*ZSTD*/', read(MODULES / 'fzstd/umd/index.js'))
+             .replace('/*READER*/', read(BUILD / 'reader.js'))
+             .replace('/*BRIDGE*/', read(BUILD / 'isolate.js')))
+    private=read(BUILD/'import.js').replace("'KEYKIN_ISOLATED_HTML'",json.dumps(frame).replace('<',r'\u003c'))
+    parts={'ENGINE':read(BUILD/'engine.js').replace('</script','<\\/script'),'IMPORT':private,'FORM':read(ROOT/'import.html'),'TYPE':fonts,'CSS':''.join(read(ROOT/f) for f in ['style.css','direct.css','cinema.css','kin.css','home.css']),'MUX':read(MODULES/'mp4-muxer/build/mp4-muxer.js'),'MARK':petals,'NAV':nav,'FOOT':footer}
+    parts.update({'HOME':'','TWINS':read(ROOT/'twins.html'),'TWINSJS':read(BUILD/'twins.js'),'HOMEJS':read(BUILD/'home.js')})
     if landing:
         brand=text.split('aria-label="Keykin home">')[1].split('</button>')[0]
         cast=''.join(f'<button aria-label="Meet {n}" aria-pressed="{str(i==0).lower()}"><img alt="" width="260" height="260" src="art/pal{i}.webp"><span>{n}</span></button>' for i,n in enumerate(['Piko','Numa','Mizu','Texi','Zuro','Lubi']))
         parts['HOME']=read(ROOT/'home.html').replace('/*BRAND*/',brand).replace('/*SOURCE*/',nav).replace('/*CAST*/',cast)
         text=text.replace('<body>','<body class="atHome">')
     for k in ['public','app' ,'film','art','score','player','play','rush']:
-        parts[k.upper()]=read(ROOT/(k+'.js'))
+        parts[k.upper()]=read(BUILD/(k+'.js'))
     parts['AAC']=base64.b64encode((ASSETS/'score.aac').read_bytes()).decode()
     for k,v in parts.items():
         text=text.replace('/*'+k+'*/',v)
+    if 'KEYKIN_ISOLATED_HTML' in text or '/*AAC*/' in text:
+        raise ValueError('An embedded asset was not resolved.')
     def icon(match):
         svg=read(ASSETS/'icons'/(match[1]+'.svg'))
         return re.sub(r'\s+',' ',svg.replace('<svg','<svg aria-hidden="true"')).strip()

@@ -6,23 +6,4 @@
 /*ZSTD*/
 /*READER*/
 </script>
-<script>
-'use strict';
-window.onmessage=e=>{
-  if(e.source!==parent || e.data!=='connect'||!e.ports[0])return;
-  window.onmessage=null;
-  const port=e.ports[0];
-  let worker;
-  const fail=()=>{worker?.terminate();port.postMessage({failure:'blocked'})};
-  try {
-    const file=new Blob([document.getElementById('reader').textContent],{type:'text/javascript'});
-    const url=URL.createObjectURL(file);
-    worker=new Worker(url);
-    URL.revokeObjectURL(url);
-    worker.onerror=event=>{event.preventDefault();fail()};
-    worker.onmessage=event=>port.postMessage(event.data);
-    port.onmessage=e=>worker.postMessage(e.data);
-    port.onmessageerror=fail;
-  }catch{fail()}
-};
-</script>
+<script>/*BRIDGE*/</script>

@@ -6,8 +6,8 @@ The demo uses fictional data. No sign-in is required. Keykin processes Codex fil
 
 **Choose `~/.codex/sessions/2026` or `%USERPROFILE%\.codex\sessions\2026`.** Avoid granting access to all of `.codex`. Logs can contain messages, code, file paths and secrets.
 
-1. [The importer](../src/import.js) gets read access to your selection. Some browsers call this an “upload.” The page can see filenames and relative paths before filtering for Codex rollout files ending in `.jsonl` or `.jsonl.zst`.
-2. [A sandboxed frame](../src/isolate.html) runs a temporary worker with network connections blocked. [The worker](../src/reader.js) streams the files, decodes candidate usage records and counts 2026 activity by UTC day.
+1. [The importer](../src/import.ts) gets read access to your selection. Some browsers call this an “upload.” The page can see filenames and relative paths before filtering for Codex rollout files ending in `.jsonl` or `.jsonl.zst`.
+2. [A sandboxed frame](../src/isolate.html) runs a [typed message bridge](../src/isolate.ts) and a temporary worker with network connections blocked. [The worker](../src/reader.ts) streams the files, decodes candidate usage records and counts 2026 activity by UTC day.
 3. The worker returns progress, errors and summaries. These include monthly totals, day and file counts, relative activity, coverage warnings and, when available, uncached input, cached input and output totals. Messages, paths and response IDs stay out of the summary.
 
 The year folder can miss sessions started earlier. Selecting `sessions` or `archived_sessions` can scan other years and combine multiple accounts. Missing files and activity elsewhere can affect estimates.
@@ -26,7 +26,7 @@ The worker validates the format but cannot verify accuracy or completeness. Requ
 
 ## Optional GitHub lookups
 
-[Public searches](../src/public.js) send usernames, filters and dates directly to `api.github.com`. GitHub sees your IP address. Keykin omits credentials and the referrer, uses counts and discards matching item details. Opting into a photo in [film settings](../src/app.js) also requests the public account ID from GitHub and an image from `avatars.githubusercontent.com`. These requests contain no Codex files or token counts.
+[Public searches](../src/public.ts) send usernames, filters and dates directly to `api.github.com`. GitHub sees your IP address. Keykin omits credentials and the referrer, uses counts and discards matching item details. Opting into a photo in [film settings](../src/app.ts) also requests the public account ID from GitHub and an image from `avatars.githubusercontent.com`. These requests contain no Codex files or token counts.
 
 ## Sharing and clearing
 

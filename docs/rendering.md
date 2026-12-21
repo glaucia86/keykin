@@ -1,6 +1,6 @@
 # Rendering Keykin
 
-Keykin draws the character in Three.js and composites the film on a 2D canvas. The player, browser export and HyperFrames demo all call [`drawFilm`](../src/film.js) with a time in seconds. That makes it possible to inspect a single frame, scrub backward or render the whole film without recording the screen.
+Keykin draws the character in Three.js and composites the film on a 2D canvas. The player, browser export and HyperFrames demo all call [`drawFilm`](../src/film.ts) with a time in seconds. That makes it possible to inspect a single frame, scrub backward or render the whole film without recording the screen.
 
 | Goal | Entry point | Result |
 | --- | --- | --- |
@@ -16,22 +16,21 @@ Run the commands in this guide from the repository root. Use Python 3, Node.js 2
 
 ```sh
 npm ci
-bash bundle.sh
-python3 src/build.py
+npm run build
 python3 -m http.server 8000 --bind 127.0.0.1 --directory src
 ```
 
 Open [the studio](http://127.0.0.1:8000/studio.html) or [the landing page](http://127.0.0.1:8000/keykin.html). Keep session logs and personal exports outside the served directory. The sample flow works without a GitHub lookup or a sessions folder.
 
-[`bundle.sh`](../bundle.sh) uses esbuild to bundle `src/kin.js` and Three.js into `src/assets/kin.js`. Rerun it after changing the 3D model, shaders or camera. [`src/build.py`](../src/build.py) assembles the studio, landing page and design guide. Rerun it after changing application sources, templates or embedded assets, then reload the page. Edit the sources and templates directly. The landing page also needs the adjacent `src/art/` directory.
+The build runs TypeScript 7 in strict mode for the browser and isolated worker. [`bundle.sh`](../bundle.sh) bundles [the 3D renderer](../src/kin.ts) and Three.js with esbuild. [`src/build.py`](../src/build.py) assembles the studio, landing page and design guide from the compiled scripts, templates and assets. After editing a source file, run `npm run build` and reload. Keep the `src/art/` directory alongside the landing page.
 
 ## Change the character or a shot
 
-[`src/art.js`](../src/art.js) maps an activity snapshot to traits such as shell color, eye shape and tempo. Its seeded generator lets the same input and palette reproduce the same character. A Kin Code encodes visual and rhythm traits. It carries no activity log or exact token total.
+[`src/art.ts`](../src/art.ts) maps an activity snapshot to traits such as shell color, eye shape and tempo. Its seeded generator lets the same input and palette reproduce the same character. A Kin Code encodes visual and rhythm traits. It carries no activity log or exact token total.
 
-[`src/kin.js`](../src/kin.js) builds a jointed model with rounded geometry, a curved cable, procedural materials and a shader for the LED face. The camera, head, keycap, arms and legs move independently. [`src/play.js`](../src/play.js) passes drag angles, gaze, action and elapsed time into `kinView` for live interaction. The renderer reuses one WebGL canvas and caches two models. **Copy each result with `drawImage` before calling `kinView` again.** The duo scene relies on that order.
+[`src/kin.ts`](../src/kin.ts) builds a jointed model with rounded geometry, a curved cable, procedural materials and a shader for the LED face. The camera, head, keycap, arms and legs move independently. [`src/play.ts`](../src/play.ts) passes drag angles, gaze, action and elapsed time into `kinView` for live interaction. The renderer reuses one WebGL canvas and caches two models. **Copy each result with `drawImage` before calling `kinView` again.** The duo scene relies on that order.
 
-For the film, `drawFilm` draws the background, places the rendered toy and adds type, stickers and transitions in a 720 × 1280 coordinate system. The camera cuts in `src/kin.js` follow the chapter boundaries in `src/film.js`.
+For the film, `drawFilm` draws the background, places the rendered toy and adds type, stickers and transitions in a 720 × 1280 coordinate system. The camera cuts in `src/kin.ts` follow the chapter boundaries in `src/film.ts`.
 
 | Seconds | First frame at 24 fps | Shot |
 | --- | ---: | --- |
@@ -70,28 +69,28 @@ Pass `-1` in place of the time to inspect the poster. It uses a dedicated pose a
 
 ## Browser playback and export
 
-[`src/player.js`](../src/player.js) uses elapsed playback time to select each frame. It synthesizes the score in a worker and plays the samples through Web Audio. After a seek, audio resumes at the new time. The player mute button and **Include soundtrack in MP4** are separate controls.
+[`src/player.ts`](../src/player.ts) uses elapsed playback time to select each frame. It synthesizes the score in a worker and plays the samples through Web Audio. After a seek, audio resumes at the new time. The player mute button and **Include soundtrack in MP4** are separate controls.
 
-[`movieBytes`](../src/film.js) draws 432 frames at `i / 24` for `i` from 0 through 431. WebCodecs encodes H.264 and mp4-muxer combines the frames with optional AAC audio in memory. Slower machines can take longer than 18 seconds to finish. If H.264 encoding is unavailable, try the PNG export. Both paths need a working WebGL scene.
+[`movieBytes`](../src/film.ts) draws 432 frames at `i / 24` for `i` from 0 through 431. WebCodecs encodes H.264 and mp4-muxer combines the frames with optional AAC audio in memory. Slower machines can take longer than 18 seconds to finish. If H.264 encoding is unavailable, try the PNG export. Both paths need a working WebGL scene.
 
 ## Update the score
 
-[`src/score.js`](../src/score.js) synthesizes the original 120 BPM track *Little Switch*, including the mechanical clicks. The browser player uses the function directly. HyperFrames reads a WAV and the browser MP4 exporter reads embedded AAC. Regenerate both after a score change. The following commands use FFmpeg with its native AAC encoder.
+[`src/score.ts`](../src/score.ts) synthesizes the original 120 BPM track *Little Switch*, including the mechanical clicks. The browser player uses the function directly. HyperFrames reads a WAV and the browser MP4 exporter reads embedded AAC. Regenerate both after a score change. The following commands use FFmpeg with its native AAC encoder.
 
 ```sh
-node audio-test/generate.cjs
+npm test
 ffmpeg -i score.wav -c:a aac -profile:a aac_low -ar 48000 -ac 1 -b:a 160k -f adts src/assets/score.aac
-python3 src/build.py
+npm run build
 ```
 
 Confirm the overwrite when replacing the existing AAC file. The generator verifies two identical runs, finite samples, peak magnitude below 0.9 and exactly 864,000 mono samples. It writes 16-bit PCM at 48 kHz. The browser muxer expects seven-byte ADTS headers, skips the encoder priming packet and trims the last packet to the film duration. If you change the duration, update the score, audio test, muxer, player controls, camera timeline and composition together.
 
 ## Render the HyperFrames demo
 
-After `npm ci` and `bash bundle.sh`, use a Chromium browser with WebGL 2 and have FFmpeg available.
+After `npm ci` and `npm run build`, use a Chromium browser with WebGL 2 and have FFmpeg available.
 
 ```sh
-node audio-test/generate.cjs
+npm test
 python3 composition.py
 npx --no-install hyperframes render ./hf -o keykin.mp4 \
   --fps 24 --quality looks --workers 1 --no-browser-gpu --no-low-memory-mode
@@ -104,10 +103,8 @@ The command requests software rendering. If browser discovery fails, set `HYPERF
 ## Verify a change
 
 ```sh
-node parser-test/checks.mjs
-node test/public.cjs
-node test/twin.cjs
-node audio-test/generate.cjs
+npm run typecheck
+npm test
 ```
 
 These checks use synthetic data, mocked GitHub responses and a simulated canvas. They cover parsing, public search filters, privacy switches, solo and duo drawing calls, and audio repeatability. Inspect the real rendering separately.

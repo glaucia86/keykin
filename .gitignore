@@ -25,3 +25,4 @@ __pycache__/
 keykin-*.png
 .DS_Store
 /site/
+/.build/

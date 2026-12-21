@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "moduleDetection": "auto",
+    "rootDir": ".",
+    "outDir": ".build/checks",
+    "types": ["node"]
+  },
+  "include": [
+    "src/types.d.ts",
+    "src/studio.d.ts",
+    "test/*.mts",
+    "parser-test/*.mts",
+    "audio-test/*.mts"
+  ],
+  "exclude": []
+}

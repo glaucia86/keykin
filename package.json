@@ -8,12 +8,24 @@
   "private": true,
   "license": "MIT",
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "@types/node": "22.20.8",
+    "@types/three": "0.180.0",
+    "@types/wicg-file-system-access": "2023.10.7",
+    "esbuild": "0.28.2",
+    "fzstd": "0.1.1",
+    "mp4-muxer": "5.2.2",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
   },
   "description": "Turn local Codex activity into a 3D keyboard companion and an 18-second film.",
   "repository": "github:glaucia86/keykin",
   "scripts": {
-    "test": "node parser-test/checks.mjs && node test/public.cjs && node test/twin.cjs && node audio-test/generate.cjs",
-    "build": "bash bundle.sh && python3 src/build.py"
+    "types:dom": "python3 src/dom-types.py",
+    "typecheck": "npm run types:dom && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
+    "compile": "npm run types:dom && tsc -p tsconfig.json && tsc -p tsconfig.worker.json",
+    "build": "npm run compile && bash bundle.sh && python3 src/build.py",
+    "build:pages": "npm run build && python3 src/pages.py",
+    "test": "npm run compile && tsc -p tsconfig.tests.json && node .build/checks/parser-test/checks.mjs && node .build/checks/test/public.mjs && node .build/checks/test/twin.mjs && node .build/checks/audio-test/generate.mjs",
+    "format": "prettier --write \"src/*.ts\" \"test/*.mts\" \"audio-test/*.mts\" \"parser-test/*.mts\""
   }
 }
