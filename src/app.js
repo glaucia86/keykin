@@ -1,0 +1,240 @@
+const $=id=>document.getElementById(id),say=(id,v)=>$(id).textContent=v;
+let D=demo(),isSample=true;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let frozen=reduceMotion.matches,az=0,el=0,light=0,section=-1,gh=null,s;
+let changed=true,drag=null,rendering=false,loading=false,artTime=2,lastDraw=0;
+let noGpu=false,dynamicFilm;const bg=$('figure3d').getContext('2d',{alpha:true}),grid=$('months');
+const pocket=()=>D.kind==='pocket';
+function redraw(){
+ if(pocket())s={...D,scope:'2026',badge:'KIN CODE',showNumbers:false,all:true,peak:-1,total:0,active:0,days:0,...publicPeriod(),gh,facts:gh?[[num(gh.prs),gh.prs===1?'public PR merged':'public PRs merged','GITHUB / 2026']]:[]};
+ else s=snapshot(D,section,$('numbers').checked,gh);
+ changed=true
+}
+function drawBands(){
+ const m=dateNames.map((n,i)=>short(i));
+ const mx=max(1,...D.months.map(a=>a?.total||0));
+ grid.replaceChildren();
+ m.forEach((label,i)=>{
+  const a=D.months[i],b=document.createElement('button'),c=document.createElement('canvas');
+  c.width=166;c.height=86;
+  const g=c.getContext('2d'),v=a?.bands||Array(12).fill(0);
+  const scale=sqrt((a?.total||0)/mx);
+  const n=v.length,spacing=c.width/n;
+  g.fillStyle=section===i||section<0?colors[light].hot:'#a497a4';
+  for(let j=0;j<n;j++){
+   const h=v[j]>0?max(3,scale*(16+68*v[j]/100)):2;
+   g.globalAlpha=section===i?1:.5+.49*v[j]/100;
+   g.beginPath();g.roundRect(j*spacing+1,85-h,spacing*.52,h,3);g.fill()
+  }
+  b.append(c,document.createTextNode(label));
+  b.disabled=!a?.days;
+  b.setAttribute('aria-pressed',String(i===section));
+  b.ariaLabel=dateNames[i]+(b.disabled?' · Unavailable':$('numbers').checked?' · '+num(a.total)+' tokens':'');
+  b.title=b.ariaLabel;b.onclick=()=>choose(i);grid.append(b)
+ });
+}
+function choose(i){
+ if(loading||rendering)return;
+ if(pocket())return;
+ if(i!==section){gh=null;clearCredits()}
+ section=i;sync()
+}
+function sync(){
+ redraw();const k=kin(),own=!isSample&&!pocket();
+ say('first',k.name);$('first').classList.toggle('long',k.name.length>4);
+ say('edition',s.scope+'  /  CODEX'+(isSample?'  /  SAMPLE':''));
+ const line=isSample?'Your Codex activity becomes a little keyboard companion. Meet yours in 18 seconds.':'Your '+(s.all?'year':dateNames[s.index])+' in Codex, in one little keyboard companion. Tap '+k.name+' to say hello.';
+ say('storyText',line);
+ $('noInstall').hidden=!isSample;
+ $('clear').hidden=!gh;
+ $('timeline').hidden=pocket();
+ $('settings').hidden=pocket();
+ $('duoOpen').hidden=noGpu;
+ if(pocket()){
+  say('storyText','Brought to life by a Kin Code. Tap '+k.name+' to say hello or play a round of Key Rush.');
+  say('edition','KEYKIN  /  '+kinCode(k));
+ }
+ $('yearbook').hidden=noGpu||pocket();
+ $('full').setAttribute('aria-pressed',String(section<0));
+ $('make').innerHTML=own?'[[folder]] Change source':pocket()?'[[folder]] Make my own':'[[folder]] Make yours';
+ say('watchText',isSample?'Play demo':'Play film');
+ $('watch').title='Play the 18-second film with sound';
+ say('details','Only normalized traits are shared in the six-character Kin Code.'+(s.showNumbers?' '+num(s.total)+' tokens counted across '+num(s.days)+' reported days.':''));
+ if(gh)$('details').append(' Hiding Codex numbers keeps your GitHub credits.');
+ say('coverage',s.badge);say('metric',s.showNumbers?brief(s.total)+' tokens · '+num(s.active)+(s.active===1?' day':' days'):'Art only');
+ const specs=$('stats');specs.replaceChildren();specs.hidden=!s.showNumbers;
+ const data=[['Tokens',brief(s.total)],['Active days',num(s.active)],s.sessions?['Sessions',num(s.sessions)]:['Days sampled',num(s.days)],s.peak>=0?['Peak month',short(s.peak)]:['Period',s.all?'2026':short(s.index)]];
+ if(s.showNumbers)for(const [title,val] of data){const box=document.createElement('div'),key=document.createElement('small'),value=document.createElement('b');key.textContent=title;value.textContent=val;box.append(value,key);specs.append(box)}
+ if(!pocket())drawBands();else grid.replaceChildren();
+ updateImportUI()
+}
+function clearCredits(){
+ gh=null;$('clear').hidden=true;$('identity').checked=false;
+ say('message','');redraw()
+}
+function setUp(){
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=() =>$(b.dataset.open).showModal());
+ document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+ $('brand').onclick=$('full').onclick=()=>choose(-1);
+
+ setupPlayer();
+ dynamicFilm=$('watch').onclick;
+ const auto=window.onKeykinReady;
+ window.onKeykinReady=()=>{if(!noGpu)auto()};
+
+ $('audioOpt').onchange=()=>$('soundFile').checked=$('audioOpt').checked;
+ $('soundFile').onchange=()=>{forgetExport();$('audioOpt').checked=$('soundFile').checked};
+ $('save').onclick=savePanel;
+ $('settings').onclick=()=>$('edit').showModal();
+ $('done').onclick=()=>$('edit').close();
+ $('numbers').onchange=sync;
+ $('reset').onclick=()=>{
+  if(loading||rendering)return;
+  $('privacy').close();$('numbers').checked=true;
+  $('user').value=$('friend').value='';$('comparison').value='solo';$('duo').hidden=true;
+  $('soundFile').checked=$('audioOpt').checked=true;clearCredits();light=0;az=0;el=0;choose(-1)
+ };
+ $('comparison').onchange=()=>{$('duo').hidden=$('comparison').value!=='friend';clearCredits()};
+ $('user').oninput=$('friend').oninput=clearCredits;
+ $('identity').onchange=()=>{if(gh){gh=null;sync();say('message','Choose Add public PRs again to apply this change.')}};
+ $('add').onclick=addCredits;$('clear').onclick=()=>{clearCredits();sync()};
+ $('movie').onclick=video;$('photo').onclick=async()=>download(await still(),fileName()+'.png');
+ $('share').onclick=share;
+ $('copy').onclick=()=>copy('caption','copy','Copy caption');
+ setupImports();
+ say('fastPath',$('path').textContent);
+ $('fastCopy').onclick=()=>copy('path','fastPath',$('path').textContent);
+ artHandlers();sync();setupRush();setupTwins();initHome();requestAnimationFrame(animate)
+}
+let filmFile=null;
+function forgetExport(){
+ filmFile=null;
+ $('shareFilm').hidden=true
+}
+$('export').addEventListener('close',forgetExport);
+$('shareFilm').onclick=async()=>{
+ if(!filmFile)return;
+ try{await navigator.share({files:[filmFile],title:'Keykin',text:$('caption').textContent})}
+ catch(error){if(error.name!=='AbortError')say('result','Use your saved MP4 to share the film.')}
+};
+function savePanel(){
+ if(noGpu)return;
+ redraw();drawFilm($('mini'),s,-1,light,az,el);
+ const a=section<0?'My 2026 in Codex':dateNames[section]+' 2026 in Codex';
+ const lines=[pocket()?'Meet '+kin().name+'! Enter Kin Code '+kinCode(kin())+' in Keykin to play Key Rush.':(isSample?'Sample data. ':'')+a+'. Meet '+kin().name+'!'];
+ if(s.showNumbers){
+  lines.push(brief(s.total)+' tokens across '+num(s.active)+(s.active===1?' active day.':' active days.'));
+  if(D.kind==='device')lines.push('Estimated from my local Codex sessions.');
+  else if(s.partial)lines.push('Partial coverage across '+s.days+' reported days.');
+  if(s.peak>=0)lines.push(dateNames[s.peak]+' was a peak month.');
+ }
+ if(gh)lines.push(s.facts.at(-1)[0]+' '+s.facts.at(-1)[1]+(gh.mode==='previous'?' (2025 to 2026)':gh.mode==='friend'?' (me vs. a friend)':'')+'.');
+ lines.push(pocket()?'#Keykin':section<0?'Who did your year bring to life? #Keykin':'Who did you meet this month? #Keykin');
+ const text=lines.join(' ');
+ say('caption',text);say('result','');
+ say('exportNote',pocket()?'This character comes from a Kin Code. No usage totals are included.':isSample?'This export uses fictional activity. Choose a sessions folder to use your own activity.':D.kind==='device'?'Estimated from the selected sessions on this device. Review your poster before sharing.':s.range+(s.partial?' · Partial coverage':'')+'. Review your settings before sharing.');
+ if(gh){
+  const note=$('exportNote'),summary=document.createElement('strong'),remove=document.createElement('button');
+  const identity=gh.identity?'The film and poster show @'+gh.handle+(gh.avatar?' and your public photo.':'.'):'Your handle and photo are hidden.';
+  summary.textContent='The film and caption include GitHub PR counts. '+identity;
+  summary.style.overflowWrap='anywhere';
+  remove.type='button';remove.id='removeExportCredits';remove.className='outline';
+  remove.textContent='Remove GitHub credits';
+  remove.onclick=()=>{
+   if(rendering)return;
+   forgetExport();clearCredits();sync();savePanel();
+   say('result','GitHub credits removed. Previously saved files are unchanged.');
+   $('movie').focus({preventScroll:true})
+  };
+  note.append(document.createElement('br'),summary,document.createElement('br'),remove)
+ }
+ if(!$('export').open)$('export').showModal()
+}
+function fileName(){return 'keykin-'+(isSample?'sample-':'')+'2026'+(section<0?'':'-month-'+zero(section+1))}
+function download(blob,name){
+ const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=name;
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),45000)
+}
+function still(){
+ const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;drawFilm(canvas,s,-1,light,az,el,1);
+ return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG export failed.')),'image/png'))
+}
+async function video(){
+ if(rendering)return;
+ const remove=$('removeExportCredits');
+ if(remove)remove.disabled=true;
+ forgetExport();rendering=true;$('soundFile').disabled=true;$('movie').disabled=true;$('export').querySelector('.close').disabled=true;
+ try{
+  const bytes=await movieBytes(s,light,az,el,n=>say('result','Rendering on your device · '+n+'%'),$('soundFile').checked);
+  const mp4=new File([bytes],fileName()+'.mp4',{type:'video/mp4'});
+  download(mp4,mp4.name);
+  if(navigator.share&&navigator.canShare?.({files:[mp4]})){filmFile=mp4;$('shareFilm').hidden=false}
+  say('result','MP4 ready. Review it before posting.')
+ }catch(e){say('result',e.message||'MP4 export failed. Try a browser with H.264.')}
+ finally{if(remove)remove.disabled=false;rendering=false;$('soundFile').disabled=false;$('movie').disabled=false;$('export').querySelector('.close').disabled=false}
+}
+$('export').oncancel=e=>{if(rendering)e.preventDefault()};
+async function copy(id,button,initial){
+ try{
+  await navigator.clipboard.writeText($(id).textContent);
+  say(button,'Copied');setTimeout(()=>$(button).innerHTML=initial,1800)
+ }catch{const r=document.createRange();r.selectNodeContents($(id));getSelection().removeAllRanges();getSelection().addRange(r);say(button,'Select & copy')}
+}
+async function share(){
+ try{
+  const scene=s;
+  const file=new File([await still()],fileName()+'.png',{type:'image/png'});
+  if(scene!==s||!$('export').open)return;
+  if(navigator.share&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:'Keykin',text:$('caption').textContent});
+  else say('result','Save the poster and copy the caption to share on this device.')
+ }catch(e){if(e.name!=='AbortError')say('result','Save the poster to share it manually.')}
+}
+const valid=h=>/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(h)&&!h.includes('--');
+async function get(url,img=false){
+ const a=new AbortController(),t=setTimeout(()=>a.abort(),18000);
+ try{
+  const response=await fetch(url,{signal:a.signal,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+  if(!response.ok)throw Error([403,429].includes(response.status)?'GitHub rate limit reached. Please try later.':'Could not verify the public GitHub handle.');
+  return img?await response.blob():await response.json()
+ }finally{clearTimeout(t)}
+}
+async function publicCount(h,year){
+ const u=new URL('https://api.github.com/search/issues');
+ u.searchParams.set('q','is:pr is:public is:merged author:'+h+' merged:'+year+s.start.slice(4)+'..'+year+s.cutoff.slice(4));
+ u.searchParams.set('per_page','1');
+ const data=await get(u.href);
+ if(data.incomplete_results!==false||!Number.isSafeInteger(data.total_count)||data.total_count<0)throw Error('Incomplete GitHub results. Try again later.');
+ return data.total_count
+}
+async function addCredits(){
+ const handle=$('user').value.trim().replace(/^@/,''),friend=$('friend').value.trim().replace(/^@/,''),mode=$('comparison').value,identity=$('identity').checked;
+ if(!valid(handle)||mode==='friend'&&(!valid(friend)||handle.toLowerCase()===friend.toLowerCase())){say('message','Enter valid, distinct GitHub usernames.');return}
+ const fields=document.querySelectorAll('#edit button,#edit input,#edit select');
+ loading=true;fields.forEach(x=>x.disabled=true);
+ say('message','Counting public merges…');
+ try{
+  const activity=await githubActivity(handle,s.start,s.cutoff),prs=activity.prs;
+  const other=mode==='solo'?null:await publicCount(mode==='friend'?friend:handle,mode==='friend'?2026:2025);
+  let avatar=null;
+  if(identity){
+   const {id}=await get('https://api.github.com/users/'+handle);
+   if(Number.isSafeInteger(id)){
+    try{const photo=await get('https://avatars.githubusercontent.com/u/'+id+'?v=4&s=240',true);if(photo.size<2100000)avatar=await createImageBitmap(photo)}catch{}
+   }
+  }
+  gh={handle,prs,other,identity,avatar,mode,activity};sync();
+  say('message',pr(prs)+' from '+s.range+'. '+(other!=null?(mode==='friend'?'Friend':'Same dates in 2025')+' · '+pr(other)+'. ':'')+(identity&&!avatar?'Photo unavailable. Only the handle will appear.':''))
+ }catch(e){gh=null;sync();say('message',e.name==='Error'?e.message:'Unable to reach GitHub. Your token film is still available.')}
+ finally{loading=false;fields.forEach(x=>x.disabled=false)}
+}
+$('edit').oncancel=e=>{if(loading)e.preventDefault()};
+const ready=(async()=>{
+ await Promise.all(['DM','Type','Display'].map(f=>document.fonts.load('26px '+f)));
+ setUp()
+})();
+window.exportForCodex=async()=>{
+ await ready;
+ const buf=await movieBytes(s,light,az,el);
+ let str='';for(let i=0;i<buf.length;i+=16384)str+=String.fromCharCode(...buf.subarray(i,i+16384));
+ return btoa(str)
+};

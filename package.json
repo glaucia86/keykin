@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "gsap": "3.13.0",
+    "hyperframes": "0.10.57",
+    "three": "0.180.0"
+  },
+  "name": "keykin",
+  "private": true,
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "description": "Turn local Codex activity into a 3D keyboard companion and an 18-second film.",
+  "repository": "github:glaucia86/keykin",
+  "scripts": {
+    "test": "node parser-test/checks.mjs && node test/public.cjs && node test/twin.cjs && node audio-test/generate.cjs",
+    "build": "bash bundle.sh && python3 src/build.py"
+  }
+}

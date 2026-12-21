@@ -1,0 +1,21 @@
+<dialog id="twins" aria-labelledby="duoTitle">
+<button class="close" aria-label="Close">[[x]]</button>
+<div class="tag">GitHub duo</div>
+<h2 id="duoTitle">Meet your teammate.</h2>
+<p id="duoDescription"></p>
+<form id="lookup">
+<label class="field" for="login">[[brand-github]] <input id="login" type="text" maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="GitHub username" required aria-label="Public GitHub username"></label>
+<button class="homeAction" id="countPublic">Find teammate [[arrow-right]]</button>
+<button type="button" id="testDuo" class="plainLink">Preview a sample duo</button></form>
+<p id="duoStatus" role="status"></p>
+<section hidden id="reveal">
+<canvas id="duoPoster" width="1080" height="1350" aria-label="Your two companions"></canvas>
+<div class="optionsDuo"><label id="handleSetting"><input id="includeLogin" type="checkbox">Show my @handle</label><label><input type="checkbox" id="includeActivity" checked>Show counts</label></div>
+<p id="numbersReadout"></p>
+<div class="inline"><button id="takeDuo" class="homeAction">[[download]] Save duo</button><button id="watchDuo" class="outline">[[filled/player-play]] Duo film</button></div>
+<button id="detach" class="plainLink">Remove GitHub data</button>
+</section>
+<p class="muted">This lookup sends your username and the selected dates to GitHub. Only public activity counts are used. Your Codex files stay on your device.</p>
+<details><summary>What counts?</summary><p>We count your public PRs merged, PRs opened and issues opened during this period. Reviews count other authors’ public, non-draft PRs opened in this period that you reviewed at any time. A merge can come from a PR opened earlier.</p>
+<p>Counts may include bot-assisted contributions. These records cannot tell us which PRs used Codex. GitHub search limits may make some counts unavailable.</p></details>
+</dialog>

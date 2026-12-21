@@ -1,0 +1,45 @@
+#dropKeykin {
+  position:fixed;
+  z-index:1000;
+  inset:0;
+  display:grid;
+  place-items:center;
+  text-align:center;
+  pointer-events:none;
+  padding:26px;
+  background:#07080bed;
+  backdrop-filter:blur(12px);
+}
+#dropKeykin::before {
+  content:"";
+  position:absolute;
+  inset:20px;
+  border:1px dashed var(--hot);
+  border-radius:22px;
+  opacity:.75;
+}
+#dropKeykin span {
+  display:grid;
+  place-items:center;
+  margin:0 auto 24px;
+  width:66px;
+  height:66px;
+  border:1px solid currentColor;
+  border-radius:50%;
+  color:var(--hot);
+}
+#dropKeykin svg {width:30px;height:30px}
+#dropKeykin strong {
+  font:400 clamp(44px,6.25vw,104px)/1 Serif,serif;
+  letter-spacing:-.03em;
+}
+#dropKeykin p {margin:14px 0;color:var(--muted);font-size:16px}
+#setup.dropActive {outline:2px dashed var(--hot);outline-offset:-9px}
+#setup #importError:not(:empty) {
+  font-size:14px;
+  margin:12px 0 17px;
+  border-left:2px solid var(--hot);
+  padding:3px 0 3px 14px;
+}
+#setup .privateRead {display:flex;align-items:center;gap:8px;color:var(--hot);font-size:14px}
+#setup .privateRead svg {height:18px;width:18px}

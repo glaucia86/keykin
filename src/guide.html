@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Keykin | Design system and conversion review</title>
+<style>
+/*TYPE*/
+*{box-sizing:border-box}
+body{background:#fbfaf5;color:#191a23;margin:0;font:17px/1.55 DM,sans-serif}
+main,header,footer{margin:auto;width:min(90%,1070px)}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0}
+a{color:#233acb;text-underline-offset:4px}
+a:focus-visible{outline:3px solid #3047ee;outline-offset:4px}
+.logo{font:35px Display;letter-spacing:-1px;color:inherit;text-decoration:none}
+.meta{font:13px/1.6 Type;text-transform:uppercase;letter-spacing:1.1px}
+section{border-top:1px solid #d2d2ce;padding:54px 0}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font:clamp(40px,5vw,59px)/1 Display;letter-spacing:-.035em}
+h1{font-size:clamp(58px,8vw,103px)}h1 span{color:#3047ee}
+h3{font-size:26px}
+p{color:#484a59;max-width:62ch;margin-top:12px}
+.opening{display:grid;grid-template-columns:1.35fr 1fr;align-items:center}
+img{width:100%;height:auto}
+.list{padding:0;list-style:none;margin:24px 0 0}
+li{display:grid;grid-template-columns:30% 1fr;align-items:baseline;gap:14px;padding:18px 0}
+li p{margin:0}
+b{color:#191a23}
+.samples{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:28px}
+.samples div{display:flex;flex-direction:column;gap:40px;padding:19px;border:1px solid #191a2320;background:var(--c);border-radius:16px;font:15px Type;color:var(--fg,#fff)}
+.samples b{font:bold 19px DM;color:inherit}
+.specimen{margin-top:24px;display:grid;gap:20px}
+.specimen div{display:flex;justify-content:space-between;gap:24px;align-items:center}
+.specimen label,.specimen small{font:14px Type;color:#484a59}
+.specimen strong{font:clamp(24px,4vw,44px)/1 Display;letter-spacing:-.029em}
+.specimen code{font:14px Type;letter-spacing:1.2px}
+.keys{display:flex;gap:1%;margin:30px 0 0}
+.keys img{width:15.8%}
+.swatch{display:inline-block;background:#3047ee;border-radius:16px;box-shadow:0 4px #1624a8;padding:15px 24px;font-weight:bold;color:white;text-decoration:none}
+.swatch:hover{background:#2336d4;transform:translateY(-2px)}
+.swatch:active{box-shadow:0 1px #1624a8;transform:translateY(3px)}
+hr{border:0;border-top:1px solid #d2d2ce;margin:28px 0}
+footer{border-top:1px solid #d2d2ce;font-size:14px}
+@media(max-width:790px){header{gap:12px}.meta{font-size:11px}.opening{grid-template-columns:1fr}.opening img{width:72%;margin:auto;grid-row:1}li{display:block;padding:14px 0}li p{margin:6px 0}.samples{grid-template-columns:1fr 1fr}.samples div{gap:12px}.specimen div{flex-direction:column;align-items:start;gap:10px}section{padding:34px 0}}
+</style>
+<header><a class="logo" href="/*SITE*/">keykin</a><span class="meta">Design system &amp; funnel review</span></header>
+<main>
+<section class="opening"><div><h1>Made to<br><span>be pressed.</span></h1><p>Keykin turns a year of Codex activity into a small keyboard toy. A visitor can press a key, watch the toy react and decide whether to make one of their own.</p></div><img src="../art/hero.webp" alt="Piko, the yellow Keykin, stepping forward"></section>
+<section><h2>The first minute</h2>
+<p>The previous opening screen was an individual result. It presented the creator’s statistics, film controls and export actions before explaining where a visitor’s own data would come from.</p>
+<ol class="list">
+<li><h3>Recognize</h3><p><b>One promise.</b> The headline links code to character. The next sentence names the input, the companion, the film length and where the files stay. Only the creation button uses solid cobalt.</p></li>
+<li><h3>Try</h3><p><b>Give something first.</b> A visitor can boop, spin and dance, switch between six companions or watch the sample film without choosing a folder. Key Rush is available in navigation.</p></li>
+<li><h3>Create</h3><p><b>Match the device.</b> Desktop users see the 2026 folder path and a local file explanation before the picker. Phone users can bring a Kin Code, try their public GitHub username or use a compatible daily report. A code carries the look and rhythm only.</p></li>
+<li><h3>Share</h3><p><b>Preview the exact result.</b> The 9:16 film and 4:5 duo portrait serve different channels. Publishing is manual. The public handle starts hidden. A shared Kin Code leaves private preview addresses out of the message.</p></li>
+<li><h3>Return</h3><p><b>Collect the year.</b> The monthly cast changes as activity changes. A blank space signals missing activity. The annual character stays the lead. Clear data releases the selected folder from the tab.</p></li>
+</ol>
+<div class="keys" aria-hidden="true"><img src="../art/pal0.webp" alt=""><img src="../art/pal1.webp" alt=""><img src="../art/pal2.webp" alt=""><img src="../art/pal3.webp" alt=""><img src="../art/pal4.webp" alt=""><img src="../art/pal5.webp" alt=""></div>
+</section>
+<section><h2>Color with a job</h2>
+<p>Shell and ink hold the page together. Cobalt identifies the primary action. Gold belongs to the toy and its rewards. The six softer key colors distinguish characters.</p>
+<div class="samples"><div style="--c:#fbfaf5;--fg:#191a23"><b>Shell</b>#FBFAF5</div><div style="--c:#191a23"><b>Ink</b>#191A23</div><div style="--c:#484a59"><b>Body</b>#484A59</div><div style="--c:#3047ee"><b>Cobalt</b>#3047EE</div><div style="--c:#ffce4e;--fg:#191a23"><b>Gold</b>#FFCE4E</div></div>
+<p>Calculated contrast is <b>/*INK*/:1</b> for ink on shell, <b>/*BODY*/:1</b> for body copy on shell and <b>/*BLUE*/:1</b> for white on cobalt. All three exceed the WCAG AA minimum of 4.5:1 for ordinary text.</p>
+</section>
+<section><h2>Type &amp; touch</h2><div class="specimen">
+<div><strong>Your code, in character.</strong><small>Bricolage Grotesque 800</small></div>
+<div><span>Your files stay on your device.</span><small>DM Sans 400 / 700</small></div>
+<div><code>2026 CODEX RECAP</code><small>Space Mono 400</small></div>
+<div><a class="swatch" href="/*SITE*/#create">Create my Keykin →</a><small>16px corners · 4px key travel</small></div></div><hr>
+<p>The canvas takes the visual lead. Keyboard shortcuts B, S and D match the three controls. At 900px and below the layout stacks, the hints disappear and touch controls take priority. Reduced motion pauses idle movement. The visitor can still explicitly play a reaction or film.</p>
+<p>Design settings for this brief use 8/10 for visual variation, 6/10 for motion and 3/10 for density. The interaction is concentrated in the toy. Native disclosure controls keep explanations out of the initial decision.</p></section>
+<section><h2>Two sources, two characters</h2>
+<p>The first character reflects Codex usage. The second comes from public GitHub counts for the same period when a local recap is active. The GitHub character’s key symbol depends on merged PRs. Opened PRs, issues and reviewed PRs also shape its appearance.</p>
+<p>GitHub counts describe activity, not causation. A review is counted against a public, non-draft PR opened in the period by another author. The review itself may be later. The search can return incomplete data. Unavailable optional counts show as n/a.</p>
+<p>A first-time visitor can use GitHub with a sample companion. No personal Codex totals are shown for that path. A personal combination uses the user’s own session logs or daily report. These sources are local estimates or self-reported totals.</p></section>
+<section><h2>Test the funnel</h2>
+<p><b>Working hypothesis.</b> Trying the toy before file selection should make the local permission prompt easier to understand. Conversion lift has not been measured. This build has no tracking.</p>
+<ul class="list">
+<li><h3>First click</h3><p>Compare a direct invitation with the current interactive introduction. Ask participants to explain what they get and what data leaves the device. Record the first action and whether their explanation is accurate.</p></li>
+<li><h3>Activation</h3><p>Observe how many people who start a local import reach their first personal film. Track cancellation separately from unsupported or empty logs. For mobile, measure successful code transfers separately from GitHub-only starts.</p></li>
+<li><h3>Sharing</h3><p>Ask participants to produce a duo portrait without their handle. Check that they can tell which numbers will be visible. Count completed exports, not assumed social posts. Use consented test sessions and keep no logs or handles.</p></li>
+</ul></section>
+<section><h2>Design references</h2>
+<p>The following entries from skills.sh informed the review. The artwork, layout and interaction design are specific to Keykin.</p>
+<ul class="list">
+<li><a href="https://www.skills.sh/leonxlnx/taste-skill/design-taste-frontend">Design Taste Frontend</a><p>Set the visual direction from the audience and preserve the existing mascot. Check layout, motion and density together.</p></li>
+<li><a href="https://www.skills.sh/anthropics/skills/frontend-design?view=audits">Anthropic Frontend Design</a><p>Carry a single idea through the typography, keyboard controls and custom Three.js artwork.</p></li>
+<li><a href="https://www.skills.sh/coreyhaines31/marketingskills/page-cro">Page CRO</a><p>Prioritize the value proposition and surface privacy at the moment someone decides to create.</p></li>
+<li><a href="https://www.skills.sh/vercel-labs/agent-skills/web-design-guidelines">Web Design Guidelines</a><p>Review focus, contrast, responsive layout and recovery from errors. This is a targeted review, not a formal accessibility certification.</p></li>
+</ul></section>
+</main><footer><span>Keykin by Glaucia Lemos</span><a href="/*SITE*/">Open Keykin</a></footer>
+</html>

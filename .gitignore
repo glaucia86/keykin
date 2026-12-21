@@ -1,0 +1,26 @@
+# Local configuration and user activity
+.env*
+.codex/
+sessions/
+archived_sessions/
+*.jsonl
+*.jsonl.zst
+*.log
+*.har
+
+# Local packages and build products
+node_modules/
+__pycache__/
+*.pyc
+/src/keykin.html
+/src/studio.html
+/src/design/
+/hf/
+/score.wav
+
+# Personal exports
+*.mp4
+*.webm
+*.zip
+keykin-*.png
+.DS_Store

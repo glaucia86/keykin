@@ -1,0 +1,39 @@
+body{background:radial-gradient(ellipse at 73% 43%,color-mix(in srgb,var(--hot) 5%,transparent),transparent 53%)}
+#noInstall{display:block;max-width:355px;line-height:1.5}
+#noInstall>div{display:flex;gap:9px;align-items:flex-start}#noInstall svg{margin-top:2px}
+#noInstall .fastPath{gap:16px;flex-wrap:wrap;margin-top:8px;align-items:center}
+#fastCopy{font:12px Type,monospace;letter-spacing:-.35px;color:var(--hot)}
+#findFolder{border-bottom:1px solid #ffffff45;font-size:12px}
+#player{margin:auto;padding:0;max-height:none;border:none;max-width:none;border-radius:0;overflow:hidden;width:100vw;height:100dvh;background:radial-gradient(ellipse,color-mix(in srgb,var(--hot) 12%,#030309),#030309 71%)}
+#player[open]{display:grid;place-items:center}#player::backdrop{background:#030309}
+body:has(#player[open]){overflow:hidden}
+#picture{position:relative;isolation:isolate;aspect-ratio:9/16;width:min(100vw,56.25dvh);box-shadow:0 0 70px #0006}
+#player #screen{width:100%;height:100%;display:block;cursor:pointer;outline-offset:-2px}
+#cinemaTop,#filmControls{position:absolute;z-index:1;left:0;width:100%;color:#fff9ef;text-shadow:0 1px 12px #0005}
+#cinemaTop{display:flex;align-items:center;justify-content:space-between;top:0;padding:3px 9px 8px 17px;background:linear-gradient(#02030cc9,transparent)}
+#cinemaTop .close{position:static;height:36px;width:36px}
+#chapterLabel{font:10px Type;letter-spacing:1.2px;text-transform:uppercase}
+#filmControls{bottom:0;padding:0 12px 3px;background:linear-gradient(transparent,#01020ad1 44%,#01020a)}
+#player #playbar{display:flex;gap:clamp(0px,1vw,9px);padding:0;align-items:center;justify-content:flex-start;height:42px;font-size:14px}
+#player #playbar button{height:40px;width:36px;flex-shrink:0}
+#player #playbar svg,#cinemaTop svg{width:19px;height:19px;stroke-width:1.95}
+#player #playbar #take{background:var(--paper);color:#0d0c11;margin-left:auto;height:33px;gap:6px;font-weight:bold;padding:0 14px;width:auto;border-radius:25px}
+#player #playbar #take svg{width:16px}
+#player input[type=range]{appearance:none;-webkit-appearance:none;display:block;cursor:pointer;width:100%;height:12px;padding:0;border:none;background:linear-gradient(to right,var(--hot) var(--pct,0%),#ffffff4d var(--pct,0%)) center / 100% 3px no-repeat;margin:0}
+#seek::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:100%;background:white}#seek::-moz-range-thumb{width:10px;height:10px;border-radius:100%;border:0;background:white}
+#player:not(.showUI) #filmControls,#player:not(.showUI) #cinemaTop{opacity:0;pointer-events:none}
+#player #filmControls,#player #cinemaTop{transition:opacity .2s}
+#player:has(button:focus-visible) #filmControls,#player:has(button:focus-visible) #cinemaTop{opacity:1;pointer-events:auto}
+#player:fullscreen{width:100%;height:100%}
+@media(max-width:770px){#noInstall{max-width:345px;width:100%}#noInstall div{justify-content:center}#noInstall>div:first-child{display:block}#noInstall svg{vertical-align:-2px;margin-right:4px}#noInstall .fastPath{gap:11px}#fastCopy{font-size:11px}}
+@media(max-height:630px),(max-width:330px){#player #playbar{height:34px;gap:0}#player #playbar button{width:28px;height:32px}#player #playbar #take{font-size:11px;padding:0 8px;height:27px}#player #playbar svg{height:15px;width:15px}#chapterLabel{font-size:8px}#filmControls{padding:0 6px}}
+@media(max-height:475px){#expand,#nextScene{display:none}#cinemaTop{padding:0 5px}#chapterLabel{letter-spacing:.2px}#player #playbar #take svg{display:none}}
+#filmControls{padding-bottom:max(3px,env(safe-area-inset-bottom))}
+#player #playbar{height:39px}
+#player:not(.showUI) #screen{cursor:none}
+#player #picture:fullscreen{width:100vw;height:100dvh;display:grid;place-items:center;background:#020208}
+#picture:fullscreen #screen{width:min(100vw,56.25dvh);height:auto}
+#picture:fullscreen #filmControls{max-width:min(90%,700px);left:50%;transform:translateX(-50%)}
+@media(max-height:705px),(max-width:418px){#filmControls{bottom:-1px}#player #playbar{height:35px}#player #playbar #take{height:29px}}
+@media(max-aspect-ratio:1/2){#filmControls{bottom:-32px}#cinemaTop{top:-26px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

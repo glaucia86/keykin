@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; worker-src blob:; img-src 'self' blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; media-src blob:; connect-src 'self' https://api.github.com https://avatars.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Turn your 2026 Codex token history into a 3D character, an 18-second film and a GitHub duo portrait. No account required.">
+<title>Keykin | Your year in Codex</title><link rel="icon" href="data:,">
+<style>/*TYPE*/
+/*CSS*/</style>
+</head>
+<body>
+/*HOME*/
+/*TWINS*/
+<header class="wrap">
+<button id="brand" aria-label="Keykin home"><svg viewBox="0 0 50 43" aria-hidden="true"><rect fill="currentColor" x="15" y="1" width="20" height="9" rx="3"/><rect fill="currentColor" x="1" y="7" width="48" height="34" rx="12"/><path stroke="#fffaf0" stroke-linecap="round" style="stroke-width:4" d="M16 19v9m18-9v9"/></svg>keykin</button>
+<nav><button data-open="about">How it works</button><button data-open="privacy">[[lock]] Privacy</button>/*NAV*/<button id="make">[[folder]] Make yours</button></nav>
+</header>
+<main class="wrap">
+<div id="hero">
+<section id="story">
+<div class="eyebrow"><i></i><span id="edition">2026 &nbsp; / &nbsp; CODEX RECAP</span></div>
+<h1>Meet <br><span id="first"></span><span class="period">.</span></h1>
+<p id="storyText"></p>
+<div class="actions"><button class="solid" id="watch">[[filled/player-play]] <b id="watchText">Play film</b></button><button id="arcade" title="Play Key Rush"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" style="stroke-width:2"><path d="M4 8c1-4 4-3 8-3s7-1 8 3l2 9q-1 5-7-1H9q-6 6-7 1zM6 10.5h5m-2.5-2.5v5m7-2h.1m2.3-2h.1"/></svg>Key Rush</button><button class="outline" id="save" aria-label="Save and share" title="Save and share">[[download]]<span>Save &amp; share</span></button></div>
+<div class="smallRow"><button id="pair">[[terminal-2]] Pair up</button><button id="yearbook">My yearbook</button><button id="duoOpen">[[brand-github]] GitHub duo</button><button id="settings">[[adjustments-horizontal]] Film settings</button><button id="startAgain" hidden>[[x]] Clear data</button></div>
+<div id="noInstall"><div>[[lock]] Choose your Codex sessions folder or drop it here. The logs stay on this device.</div>
+<div class="fastPath"><button id="fastCopy" title="Copy the default sessions path">[[copy]] <span id="fastPath"></span></button><button data-open="setup" id="findFolder">Find my folder</button></div></div>
+<p id="gpuNote" hidden>Try a browser with WebGL 2 for the interactive character.</p><div id="sourceDetails" hidden><div id="importNav" hidden><span id="sourceLabel"></span><button id="refresh" hidden>[[refresh]] Refresh</button></div><span id="fileNotice"></span></div>
+</section>
+<section id="exhibit" aria-label="Play with your character">
+<div class="orbit" aria-hidden="true"></div><div class="deco" aria-hidden="true">
+<svg viewBox="0 0 620 500" fill="none"><path d="M60 121Q86 119 88 79Q92 119 118 121Q92 123 88 161Q86 123 60 121Z" fill="#ffb512"/>
+<path d="M502 295Q526 292 528 262Q530 292 554 295Q530 298 528 328Q526 298 502 295Z" fill="#354cff"/>
+<path d="M56 335q5-25 14-44m11 34 13-13" stroke="#ff6946" stroke-width="8" stroke-linecap="round"/>
+<path d="M473 87q43 3 58-35m-25 40q20 5 54-12" stroke="#ffb612" stroke-width="7" stroke-linecap="round"/></svg></div>
+<canvas id="figure3d" width="840" height="840" tabindex="0" role="button" aria-label="Tap to say hello. Drag to turn, or use the arrow keys."></canvas>
+<div id="artControls"><button id="pause" aria-label="Pause motion">[[filled/player-pause]]</button><button id="boop">Boop</button><button id="spin">Spin</button><button id="dance">Dance</button><span class="divider"></span><button id="dress" title="Switch colors" aria-label="Switch colors"><span></span></button></div>
+</section>
+</div>
+<section id="stats" aria-label="Activity highlights"></section>
+<section id="timeline">
+<div id="timeHead"><button id="full" aria-pressed="true">Full year</button><span id="metric" aria-live="polite"></span><span id="coverage">Sample data</span></div>
+<div id="months" aria-label="Explore a month"></div>
+</section>
+</main>
+<footer class="wrap"><span>By <b>Glaucia Lemos</b></span>/*FOOT*/<button data-open="setup">[[folder]] <span id="newSource">Use my data</span><span id="swapSource" hidden>Change source</span></button></footer>
+<dialog id="rush" aria-labelledby="gameName">
+<button class="close" aria-label="Close game">[[x]]</button>
+<div class="tag" id="gameName">KEYKIN　/　KEY RUSH</div>
+<h2 id="rushTitle">Catch the beat.</h2>
+<div id="arena"><canvas id="runner" width="480" height="480" aria-label="Your Keykin"></canvas><span id="rPoints"></span><span id="rCombo"></span></div>
+<div id="steps" aria-hidden="true"></div>
+<div id="track"><i></i><b id="runnerBar"></b></div>
+<p id="gameMsg" role="status">Tap when the bar is in the yellow zone.</p>
+<button id="tapper" autofocus>Start round</button>
+<div id="rewardRow" hidden><button id="prize">[[download]] Save sticker</button><button id="challenge">[[share]] Challenge</button></div>
+<div id="rGuide">8 hits to unlock the gold pose　/　12 beats</div>
+</dialog>
+<dialog id="album" aria-label="Monthly yearbook"><button class="close" aria-label="Close">[[x]]</button>
+<div class="tag" id="albumLabel">YEARBOOK</div>
+<canvas width="1080" height="1350" id="sheet" role="img" aria-label="Codex companions for each month with recorded tokens"></canvas>
+<p id="sheetStatus" role="status">Getting everyone together…</p>
+<div class="inline"><button id="saveAlbum" class="solid">[[download]] Save yearbook</button><select aria-label="Choose a character" id="monthLink"></select></div></dialog>
+<dialog id="pairing"><button class="close" aria-label="Close">[[x]]</button>
+<div class="tag">PLAYDATE</div><h2>Two of a kind.</h2>
+<p>Send a friend your Kin Code. It recreates your character’s look and rhythm without sharing exact counts, dates or a username.</p>
+<button id="copyKin" aria-label="Copy my Kin Code"><span>Your code</span> <b id="yourCode"></b> [[copy]]</button>
+<button id="sendKin">[[share]] Send character to phone</button>
+<canvas id="duet" width="760" height="476" aria-label="Two Keykins on a shared stage"></canvas>
+<div id="cast"></div>
+<div class="inline"><input id="theirCode" maxlength="10" placeholder="Friend’s Kin Code" aria-label="Friend’s Kin Code" autocomplete="off"><button class="solid" id="addKin">Pair up</button></div>
+<p id="pairStatus" role="status"></p><div class="inline"><button id="duetSave" class="outline">[[download]] Save together</button><button id="visitor">Try a guest</button></div>
+</dialog>
+/*FORM*/
+<dialog id="privacy"><button class="close" aria-label="Close">[[x]]</button>
+<div class="tag">PRIVACY</div><h2>Yours to keep.</h2>
+<p>Select a sessions folder to count local tokens. Session files can contain private messages, project paths and code. Only matching Codex log files are opened. Choose the sessions folder on a device you trust.</p>
+<p>The file reader runs in an isolated browser worker with network connections blocked. It inspects the logs locally, discards unrelated events and returns monthly totals, day counts, relative intensity levels and coverage information, plus available aggregate input, cache and output counts. You can disconnect from the internet before choosing a folder.</p>
+<p>Refresh uses your selected folder while this tab is open in a supported browser. Clear data to release the selection and remove results. Browser-managed permissions may be revoked from your site settings.</p>
+<p>Film settings lets you hide numbers. Your generated character and its code can still be recognizable. Check your export before posting.</p>
+<p>GitHub is optional. Only requesting a GitHub lookup sends the entered handle and selected dates to GitHub, along with your IP. An avatar is loaded only if you request it. No private repositories or GitHub credentials are used.</p>
+<p>This studio uses no analytics or browser storage. The web host may log visits. Closing this page leaves any downloaded files intact.</p>
+<button class="solid" id="clearData" hidden>Clear data</button> <button class="outline" id="reset">[[refresh]] Reset film settings</button>
+</dialog>
+<dialog id="about"><button class="close" aria-label="Close">[[x]]</button>
+<div class="tag">KEYKIN &nbsp; / &nbsp; 2026</div><h2>From keys to kin.</h2>
+<p>A Keykin is a little keyboard companion born from a year in Codex. Pick your sessions folder or drop it onto the page. The counter runs on your device.</p>
+<p>Monthly volume, token count and active days help choose its name, shape and colors. Session count picks the ear style. Average tokens per active day set the dance tempo. A peak month picks the symbol on the key.</p>
+<p>The three lights on its chest show the relative order of uncached input, cached input and output when available. The lights have equal widths if the logs lack a complete breakdown.</p>
+<p>Tap the character to get a reaction. Drag to turn it. Pair up with a friend by exchanging Kin Codes. These codes carry only a few design choices and can repeat. Open the yearbook to see all your monthly characters. Its empty spaces can reveal gaps in your activity.</p>
+<p>The film is 18 seconds long. WebGL 2 is needed for the character and WebCodecs H.264 for local video export. Try recent desktop Chrome or Edge.</p>
+<p>Keykin is an independent project by Glaucia Lemos.</p>
+</dialog>
+<dialog id="edit"><button class="close" aria-label="Close">[[x]]</button>
+<div class="tag">FILM SETTINGS</div><h2>The final cut.</h2>
+<label><input id="audioOpt" type="checkbox" checked> Include the original score in my MP4</label>
+<label><input id="numbers" type="checkbox" checked> Show Codex totals in my recap</label>
+<p id="details"></p>
+<hr>
+<h3>Public GitHub credits</h3><p>Add a GitHub teammate and merged PR counts to your film. These figures stay visible even when Codex totals are hidden. Remove GitHub credits to hide them.</p>
+<div class="field"><label for="user">[[brand-github]]</label><input id="user" aria-label="GitHub username" placeholder="GitHub username" autocomplete="off" spellcheck="false" maxlength="40"></div>
+<select id="comparison" aria-label="Comparison"><option value="solo">Only the selected period</option><option value="previous">Same dates in 2025</option><option value="friend">Compare with a friend</option></select>
+<div class="field" id="duo" hidden><input id="friend" aria-label="Friend’s GitHub username" placeholder="Friend’s GitHub username" maxlength="40" autocomplete="off" spellcheck="false"></div>
+<label><input id="identity" type="checkbox"> Include my GitHub handle and public photo</label>
+<div class="inline"><button class="outline" id="add">Add public PRs</button><button id="clear" hidden>Remove</button></div>
+<p id="message" role="status"></p><p class="muted">GitHub’s author filter can include PRs opened by Copilot on your behalf. Changing the time period clears this scene.</p>
+<button id="done" class="solid">Done [[check]]</button>
+</dialog>
+<dialog id="export"><button class="close" aria-label="Close">[[x]]</button>
+<div class="tag">EXPORT</div><h2>Take it with you.</h2>
+<p id="exportNote"></p>
+<div id="preview"><canvas width="360" height="640" id="mini" aria-label="Poster preview"></canvas><div class="options">
+<button class="solid" id="movie">[[movie]] Save MP4</button>
+<button hidden class="outline" id="shareFilm">[[share]] Share film</button>
+<button class="outline" id="photo">[[photo]] Save PNG</button>
+<button class="outline" id="share">[[share]] Share poster</button>
+<button id="copy">[[copy]] Copy caption</button>
+</div></div>
+<label><input id="soundFile" type="checkbox" checked> Include soundtrack in MP4</label>
+<p id="result" role="status"></p>
+<p id="caption"></p><p class="muted">Use the downloaded file on Instagram, X or LinkedIn. Nothing is posted automatically.</p>
+</dialog>
+<dialog id="player" aria-label="Keykin cinema">
+<div id="picture">
+<canvas id="screen" width="504" height="896" tabindex="0" role="button" aria-label="Pause or resume your film"></canvas>
+<div id="cinemaTop"><span id="chapterLabel"></span><button class="close" aria-label="Exit film">[[x]]</button></div>
+<div id="filmControls">
+<input type="range" aria-label="Film position" id="seek" min="0" max="18" step="0.01" value="0">
+<div id="playbar">
+<button id="playPause" aria-label="Pause">[[filled/player-pause]]</button>
+<button id="replay" aria-label="Replay" title="Replay">[[refresh]]</button>
+<button id="nextScene" title="Next scene" aria-label="Next scene">[[player-skip-forward]]</button>
+<button id="volume" aria-label="Mute" title="Mute">[[volume]]</button>
+<button id="take">[[download]] Save</button>
+<button id="expand" aria-label="Full screen" title="Full screen">[[maximize]]</button>
+</div></div></div></dialog>
+<script>/*ENGINE*/</script><script>/*MUX*/</script><script>
+'use strict';
+/*ART*/
+/*SCORE*/
+/*FILM*/
+/*PLAYER*/
+/*PLAY*/
+/*RUSH*/
+/*PUBLIC*/
+/*TWINSJS*/
+/*HOMEJS*/
+/*IMPORT*/
+/*APP*/
+</script></body></html>
