@@ -1,6 +1,6 @@
 #dropKeykin {
   position:fixed;
-  z-index:1000;
+  z-index:var(--layer-drop);
   inset:0;
   display:grid;
   place-items:center;
@@ -14,7 +14,7 @@
   content:"";
   position:absolute;
   inset:20px;
-  border:1px dashed var(--hot);
+  border:1px dashed var(--action);
   border-radius:22px;
   opacity:.75;
 }
@@ -26,20 +26,20 @@
   height:66px;
   border:1px solid currentColor;
   border-radius:50%;
-  color:var(--hot);
+  color:var(--action);
 }
 #dropKeykin svg {width:30px;height:30px}
 #dropKeykin strong {
   font:400 clamp(44px,6.25vw,104px)/1 Serif,serif;
   letter-spacing:-.03em;
 }
-#dropKeykin p {margin:14px 0;color:var(--muted);font-size:16px}
-#setup.dropActive {outline:2px dashed var(--hot);outline-offset:-9px}
+#dropKeykin p {margin:14px 0;color:var(--text-muted);font-size:var(--size-body)}
+#setup.dropActive {outline:2px dashed var(--action);outline-offset:-9px}
 #setup #importError:not(:empty) {
-  font-size:14px;
+  font-size:var(--size-label);
   margin:12px 0 17px;
-  border-left:2px solid var(--hot);
+  border-left:2px solid var(--action);
   padding:3px 0 3px 14px;
 }
-#setup .privateRead {display:flex;align-items:center;gap:8px;color:var(--hot);font-size:14px}
+#setup .privateRead {display:flex;align-items:center;gap:var(--space-sm);color:var(--action);font-size:var(--size-label)}
 #setup .privateRead svg {height:18px;width:18px}

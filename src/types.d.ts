@@ -22,7 +22,7 @@ type ReaderRequest = { files: File[]; report?: never } | { report: string; files
 type ReaderReply =
   | { step: number; all: number }
   | { result: UsageData }
-  | { failure: 'blocked' | 'range' | 'empty' | 'report' };
+  | { failure: 'blocked' | 'range' | 'empty' | 'report' | 'limit' };
 interface PublicActivity {
   handle: string;
   prs: number;

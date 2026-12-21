@@ -7,22 +7,22 @@ main,dialog:not(#player),#figure3d,#tapper {touch-action:pan-y pinch-zoom}
 header button,header a,footer button,footer a,.smallRow button,#full,
 #fastCopy,#findFolder,#pairing #theirCode,#refresh,#startAgain,
 dialog button,dialog .close,#player #playbar button,#player #playbar #take {
-  min-width:44px;min-height:44px;
+  min-width:var(--touch-target);min-height:var(--touch-target);
 }
-#player #playbar {height:44px}
+#player #playbar {height:var(--touch-target)}
 #cinemaTop {padding-top:max(4px,env(safe-area-inset-top))}
 #hero {min-height:clamp(540px,calc(100dvh - 303px),800px)}
-#hero #save {min-width:44px}
+#hero #save {min-width:var(--touch-target)}
 #lead .choices {gap:clamp(14px,1.45vw,24px);flex-wrap:wrap}
 #trySample {
-  font:700 15px DM,sans-serif;color:var(--cobalt);min-height:44px;
+  font:700 var(--size-button) var(--font-body);color:var(--action);min-height:var(--touch-target);
   text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;
 }
-#trySample:hover {color:var(--deep)}
+#trySample:hover {color:var(--action-deep)}
 @media(min-width:901px) and (max-width:1160px) {
-  #lead .choices {gap:12px}
-  #lead #create {gap:9px;padding-inline:13px;font-size:15px}
-  #watchSample,#trySample {font-size:14px}
+  #lead .choices {gap:var(--space-md)}
+  #lead #create {gap:9px;padding-inline:13px;font-size:var(--size-button)}
+  #watchSample,#trySample {font-size:var(--size-label)}
   #watchSample {gap:6px}
 }
 @media(max-width:1090px) {
@@ -34,17 +34,17 @@ dialog button,dialog .close,#player #playbar button,#player #playbar #take {
   #home #stage {margin-bottom:56px}
 }
 @media(max-width:900px) {
-  #home .openDesk {height:44px}
-  #mobileMenu {width:44px}
+  #home .openDesk {height:var(--touch-target)}
+  #mobileMenu {width:var(--touch-target)}
   #home #stage {margin-bottom:88px}
   #home #deck {top:84%;bottom:auto;width:min(90vw,323px)}
   #lead .choices {justify-content:center;gap:14px}
-  #lead .airPanel {margin-top:8px}
+  #lead .airPanel {margin-top:var(--space-sm)}
   #hero #exhibit {padding-inline:0}
 }
 @media(max-width:770px) {
   #hero {padding:18px 0 24px;min-height:0}
-  #hero .eyebrow {margin-bottom:12px}
+  #hero .eyebrow {margin-bottom:var(--space-md)}
   #hero h1 #first {margin-left:.08em}
   #hero #exhibit {
     width:min(100%,460px);margin:17px auto 12px;
@@ -53,7 +53,7 @@ dialog button,dialog .close,#player #playbar button,#player #playbar #take {
   #workbench {width:min(100%,max(268px,42dvh))}
   #story .airPanel {justify-content:center;margin-top:10px}
   #hero #storyText {margin-top:6px}
-  header.wrap nav {gap:8px}
+  header.wrap nav {gap:var(--space-sm)}
   #player #playbar {gap:1px}
   #player #playbar #take {padding-inline:10px}
   #filmControls {padding-inline:6px}
@@ -62,30 +62,30 @@ dialog button,dialog .close,#player #playbar button,#player #playbar #take {
   #lead .choices {display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin-top:14px}
   #lead .choices #create {grid-column:1/-1}
   #lead .choices #create:has(~ #trySample[hidden]) {grid-column:auto}
-  #lead #watchSample,#lead #trySample {font-size:14px}
-  #home #lead>p {margin-top:4px}
+  #lead #watchSample,#lead #trySample {font-size:var(--size-label)}
+  #home #lead>p {margin-top:var(--space-xs)}
 }
 @media(max-width:430px) {
   #home .headEnd {gap:2px}
   #home .openDesk svg {display:none}
   header.wrap nav [data-open=privacy] {font-size:0;gap:0}
   header.wrap nav [data-open=privacy] svg {display:block;width:18px;height:18px}
-  header.wrap #make {padding-inline:12px}
+  header.wrap #make {padding-inline:var(--space-md)}
   header.wrap nav {gap:2px}
   #artControls .playKeys button,#benchTools #explode {padding-inline:5px}
   #benchTools .rocker button {padding-inline:7px}
-  #benchTools #explode {font-size:12px}
-  #benchTools .rocker {font-size:11px}
-  #castKeys button span {font-size:15px}
+  #benchTools #explode {font-size:var(--size-caption)}
+  #benchTools .rocker {font-size:var(--size-badge)}
+  #castKeys button span {font-size:var(--size-button)}
 }
 @media(max-width:370px) {
-  #home .openDesk {padding-inline:8px}
+  #home .openDesk {padding-inline:var(--space-sm)}
   #home .homeBrand {font-size:25px}
   header.wrap #make {padding-inline:9px}
-  #artControls .playKeys,#benchTools {gap:4px}
-  #artControls .playKeys button {font-size:12px}
-  #benchTools .rocker button {padding-inline:6px;gap:4px}
-  #benchTools {padding-inline:4px}
+  #artControls .playKeys,#benchTools {gap:var(--space-xs)}
+  #artControls .playKeys button {font-size:var(--size-caption)}
+  #benchTools .rocker button {padding-inline:6px;gap:var(--space-xs)}
+  #benchTools {padding-inline:var(--space-xs)}
 }
 @media(max-width:500px) and (max-height:765px) {
   #home #stage {width:min(100%,39svh);margin-bottom:84px}
@@ -95,8 +95,8 @@ dialog button,dialog .close,#player #playbar button,#player #playbar #take {
   #home .homeBrand,#brand {font-size:22px}
   #brand svg,#home .homeBrand svg {width:26px}
   #benchTools .rocker svg {display:none}
-  #hero #watch,#hero #arcade {padding-inline:8px;gap:4px}
-  #lead #watchSample,#lead #trySample {font-size:13px}
+  #hero #watch,#hero #arcade {padding-inline:var(--space-sm);gap:var(--space-xs)}
+  #lead #watchSample,#lead #trySample {font-size:var(--size-hint)}
   #player #playbar #take svg {display:none}
-  #artControls,#home #deck {padding-inline:4px}
+  #artControls,#home #deck {padding-inline:var(--space-xs)}
 }

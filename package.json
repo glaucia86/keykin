@@ -8,6 +8,7 @@
   "private": true,
   "license": "MIT",
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "22.20.8",
     "@types/three": "0.180.0",
     "@types/wicg-file-system-access": "2023.10.7",
@@ -25,8 +26,9 @@
     "compile": "npm run types:dom && tsc -p tsconfig.json && tsc -p tsconfig.worker.json",
     "build": "npm run compile && bash bundle.sh && python3 src/build.py",
     "build:pages": "npm run build && python3 src/pages.py",
-    "test": "npm run compile && tsc -p tsconfig.tests.json && node .build/checks/parser-test/checks.mjs && node .build/checks/test/public.mjs && node .build/checks/test/hardware.mjs && node .build/checks/test/twin.mjs && node .build/checks/audio-test/generate.mjs",
-    "format": "prettier --write \"src/*.ts\" \"test/*.mts\" \"audio-test/*.mts\" \"parser-test/*.mts\""
+    "test": "npm run compile && tsc -p tsconfig.tests.json && node .build/checks/parser-test/checks.mjs && node .build/checks/test/public.mjs && node .build/checks/test/hardware.mjs && node .build/checks/test/engine.mjs && node .build/checks/test/twin.mjs && node .build/checks/audio-test/generate.mjs",
+    "format": "prettier --write \"src/*.ts\" \"test/*.mts\" \"audio-test/*.mts\" \"parser-test/*.mts\"",
+    "test:e2e": "npm run build:pages && playwright test --config=test/playwright.config.mts"
   },
   "homepage": "https://glaucia86.github.io/keykin/",
   "keywords": [

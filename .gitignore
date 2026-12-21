@@ -14,6 +14,7 @@ __pycache__/
 *.pyc
 /src/keykin.html
 /src/studio.html
+/src/static/
 /src/design/
 /hf/
 /score.wav
@@ -26,3 +27,7 @@ keykin-*.png
 .DS_Store
 /site/
 /.build/
+
+# Local browser test artifacts
+/playwright-report/
+/test-results/

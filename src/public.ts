@@ -1,3 +1,7 @@
+function validHandle(handle: string) {
+  return /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(handle) && !handle.includes('--');
+}
+
 /**
  * Count public GitHub issues and pull requests over inclusive UTC dates.
  * prs = authored PRs merged in the range. opened = authored PRs created in it.
@@ -13,7 +17,7 @@ async function githubActivity(
   request: typeof fetch = fetch,
 ): Promise<PublicActivity> {
   const login = typeof handle === 'string' ? handle.trim().replace(/^@/, '') : '';
-  if (!/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(login) || login.includes('--')) {
+  if (!validHandle(login)) {
     throw Error('Enter a valid GitHub username.');
   }
   function day(value: string): boolean {

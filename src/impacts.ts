@@ -7,16 +7,18 @@ interface KinImpact {
 }
 interface HTMLElementEventMap {
   'kin:impact': CustomEvent<KinImpact>;
+  'kin:pause': Event;
 }
 
 function setupImpacts() {
   // One short-lived layer above the live stage. It never enters kinView or the film.
   const figure = $('figure3d');
+  const { signal } = pageLife;
   const layer = document.createElement('canvas');
   layer.className = 'kin-burst';
   layer.setAttribute('aria-hidden', 'true');
   const ctx = canvasContext(layer);
-  let frame = 0;
+  let frame: number | undefined;
 
   const caps = ['{', '=>', '}', '/ /', '>_', '+', '2026', '*'];
   const paints = ['#ffcb44', '#fffdf4', '#acedd6', '#ffadbb', '#d1c1ff', '#a6caff'];
@@ -79,12 +81,27 @@ function setupImpacts() {
       ctx.stroke();
     }
   }
-  function endPulse(this: HTMLElement, event: AnimationEvent) {
-    if (event.target === this && event.animationName.startsWith('kin-')) {
-      this.classList.remove('kin-pulse');
-      this.removeEventListener('animationend', endPulse);
-    }
+  function clearLayer() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    layer.remove();
+    layer.width = layer.height = 0;
   }
+  function stop() {
+    if (frame !== undefined) clearLayer();
+    for (const el of document.querySelectorAll('.kin-pulse')) el.classList.remove('kin-pulse');
+  }
+  signal.addEventListener('abort', stop, { once: true });
+  figure.addEventListener('kin:pause', stop, { signal });
+  reduceMotion.addEventListener('change', stop, { signal });
+  document.addEventListener(
+    'animationend',
+    (event) => {
+      if (event.target instanceof HTMLElement && event.animationName.startsWith('kin-'))
+        event.target.classList.remove('kin-pulse');
+    },
+    { signal },
+  );
   function pulse(el: HTMLElement) {
     if (el.classList.contains('kin-pulse')) {
       el.classList.remove('kin-pulse');
@@ -92,50 +109,56 @@ function setupImpacts() {
       void el.offsetWidth;
     }
     el.classList.add('kin-pulse');
-    el.addEventListener('animationend', endPulse);
   }
-  figure.addEventListener('kin:impact', ({ detail }) => {
-    if (reduceMotion.matches || document.hidden || document.querySelector('dialog[open]')) return;
-    const { kind, x, y, beat } = detail;
-    const home = landing();
-    const stage = home ? $('stage') : $('exhibit');
-    if (kind === 'dance') {
-      stage.style.setProperty('--beat-ink', beat % 2 ? '#3047ee' : '#ed7908');
-      pulse(home ? $('pressD') : $('dance'));
-      const grid = home ? $('halo') : stage.querySelector<HTMLElement>('.orbit');
-      if (grid) pulse(grid);
-      return;
-    }
-    if (kind === 'boop') {
-      const title = document.querySelector<HTMLElement>(home ? '#lead h1 span' : '#story h1');
-      if (title) pulse(title);
-    }
-    cancelAnimationFrame(frame);
-    stage.append(layer);
-    const box = layer.getBoundingClientRect();
-    const toy = figure.getBoundingClientRect();
-    const scale = min(devicePixelRatio || 1, 2, 1240 / max(box.width, box.height));
-    layer.width = Math.round(box.width * scale);
-    layer.height = Math.round(box.height * scale);
-    const ox = toy.left - box.left + x * toy.width;
-    const oy = toy.top - box.top + y * toy.height;
-    const paint = { boop: keycaps, spin: streaks, tap: ripple }[kind];
-    const duration = { boop: 925, spin: 690, tap: 650 }[kind];
-    const start = performance.now();
-    function draw(now: number) {
-      const t = max(0, (now - start) / duration);
-      if (t >= 1 || reduceMotion.matches || home !== landing() || document.querySelector('dialog[open]')) {
-        layer.remove();
-        layer.width = layer.height = 0;
+  figure.addEventListener(
+    'kin:impact',
+    ({ detail }) => {
+      if (
+        !inView ||
+        noGpu ||
+        reduceMotion.matches ||
+        document.hidden ||
+        document.querySelector('dialog[open]')
+      )
+        return;
+      const { kind, x, y, beat } = detail;
+      const home = landing();
+      const stage = home ? $('stage') : $('exhibit');
+      if (kind === 'dance') {
+        stage.style.setProperty('--beat-ink', beat % 2 ? '#3047ee' : '#ed7908');
+        pulse(home ? $('pressD') : $('dance'));
+        const grid = home ? $('halo') : stage.querySelector<HTMLElement>('.orbit');
+        if (grid) pulse(grid);
         return;
       }
-      ctx.clearRect(0, 0, layer.width, layer.height);
-      ctx.save();
-      ctx.setTransform(scale, 0, 0, scale, ox * scale, oy * scale);
-      paint(t, toy.width);
-      ctx.restore();
+      if (kind === 'boop') {
+        const title = document.querySelector<HTMLElement>(home ? '#lead h1 span' : '#story h1');
+        if (title) pulse(title);
+      }
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      stage.append(layer);
+      const box = layer.getBoundingClientRect();
+      const toy = figure.getBoundingClientRect();
+      const scale = min(devicePixelRatio || 1, 2, 1240 / max(box.width, box.height));
+      layer.width = Math.round(box.width * scale);
+      layer.height = Math.round(box.height * scale);
+      const ox = toy.left - box.left + x * toy.width;
+      const oy = toy.top - box.top + y * toy.height;
+      const paint = { boop: keycaps, spin: streaks, tap: ripple }[kind];
+      const duration = { boop: 925, spin: 690, tap: 650 }[kind];
+      const start = performance.now();
+      function draw(now: number) {
+        const t = max(0, (now - start) / duration);
+        if (t >= 1 || home !== landing()) return clearLayer();
+        ctx.clearRect(0, 0, layer.width, layer.height);
+        ctx.save();
+        ctx.setTransform(scale, 0, 0, scale, ox * scale, oy * scale);
+        paint(t, toy.width);
+        ctx.restore();
+        frame = requestAnimationFrame(draw);
+      }
       frame = requestAnimationFrame(draw);
-    }
-    frame = requestAnimationFrame(draw);
-  });
+    },
+    { signal },
+  );
 }

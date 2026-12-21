@@ -205,7 +205,7 @@
 </div>
 <p><strong>What crosses the sandbox boundary?</strong> The page sends matching files or a report through a MessageChannel to an isolated frame. The worker returns summaries, progress and errors. Prompts, file paths and project names stay out of the results.</p>
 <p><strong>How do the outputs relate?</strong> The studio and the exports use the same period snapshot. The browser draws the poster and each film frame on a separate canvas. The Holo Card displays the main companion and its Kin Code.</p>
-<p><strong>What goes online?</strong> A public GitHub lookup runs separately, only when you request it. The browser uses the public counts to create a teammate and checks the main companion’s name and color locally to avoid duplicates. The web host can see a Kin Code when someone opens a shared link. You can enter the code by hand instead.</p>
+<p><strong>What goes online?</strong> A public GitHub lookup runs separately, only when you request it. The browser uses the public counts to create a teammate and checks the main companion’s name and color locally to avoid duplicates. New links use a <code>#kin=</code> fragment, which the browser omits from HTTP requests. Older <code>?kin=</code> links send the code to the host on first load.</p>
 </main>
 </body>
 </html>

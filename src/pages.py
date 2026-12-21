@@ -1,7 +1,7 @@
-"""Package only the public demo and its static images for GitHub Pages."""
+"""Package the app, manifest and public assets for GitHub Pages."""
 from pathlib import Path
 from shutil import copyfile
-from build import ROOT, build
+from build import ROOT, STATIC_FILES, build
 
 DEST = ROOT.parent / "site"
 URL = "https://glaucia86.github.io/keykin/"
@@ -10,12 +10,19 @@ CARD = "art/social.jpg"
 TITLE = "Keykin | Your year in Codex"
 DESCRIPTION = "Turn your Codex tokens into a 3D keyboard companion, a holo card and an 18-second film. Your session files stay on your device."
 ALT = "Keykin, your code in character. Piko, a yellow keyboard companion, jumps between floating keycaps."
-ART = ["hero", "book", "cap1", "cap2", "cap3"] + [f"pal{i}" for i in range(6)]
+ART = ["hero", "hero-576", "book", "cap1", "cap2", "cap3"] + [f"pal{i}" for i in range(6)]
 
 
 def main():
     (DEST / "art").mkdir(parents=True, exist_ok=True)
     (DEST / "studio").mkdir(exist_ok=True)
+    (DEST / "static").mkdir(exist_ok=True)
+    (DEST / "icons").mkdir(exist_ok=True)
+    for name in STATIC_FILES:
+        copyfile(ROOT / "static" / name, DEST / "static" / name)
+    for icon in (ROOT / "icons").glob("*.png"):
+        copyfile(icon, DEST / "icons" / icon.name)
+    copyfile(ROOT / "manifest.json", DEST / "manifest.json")
     for name in ART:
         asset = Path("art", name + ".webp")
         copyfile(ROOT / asset, DEST / asset)
@@ -41,7 +48,7 @@ def main():
 <meta name="twitter:image:alt" content="{ALT}">"""
     page = page.replace('<meta name="robots" content="noindex,nofollow">', metadata)
     (DEST / "index.html").write_text(page, encoding="utf-8")
-    (DEST / "studio/index.html").write_text(build(), encoding="utf-8")
+    (DEST / "studio/index.html").write_text(build(root="../"), encoding="utf-8")
     (DEST / ".nojekyll").write_text("", encoding="utf-8")
 
 

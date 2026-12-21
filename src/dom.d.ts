@@ -2,12 +2,14 @@
 interface TemplateTags {
   'abortRead': 'button';
   'about': 'dialog';
+  'aboutTitle': 'h2';
   'add': 'button';
   'addKin': 'button';
   'airControl': 'template';
   'album': 'dialog';
   'albumLabel': 'div';
   'alternative': 'details';
+  'announcements': 'div';
   'arcade': 'button';
   'arena': 'div';
   'artControls': 'div';
@@ -63,6 +65,7 @@ interface TemplateTags {
   'duoStatus': 'p';
   'duoTitle': 'h2';
   'edit': 'dialog';
+  'editTitle': 'h2';
   'edition': 'span';
   'enableTilt': 'button';
   'exhibit': 'section';
@@ -104,6 +107,7 @@ interface TemplateTags {
   'home': 'div';
   'homeBook': 'button';
   'how': 'section';
+  'icons': 'template';
   'identity': 'input';
   'importError': 'p';
   'importNav': 'div';
@@ -122,6 +126,7 @@ interface TemplateTags {
   'lookup': 'form';
   'loupe': 'canvas';
   'make': 'button';
+  'makeLabel': 'span';
   'message': 'p';
   'metric': 'span';
   'mini': 'canvas';
@@ -140,6 +145,7 @@ interface TemplateTags {
   'pair': 'button';
   'pairStatus': 'p';
   'pairing': 'dialog';
+  'pairingTitle': 'h2';
   'path': 'code';
   'pause': 'button';
   'phonePath': 'div';
@@ -161,6 +167,7 @@ interface TemplateTags {
   'rCombo': 'span';
   'rGuide': 'div';
   'rPoints': 'span';
+  'readerFrame': 'iframe';
   'refresh': 'button';
   'replay': 'button';
   'reportInput': 'textarea';

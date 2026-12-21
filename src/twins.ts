@@ -12,7 +12,7 @@ function publicPeriod() {
   return { start: '2026-01-01', cutoff: until, range: 'Jan 1 – ' + fullDate(until) };
 }
 function openTwin() {
-  if (noGpu) return;
+  if (!graphicsReady()) return;
   say('duoTitle', 'Meet your teammate.');
   const personal = !isSample && !pocket(),
     active = personal || pocket();
@@ -40,7 +40,7 @@ function openTwin() {
   say('duoStatus', '');
   $('testDuo').disabled = false;
   $('countPublic').disabled = false;
-  if (!$('twins').open) $('twins').showModal();
+  if (!$('twins').open) openDialog($('twins'));
   $('twins').scrollTop = 0;
   if (gh?.activity) {
     $('includeLogin').checked = gh.identity;
@@ -118,10 +118,10 @@ function setupTwins() {
         $('login').value,
         period.start,
         period.cutoff,
-        task.signal,
+        AbortSignal.any([task.signal, dialogSignal($('twins'))]),
         githubFetch,
       );
-      if (fetchingDuo === task) showDuo(data);
+      if (fetchingDuo === task && $('twins').open) showDuo(data);
     } catch (err) {
       if (fetchingDuo === task)
         say('duoStatus', err instanceof Error ? err.message : 'GitHub search is unavailable.');
@@ -166,7 +166,7 @@ function setupTwins() {
       selectedHandle = null;
       replaceData({ kind: 'pocket', pocket: first });
     }
-    gh = {
+    replaceCredits({
       activity: report,
       handle: report.handle,
       prs: report.prs,
@@ -174,7 +174,7 @@ function setupTwins() {
       mode: 'solo',
       other: null,
       avatar: null,
-    };
+    });
     $('user').value = report.handle;
     $('identity').checked = identity;
     $('friend').value = '';
@@ -183,16 +183,20 @@ function setupTwins() {
     sync();
     dynamicFilm();
   };
-  $('twins').addEventListener('close', () => {
-    if ($('twins').open) return;
-    fetchingDuo?.abort();
-    fetchingDuo = null;
-    liveReport = null;
-    twinContext = null;
-    $('login').disabled = false;
-    $('login').value = '';
-    $('reveal').hidden = true;
-    say('duoStatus', '');
-    $('duoPoster').getContext('2d')?.clearRect(0, 0, 1080, 1350);
-  });
+  $('twins').addEventListener(
+    'close',
+    () => {
+      if ($('twins').open) return;
+      fetchingDuo?.abort();
+      fetchingDuo = null;
+      liveReport = null;
+      twinContext = null;
+      $('login').disabled = false;
+      $('login').value = '';
+      $('reveal').hidden = true;
+      say('duoStatus', '');
+      $('duoPoster').getContext('2d')?.clearRect(0, 0, 1080, 1350);
+    },
+    { signal: pageLife.signal },
+  );
 }

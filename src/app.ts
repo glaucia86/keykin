@@ -71,6 +71,7 @@ function drawBands() {
   const { months } = D;
   const m = dateNames.map((n, i) => short(i));
   const mx = max(1, ...months.map((a) => a?.total || 0));
+  const focus = Array.from(grid.children).findIndex((node) => node === document.activeElement);
   grid.replaceChildren();
   m.forEach((label, i) => {
     const a = months[i],
@@ -100,22 +101,27 @@ function drawBands() {
     b.title = b.ariaLabel;
     b.onclick = () => choose(i);
     grid.append(b);
+    if (i === focus) b.focus({ preventScroll: true });
   });
 }
 function choose(i: number) {
   if (loading || rendering) return;
   if (pocket()) return;
   if (i !== section) {
-    gh = null;
     clearCredits();
   }
   section = i;
   sync();
 }
+let announcedCode = '';
 function sync() {
   redraw();
   const k = kin(),
     own = !isSample && !pocket();
+  if (!landing() && announcedCode !== kinCode(k)) {
+    announcedCode = kinCode(k);
+    announce(k.name + ' selected.');
+  }
   say('first', k.name);
   $('first').classList.toggle('long', k.name.length > 4);
   say('edition', s.scope + '  /  CODEX' + (isSample ? '  /  SAMPLE' : ''));
@@ -141,11 +147,7 @@ function sync() {
   }
   $('yearbook').hidden = noGpu || pocket();
   $('full').setAttribute('aria-pressed', String(section < 0));
-  $('make').innerHTML = own
-    ? '[[folder]] Change source'
-    : pocket()
-      ? '[[folder]] Make my own'
-      : '[[folder]] Make yours';
+  say('makeLabel', own ? 'Change source' : pocket() ? 'Make my own' : 'Make yours');
   say('watchText', isSample ? 'Play demo' : 'Play film');
   $('watch').title = 'Play the 18-second film with sound';
   say(
@@ -184,8 +186,13 @@ function sync() {
   else grid.replaceChildren();
   updateImportUI();
 }
+function replaceCredits(next: GitHubCredits | null) {
+  if (gh?.avatar && gh.avatar !== next?.avatar) gh.avatar.close();
+  gh = next;
+}
+pageLife.signal.addEventListener('abort', () => replaceCredits(null), { once: true });
 function clearCredits() {
-  gh = null;
+  replaceCredits(null);
   $('clear').hidden = true;
   $('identity').checked = false;
   say('message', '');
@@ -197,7 +204,7 @@ function setUp() {
       (b.onclick = () => {
         const id = b.dataset.open;
         const dialog = id && document.getElementById(id);
-        if (dialog instanceof HTMLDialogElement) dialog.showModal();
+        if (dialog instanceof HTMLDialogElement) openDialog(dialog);
       }),
   );
   document
@@ -218,7 +225,7 @@ function setUp() {
     $('audioOpt').checked = $('soundFile').checked;
   };
   $('save').onclick = savePanel;
-  $('settings').onclick = () => $('edit').showModal();
+  $('settings').onclick = () => openDialog($('edit'));
   $('done').onclick = () => $('edit').close();
   $('numbers').onchange = sync;
   $('reset').onclick = () => {
@@ -242,7 +249,7 @@ function setUp() {
   $('user').oninput = $('friend').oninput = clearCredits;
   $('identity').onchange = () => {
     if (gh) {
-      gh = null;
+      replaceCredits(null);
       sync();
       say('message', 'Choose Add public PRs again to apply this change.');
     }
@@ -264,7 +271,7 @@ function setUp() {
     }
   };
   $('share').onclick = share;
-  $('copy').onclick = () => copy('caption', 'copy', 'Copy caption');
+  $('copy').onclick = () => copy('caption', 'copy');
   $('exportKinLink').onclick = () => copyKinLink($('exportKinLink'));
   $('exportRush').onclick = () => {
     $('export').close();
@@ -273,21 +280,38 @@ function setUp() {
   holo.setup();
   setupImports();
   say('fastPath', $('path').textContent);
-  $('fastCopy').onclick = () => copy('path', 'fastPath', $('path').textContent);
+  $('fastCopy').onclick = () => copy('path', 'fastPath');
   artHandlers();
   sync();
   setupRush();
   setupTwins();
   setupHardware();
   initHome();
-  requestAnimationFrame(animate);
+  setupStageLoop();
 }
+// The low-priority export script follows the app. All deferred scripts
+// have either run or failed by DOMContentLoaded, even on a slow connection.
+const exportReady = new Promise<boolean>((resolve) => {
+  document.addEventListener(
+    'DOMContentLoaded',
+    () => {
+      resolve(typeof Mp4Muxer !== 'undefined' && typeof keykinAudio === 'string');
+    },
+    { once: true },
+  );
+});
 let filmFile: File | null = null;
 function forgetExport() {
   filmFile = null;
   $('shareFilm').hidden = true;
 }
-$('export').addEventListener('close', forgetExport);
+$('export').addEventListener(
+  'close',
+  () => {
+    if (!$('export').open) forgetExport();
+  },
+  { signal: pageLife.signal },
+);
 $('shareFilm').onclick = async () => {
   if (!filmFile) return;
   try {
@@ -298,7 +322,7 @@ $('shareFilm').onclick = async () => {
   }
 };
 function savePanel() {
-  if (noGpu) return;
+  if (!graphicsReady()) return;
   redraw();
   drawFilm($('mini'), s, -1, light, az, el);
   const a = section < 0 ? 'My 2026 in Codex' : dateNames[section] + ' 2026 in Codex';
@@ -371,7 +395,7 @@ function savePanel() {
     note.append(document.createElement('br'), summary, document.createElement('br'), remove);
   }
   if (!$('export').open) {
-    $('export').showModal();
+    openDialog($('export'));
     $('export').scrollTop = 0;
   }
 }
@@ -410,12 +434,14 @@ function still() {
 }
 async function video() {
   if (rendering || $('movie').disabled || !$('holoPreview').hidden) return;
+  const signal = dialogSignal($('export'));
   const controls = $('export').querySelectorAll<HTMLButtonElement | HTMLInputElement>(
-    'button:enabled, input:enabled',
+    'button:enabled:not(.close), input:enabled',
   );
   controls.forEach((control) => (control.disabled = true));
   forgetExport();
   rendering = true;
+  refreshStage();
   try {
     const bytes = await movieBytes(
       s,
@@ -424,7 +450,9 @@ async function video() {
       el,
       (n) => say('result', 'Rendering on your device · ' + n + '%'),
       $('soundFile').checked,
+      signal,
     );
+    if (signal.aborted || !$('export').open) return;
     const mp4 = new File([bytes], fileName() + '.mp4', { type: 'video/mp4' });
     download(mp4, mp4.name);
     if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [mp4] })) {
@@ -433,28 +461,38 @@ async function video() {
     }
     say('result', 'MP4 ready. Review it before posting.');
   } catch (e) {
+    if (signal.aborted || !$('export').open) return;
     say('result', (e instanceof Error && e.message) || 'MP4 export failed. Try a browser with H.264.');
   } finally {
     rendering = false;
+    refreshStage();
     controls.forEach((control) => (control.disabled = false));
     if (noGpu) $('export').close();
   }
 }
-$('export').oncancel = (e) => {
-  if (rendering) e.preventDefault();
-};
-async function copy(id: keyof TemplateTags, button: keyof TemplateTags, initial: string) {
+const copyFeedback = new WeakMap<HTMLElement, () => void>();
+async function copy(id: keyof TemplateTags, button: keyof TemplateTags) {
+  const control = $(button);
+  let message = 'Copied';
   try {
     await navigator.clipboard.writeText($(id).textContent);
-    say(button, 'Copied');
-    setTimeout(() => ($(button).innerHTML = initial), 1800);
   } catch {
     const r = document.createRange();
     r.selectNodeContents($(id));
     getSelection()?.removeAllRanges();
     getSelection()?.addRange(r);
-    say(button, 'Select & copy');
+    message = 'Select & copy';
   }
+  copyFeedback.get(control)?.();
+  const nodes = [...control.childNodes];
+  control.textContent = message;
+  const restore = () => {
+    clearTimeout(timer);
+    control.replaceChildren(...nodes);
+    copyFeedback.delete(control);
+  };
+  const timer = window.setTimeout(restore, 1800);
+  copyFeedback.set(control, restore);
 }
 async function share() {
   try {
@@ -469,15 +507,14 @@ async function share() {
     if (!(e instanceof Error) || e.name !== 'AbortError') say('result', 'Save the PNG to share it manually.');
   }
 }
-const valid = (h: string) => /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(h) && !h.includes('--');
-function get(url: string, img: true): Promise<Blob>;
-function get(url: string): Promise<Record<string, unknown>>;
-async function get(url: string, img = false): Promise<Blob | Record<string, unknown>> {
+function get(url: string, signal: AbortSignal, img: true): Promise<Blob>;
+function get(url: string, signal: AbortSignal): Promise<Record<string, unknown>>;
+async function get(url: string, signal: AbortSignal, img = false): Promise<Blob | Record<string, unknown>> {
   const a = new AbortController(),
     t = setTimeout(() => a.abort(), 18000);
   try {
     const response = await githubFetch(url, {
-      signal: a.signal,
+      signal: AbortSignal.any([signal, a.signal]),
       credentials: 'omit',
       cache: 'no-store',
       redirect: 'error',
@@ -498,7 +535,7 @@ async function get(url: string, img = false): Promise<Blob | Record<string, unkn
     clearTimeout(t);
   }
 }
-async function publicCount(h: string, year: number) {
+async function publicCount(h: string, year: number, signal: AbortSignal) {
   const u = new URL('https://api.github.com/search/issues');
   u.searchParams.set(
     'q',
@@ -512,7 +549,7 @@ async function publicCount(h: string, year: number) {
       s.cutoff.slice(4),
   );
   u.searchParams.set('per_page', '1');
-  const data = await get(u.href);
+  const data = await get(u.href, signal);
   if (
     data.incomplete_results !== false ||
     typeof data.total_count !== 'number' ||
@@ -529,36 +566,46 @@ async function addCredits() {
     identity = $('identity').checked;
   if (mode !== 'solo' && mode !== 'friend' && mode !== 'previous') return;
   if (
-    !valid(handle) ||
-    (mode === 'friend' && (!valid(friend) || handle.toLowerCase() === friend.toLowerCase()))
+    !validHandle(handle) ||
+    (mode === 'friend' && (!validHandle(friend) || handle.toLowerCase() === friend.toLowerCase()))
   ) {
     say('message', 'Enter valid, distinct GitHub usernames.');
     return;
   }
-  const fields = document.querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLSelectElement>(
-    '#edit button,#edit input,#edit select',
+  if (loading) return;
+  const signal = dialogSignal($('edit'));
+  const fields = $('edit').querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLSelectElement>(
+    'button:enabled:not(.close, .airSwitch),input:enabled,select:enabled',
   );
   loading = true;
   fields.forEach((x) => (x.disabled = true));
   say('message', 'Counting public merges…');
   try {
-    const activity = await githubActivity(handle, s.start, s.cutoff, undefined, githubFetch),
+    const activity = await githubActivity(handle, s.start, s.cutoff, signal, githubFetch),
       prs = activity.prs;
     const other =
       mode === 'solo'
         ? null
-        : await publicCount(mode === 'friend' ? friend : handle, mode === 'friend' ? 2026 : 2025);
+        : await publicCount(mode === 'friend' ? friend : handle, mode === 'friend' ? 2026 : 2025, signal);
     let avatar = null;
     if (identity) {
-      const { id } = await get('https://api.github.com/users/' + handle);
-      if (typeof id === 'number' && Number.isSafeInteger(id)) {
+      const { id } = await get('https://api.github.com/users/' + handle, signal);
+      if (typeof id === 'number' && Number.isSafeInteger(id) && id > 0) {
         try {
-          const photo = await get('https://avatars.githubusercontent.com/u/' + id + '?v=4&s=240', true);
+          const photo = await get(
+            'https://avatars.githubusercontent.com/u/' + id + '?v=4&s=240',
+            signal,
+            true,
+          );
           if (photo.size < 2100000) avatar = await createImageBitmap(photo);
         } catch {}
       }
     }
-    gh = { handle, prs, other, identity, avatar, mode, activity };
+    if (signal.aborted || !$('edit').open) {
+      avatar?.close();
+      return;
+    }
+    replaceCredits({ handle, prs, other, identity, avatar, mode, activity });
     sync();
     say(
       'message',
@@ -572,7 +619,11 @@ async function addCredits() {
         (identity && !avatar ? 'Photo unavailable. Only the handle will appear.' : ''),
     );
   } catch (e) {
-    gh = null;
+    if (signal.aborted || !$('edit').open) {
+      say('message', '');
+      return;
+    }
+    replaceCredits(null);
     sync();
     say(
       'message',
@@ -585,15 +636,14 @@ async function addCredits() {
     fields.forEach((x) => (x.disabled = false));
   }
 }
-$('edit').oncancel = (e) => {
-  if (loading) e.preventDefault();
-};
 const ready = (async () => {
-  await Promise.all(['DM', 'Type', 'Display'].map((f) => document.fonts.load('26px ' + f)));
+  await Promise.allSettled(['DM', 'Type', 'Display'].map((f) => document.fonts.load('26px ' + f)));
   setUp();
 })();
 window.exportForCodex = async () => {
   await ready;
+  if (!(await exportReady)) throw Error('Film assets unavailable. Reload to try again.');
+  if (!graphicsReady()) throw Error('Keykin needs WebGL 2.');
   const buf = await movieBytes(s, light, az, el);
   let str = '';
   for (let i = 0; i < buf.length; i += 16384) str += String.fromCharCode(...buf.subarray(i, i + 16384));

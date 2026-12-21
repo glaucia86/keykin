@@ -52,8 +52,12 @@ Run the same checks as CI for code changes.
 ```sh
 npm run typecheck
 npm test
-npm run build:pages
+npx playwright install --no-shell chromium firefox webkit
+npm run test:e2e
+python3 test/check_pages.py
 ```
+
+Install the browsers once per Playwright version. The [browser suite](README.md#browser-verification) runs `npm run build:pages` before opening the site. A local run with `KEYKIN_EVIDENCE=1` saves traces for debugging. Keep them out of public reports.
 
 Type checking regenerates the DOM declarations and checks the browser, worker and test projects. The tests generate a local `score.wav`. Leave generated previews, build directories and audio files out of your commit.
 

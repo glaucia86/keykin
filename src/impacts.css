@@ -5,7 +5,7 @@
   top:-12%;
   width:124%;
   height:124%;
-  z-index:2;
+  z-index:var(--layer-overlay);
 }
 #lead h1 span { display:inline-block }
 :is(#lead h1 span,#story h1).kin-pulse {

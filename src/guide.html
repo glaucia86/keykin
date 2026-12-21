@@ -4,49 +4,56 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Keykin | Design system and conversion review</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon.png">
+<link rel="stylesheet" href="../tokens.css">
 <style>
-/*TYPE*/
 *{box-sizing:border-box}
-body{background:#fbfaf5;color:#191a23;margin:0;font:17px/1.55 DM,sans-serif}
+body{background:var(--surface);color:var(--text);margin:0;font:17px/1.55 var(--font-body)}
 main,header,footer{margin:auto;width:min(90%,1070px)}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0}
 a{color:#233acb;text-underline-offset:4px}
-a:focus-visible{outline:3px solid #3047ee;outline-offset:4px}
+a:focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
 .logo{font:35px Display;letter-spacing:-1px;color:inherit;text-decoration:none}
 .meta{font:13px/1.6 Type;text-transform:uppercase;letter-spacing:1.1px}
 section{border-top:1px solid #d2d2ce;padding:54px 0}
 h1,h2,h3,p{margin:0}
 h1,h2,h3{font:clamp(40px,5vw,59px)/1 Display;letter-spacing:-.035em}
-h1{font-size:clamp(58px,8vw,103px)}h1 span{color:#3047ee}
+h1{font-size:clamp(58px,8vw,103px)}h1 span{color:var(--action)}
 h3{font-size:26px}
-p{color:#484a59;max-width:62ch;margin-top:12px}
+p{color:var(--text-body);max-width:62ch;margin-top:12px}
 .opening{display:grid;grid-template-columns:1.35fr 1fr;align-items:center}
 img{width:100%;height:auto}
 .list{padding:0;list-style:none;margin:24px 0 0}
 li{display:grid;grid-template-columns:30% 1fr;align-items:baseline;gap:14px;padding:18px 0}
 li p{margin:0}
-b{color:#191a23}
+b{color:var(--text)}
 .samples{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:28px}
-.samples div{display:flex;flex-direction:column;gap:40px;padding:19px;border:1px solid #191a2320;background:var(--c);border-radius:16px;font:15px Type;color:var(--fg,#fff)}
+.samples div{display:flex;flex-direction:column;gap:40px;padding:19px;border:1px solid var(--divider);border-radius:var(--radius-panel);font:var(--size-button) var(--font-mono);color:#fff}
+.samples .shell{background:var(--surface);color:var(--text)}
+.samples .ink{background:var(--text)}
+.samples .body{background:var(--text-body)}
+.samples .cobalt{background:var(--action)}
+.samples .gold{background:var(--reward);color:var(--text)}
 .samples b{font:bold 19px DM;color:inherit}
 .specimen{margin-top:24px;display:grid;gap:20px}
 .specimen div{display:flex;justify-content:space-between;gap:24px;align-items:center}
-.specimen label,.specimen small{font:14px Type;color:#484a59}
+.specimen label,.specimen small{font:14px Type;color:var(--text-body)}
 .specimen strong{font:clamp(24px,4vw,44px)/1 Display;letter-spacing:-.029em}
 .specimen code{font:14px Type;letter-spacing:1.2px}
 .keys{display:flex;gap:1%;margin:30px 0 0}
 .keys img{width:15.8%}
-.swatch{display:inline-block;background:#3047ee;border-radius:16px;box-shadow:0 4px #1624a8;padding:15px 24px;font-weight:bold;color:white;text-decoration:none}
-.swatch:hover{background:#2336d4;transform:translateY(-2px)}
-.swatch:active{box-shadow:0 1px #1624a8;transform:translateY(3px)}
+.swatch{display:inline-block;background:var(--action);border-radius:var(--radius-panel);box-shadow:var(--shadow-action);padding:15px 24px;font-weight:bold;color:white;text-decoration:none}
+.swatch:hover{background:var(--action-hover);transform:translateY(-2px)}
+.swatch:active{box-shadow:var(--shadow-pressed);transform:translateY(3px)}
 hr{border:0;border-top:1px solid #d2d2ce;margin:28px 0}
 footer{border-top:1px solid #d2d2ce;font-size:14px}
 @media(max-width:790px){header{gap:12px}.meta{font-size:11px}.opening{grid-template-columns:1fr}.opening img{width:72%;margin:auto;grid-row:1}li{display:block;padding:14px 0}li p{margin:6px 0}.samples{grid-template-columns:1fr 1fr}.samples div{gap:12px}.specimen div{flex-direction:column;align-items:start;gap:10px}section{padding:34px 0}}
 </style>
 <header><a class="logo" href="/*SITE*/">keykin</a><span class="meta">Design system &amp; funnel review</span></header>
 <main>
-<section class="opening"><div><h1>Made to<br><span>be pressed.</span></h1><p>Keykin turns a year of Codex activity into a small keyboard toy. A visitor can press a key, watch the toy react and decide whether to make one of their own.</p></div><img src="../art/hero.webp" alt="Piko, the yellow Keykin, stepping forward"></section>
+<section class="opening"><div><h1>Made to<br><span>be pressed.</span></h1><p>Keykin turns a year of Codex activity into a small keyboard toy. A visitor can press a key, watch the toy react and decide whether to make one of their own.</p></div><img src="../art/hero.webp" width="975" height="975" alt="Piko, the yellow Keykin, stepping forward"></section>
 <section><h2>The first minute</h2>
 <p>The previous opening screen was an individual result. It presented the creator’s statistics, film controls and export actions before explaining where a visitor’s own data would come from.</p>
 <ol class="list">
@@ -56,12 +63,12 @@ footer{border-top:1px solid #d2d2ce;font-size:14px}
 <li><h3>Share</h3><p><b>Preview the exact result.</b> The 9:16 film and 4:5 duo portrait serve different channels. Publishing is manual. The public handle starts hidden. A shared Kin Code leaves private preview addresses out of the message.</p></li>
 <li><h3>Return</h3><p><b>Collect the year.</b> The monthly cast changes as activity changes. A blank space signals missing activity. The annual character stays the lead. Clear data releases the selected folder from the tab.</p></li>
 </ol>
-<div class="keys" aria-hidden="true"><img src="../art/pal0.webp" alt=""><img src="../art/pal1.webp" alt=""><img src="../art/pal2.webp" alt=""><img src="../art/pal3.webp" alt=""><img src="../art/pal4.webp" alt=""><img src="../art/pal5.webp" alt=""></div>
+<div class="keys" aria-hidden="true"><img src="../art/pal0.webp" width="520" height="520" alt=""><img src="../art/pal1.webp" width="520" height="520" alt=""><img src="../art/pal2.webp" width="520" height="520" alt=""><img src="../art/pal3.webp" width="520" height="520" alt=""><img src="../art/pal4.webp" width="520" height="520" alt=""><img src="../art/pal5.webp" width="520" height="520" alt=""></div>
 </section>
 <section><h2>Color with a job</h2>
 <p>Shell and ink hold the page together. Cobalt identifies the primary action. Gold belongs to the toy and its rewards. The six softer key colors distinguish characters.</p>
-<div class="samples"><div style="--c:#fbfaf5;--fg:#191a23"><b>Shell</b>#FBFAF5</div><div style="--c:#191a23"><b>Ink</b>#191A23</div><div style="--c:#484a59"><b>Body</b>#484A59</div><div style="--c:#3047ee"><b>Cobalt</b>#3047EE</div><div style="--c:#ffce4e;--fg:#191a23"><b>Gold</b>#FFCE4E</div></div>
-<p>Calculated contrast is <b>/*INK*/:1</b> for ink on shell, <b>/*BODY*/:1</b> for body copy on shell and <b>/*BLUE*/:1</b> for white on cobalt. All three exceed the WCAG AA minimum of 4.5:1 for ordinary text.</p>
+<div class="samples"><div class="shell"><b>Shell</b>#FBFAF5</div><div class="ink"><b>Ink</b>#191A23</div><div class="body"><b>Body</b>#484A59</div><div class="cobalt"><b>Cobalt</b>#3047EE</div><div class="gold"><b>Gold</b>#FFCE4E</div></div>
+<p>Calculated contrast is <b>/*INK*/:1</b> for ink on shell, <b>/*BODY*/:1</b> for body copy on shell and <b>/*BLUE*/:1</b> for white on cobalt. The lowest LCD text contrast, including scanlines and locked states, is <b>/*LCD*/:1</b>. The build checks these colors, Daylight and 3AM callouts and illuminated key legends against the WCAG AA minimum of 4.5:1.</p>
 </section>
 <section><h2>Type &amp; touch</h2><div class="specimen">
 <div><strong>Your code, in character.</strong><small>Bricolage Grotesque 800</small></div>

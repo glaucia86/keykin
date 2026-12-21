@@ -240,13 +240,14 @@ const holo = (() => {
 
   // The sensor listener exists only during a user-initiated tilt session.
   // A session can end while the iOS permission sheet is still onscreen.
-  let session = 0,
-    timer = 0;
+  let cardSession: AbortController | undefined;
+  let sensorSession: AbortController | undefined;
+  let timer = 0;
   let origin: { x: number; y: number } | undefined;
   function stopTilt() {
-    session++;
+    sensorSession?.abort();
+    sensorSession = undefined;
     clearTimeout(timer);
-    window.removeEventListener('deviceorientation', orient);
     origin = undefined;
     const button = $('enableTilt');
     button.disabled = false;
@@ -284,24 +285,28 @@ const holo = (() => {
   async function enable() {
     const button = $('enableTilt');
     if (button.ariaPressed === 'true') return motionOptions();
-    const id = ++session;
+    if (sensorSession || !cardSession || document.hidden || reduceMotion.matches) return;
+    sensorSession = new AbortController();
+    const { signal } = sensorSession;
     button.disabled = true;
     try {
       const sensor: typeof DeviceOrientationEvent & { requestPermission?: () => Promise<PermissionState> } =
         window.DeviceOrientationEvent;
       if (sensor.requestPermission && (await sensor.requestPermission()) !== 'granted') throw Error();
-      if (id !== session || !$('export').open || $('holoPreview').hidden || reduceMotion.matches) return;
+      if (signal.aborted) return;
+      if (document.hidden || !$('export').open || $('holoPreview').hidden || reduceMotion.matches)
+        return stopTilt();
       button.disabled = false;
       button.ariaPressed = 'true';
       button.textContent = 'Disable tilt';
       say('tiltHint', 'Tilt your device.');
-      window.addEventListener('deviceorientation', orient);
+      window.addEventListener('deviceorientation', orient, { signal, passive: true });
       timer = window.setTimeout(() => {
         stopTilt();
         say('tiltHint', 'No motion signal. ' + pointerHint());
       }, 3200);
     } catch {
-      if (id !== session) return;
+      if (signal.aborted) return;
       stopTilt();
       say('tiltHint', 'Tilt unavailable. ' + pointerHint());
     }
@@ -331,11 +336,16 @@ const holo = (() => {
         : posterCaption,
     );
     say('result', '');
-    if (card) motionOptions();
-    else stopTilt();
+    if (card) startCard();
+    else stopCard();
+  }
+  function stopCard() {
+    cardSession?.abort();
+    cardSession = undefined;
+    stopTilt();
   }
   function release() {
-    stopTilt();
+    stopCard();
     for (const [id] of plates) $(id).width = $(id).height = 1;
     $('holoCard').ariaLabel = 'Holographic trading card';
   }
@@ -345,17 +355,21 @@ const holo = (() => {
     select(false);
     $('movie').disabled = $('movieOptions').hidden = $('mp4Hint').hidden = true;
     const scene = s;
-    void canEncodeFilm().then((supported) => {
-      if (scene !== s || !$('export').open) return;
-      $('movie').disabled = $('movieOptions').hidden = !supported;
-      $('mp4Hint').hidden = supported;
-    });
+    void exportReady
+      .then((loaded) => loaded && canEncodeFilm())
+      .then((supported) => {
+        if (scene !== s || !$('export').open) return;
+        $('movie').disabled = $('movieOptions').hidden = !supported;
+        $('mp4Hint').hidden = supported;
+      });
   }
-  function setup() {
+  function startCard() {
+    if (cardSession) return;
+    cardSession = new AbortController();
+    const { signal } = cardSession;
     const card = $('holoCard');
-    $('showPoster').onclick = () => select(false);
-    $('showHolo').onclick = () => select(true);
-    $('enableTilt').onclick = enable;
+    motionOptions();
+    $('enableTilt').addEventListener('click', enable, { signal });
     const point = (event: PointerEvent) => {
       if (!event.isPrimary || reduceMotion.matches) return;
       const bounds = card.getBoundingClientRect();
@@ -364,45 +378,65 @@ const holo = (() => {
         (2 * (event.clientY - bounds.top)) / bounds.height - 1,
       );
     };
-    card.onpointerdown = card.onpointermove = point;
-    card.onpointerleave = card.onpointercancel = card.onblur = () => tilt(0, 0);
-    card.onkeydown = (event) => {
-      if (reduceMotion.matches || event.altKey || event.ctrlKey || event.metaKey) return;
-      switch (event.key) {
-        case 'ArrowRight':
-          tilt(x + 0.25, y);
-          break;
-        case 'ArrowLeft':
-          tilt(x - 0.25, y);
-          break;
-        case 'ArrowUp':
-          tilt(x, y - 0.25);
-          break;
-        case 'ArrowDown':
-          tilt(x, y + 0.25);
-          break;
-        case 'Home':
-          tilt(0, 0);
-          break;
-        default:
+    card.addEventListener('pointerdown', point, { signal });
+    card.addEventListener('pointermove', point, { signal });
+    for (const type of ['pointerleave', 'pointercancel', 'blur'])
+      card.addEventListener(type, () => tilt(0, 0), { signal });
+    card.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.defaultPrevented || reduceMotion.matches || event.altKey || event.ctrlKey || event.metaKey)
           return;
-      }
-      event.preventDefault();
-    };
-    reduceMotion.addEventListener('change', () => {
-      if ($('export').open && !$('holoPreview').hidden) motionOptions();
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && $('enableTilt').ariaPressed === 'true') motionOptions();
-    });
-    $('export').addEventListener('close', () => {
-      if ($('export').open) return;
-      release();
-      posterCaption = '';
-      say('caption', '');
-      say('exportNote', '');
-      canvasContext($('mini')).clearRect(0, 0, $('mini').width, $('mini').height);
-    });
+        switch (event.key) {
+          case 'ArrowRight':
+            tilt(x + 0.25, y);
+            break;
+          case 'ArrowLeft':
+            tilt(x - 0.25, y);
+            break;
+          case 'ArrowUp':
+            tilt(x, y - 0.25);
+            break;
+          case 'ArrowDown':
+            tilt(x, y + 0.25);
+            break;
+          case 'Home':
+            tilt(0, 0);
+            break;
+          default:
+            return;
+        }
+        event.preventDefault();
+      },
+      { signal },
+    );
+    reduceMotion.addEventListener('change', motionOptions, { signal });
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) motionOptions();
+      },
+      { signal },
+    );
+    window.addEventListener('pagehide', motionOptions, { signal });
+  }
+  function setup() {
+    const { signal } = pageLife;
+    $('showPoster').addEventListener('click', () => select(false), { signal });
+    $('showHolo').addEventListener('click', () => select(true), { signal });
+    signal.addEventListener('abort', release, { once: true });
+    $('export').addEventListener(
+      'close',
+      () => {
+        if ($('export').open) return;
+        release();
+        posterCaption = '';
+        say('caption', '');
+        say('exportNote', '');
+        canvasContext($('mini')).clearRect(0, 0, $('mini').width, $('mini').height);
+      },
+      { signal },
+    );
   }
   return { setup, prepare, print };
 })();

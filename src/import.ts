@@ -2,11 +2,10 @@
 const supportedRoots = ['sessions', '2026', 'archived_sessions'];
 const rollout =
   /^rollout-20\d\d-\d\d-\d\dT\d\d[-_]\d\d[-_]\d\d(?:[.\-]\d{1,6})?-([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\.jsonl(\.zst)?$/i;
-const sandboxDocument = 'KEYKIN_ISOLATED_HTML';
 const browserCanPick =
   typeof window.showDirectoryPicker === 'function' && window.isSecureContext && self === top;
 let activeRead = 0;
-let frame: HTMLIFrameElement | null = null;
+let waitingForReader: (() => void) | null = null;
 let port: MessagePort | null = null;
 let timeout: number | undefined;
 let selectedHandle: FileSystemDirectoryHandle | null = null;
@@ -36,6 +35,7 @@ const errors = {
   report:
     'Paste only a valid 2026 daily token report. Check for missing fields, extra text or conflicting dates.',
   range: 'These counts fall outside the supported range. Nothing was imported.',
+  limit: 'This import exceeds the local reader’s limits. Choose a smaller folder or paste daily totals.',
   blocked: 'The private reader could not start. Try a recent desktop version of Chrome or Edge.',
   permission: 'Access was not granted. You can try the alternate folder picker or keep exploring.',
   unsupported:
@@ -78,7 +78,7 @@ function inputFiles(list: FileList): File[] {
   return [...files.values()].map((x) => x.item);
 }
 function currentRead(ver: number) {
-  return ver === activeRead && $('setup').open;
+  return !pageLife.signal.aborted && ver === activeRead && $('setup').open;
 }
 // Dragged directories in Firefox / Safari expose FileSystemEntry instead of handles.
 // Wrap them without opening files. All traversal and matching stays in chosenFiles.
@@ -143,12 +143,15 @@ async function chosenFiles(handle: SessionDirectory, ver: number): Promise<File[
 function endRead() {
   activeRead++;
   clearTimeout(timeout);
-  port?.close();
-  port = null;
-  if (frame) {
-    frame.onload = null;
-    frame.remove();
-    frame = null;
+  if (waitingForReader) {
+    window.removeEventListener('load', waitingForReader);
+    waitingForReader = null;
+  }
+  if (port) {
+    port.onmessage = port.onmessageerror = null;
+    port.close();
+    port = null;
+    $('readerFrame').contentWindow?.postMessage('cancel', '*');
   }
   $('folderInput').value = '';
   setScanning(false);
@@ -158,7 +161,7 @@ function endRead() {
   say('status', '');
 }
 function showImportHelp() {
-  if (!$('setup').open) $('setup').showModal();
+  if (!$('setup').open) openDialog($('setup'));
   $('setup').scrollTop = 0;
 }
 function startRead() {
@@ -197,7 +200,7 @@ function replaceData(data: StudioData) {
   $('comparison').value = 'solo';
   $('duo').hidden = true;
   if (isSample) $('numbers').checked = true;
-  gh = null;
+  replaceCredits(null);
   $('identity').checked = false;
   for (const id of ['message', 'result', 'caption', 'exportNote'] as const) say(id, '');
   for (const id of ['screen', 'mini', 'figure3d'] as const) {
@@ -218,14 +221,6 @@ function processInSandbox(
     return;
   }
   say('status', 'Reading token counts on this device…');
-  const child = document.createElement('iframe');
-  child.hidden = true;
-  child.title = 'Isolated token counter';
-  child.setAttribute('sandbox', 'allow-scripts');
-  child.referrerPolicy = 'no-referrer';
-  const link = new MessageChannel();
-  port = link.port1;
-  frame = child;
   const watchdog = () => {
     clearTimeout(timeout);
     timeout = window.setTimeout(() => {
@@ -233,6 +228,20 @@ function processInSandbox(
     }, 180000);
   };
   watchdog();
+  // The initial page load includes the hidden reader and its external script.
+  // No frame navigation or script fetch is needed after the page goes offline.
+  if (document.readyState !== 'complete') {
+    waitingForReader = () => {
+      waitingForReader = null;
+      processInSandbox(payload, ver, handle);
+    };
+    window.addEventListener('load', waitingForReader, { once: true, signal: pageLife.signal });
+    return;
+  }
+  const child = $('readerFrame').contentWindow;
+  if (!child) return problem('blocked');
+  const link = new MessageChannel();
+  port = link.port1;
   port.onmessageerror = () => {
     if (currentRead(ver)) problem('blocked');
   };
@@ -258,24 +267,14 @@ function processInSandbox(
       say('status', 'Reading ' + num(data.step) + ' of ' + num(data.all) + ' files on this device…');
     }
   };
-  child.onload = () => {
-    if (!currentRead(ver)) return;
-    // Only the opaque inline frame receives the channel. Files then go through
-    // this port, never through a network request or a page URL.
-    try {
-      if (!child.contentWindow) {
-        problem('blocked');
-        return;
-      }
-      child.contentWindow.postMessage('connect', '*', [link.port2]);
-      link.port1.postMessage(payload);
-      child.onload = null;
-    } catch {
-      problem('blocked');
-    }
-  };
-  child.srcdoc = sandboxDocument;
-  document.body.append(child);
+  try {
+    // The sandbox has an opaque origin. Transfer only the port to its window.
+    child.postMessage('connect', '*', [link.port2]);
+    link.port1.postMessage(payload);
+  } catch {
+    link.port2.close();
+    problem('blocked');
+  }
 }
 async function scan(handle: SessionDirectory, ver = startRead()) {
   if (!currentRead(ver)) return;
@@ -328,6 +327,7 @@ async function pick() {
 window.directKeykin = pick;
 
 function bindFolderDrop() {
+  const { signal } = pageLife;
   const zone = $('dropKeykin');
   let timer: number | undefined;
   const hasFiles = (e: DragEvent): e is DragEvent & { dataTransfer: DataTransfer } =>
@@ -353,18 +353,14 @@ function bindFolderDrop() {
     clearTimeout(timer);
     timer = window.setTimeout(hide, 1000);
   }
-  document.addEventListener('dragenter', show);
-  document.addEventListener('dragover', show);
-  document.addEventListener('dragleave', (e) => {
+  function leave(e: DragEvent) {
     if (
       !e.relatedTarget &&
       (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)
     )
       hide();
-  });
-  window.addEventListener('dragend', hide);
-  window.addEventListener('blur', hide);
-  document.addEventListener('drop', async (e) => {
+  }
+  async function drop(e: DragEvent) {
     hide();
     if (!hasFiles(e)) return;
     e.preventDefault();
@@ -390,7 +386,14 @@ function bindFolderDrop() {
     if (isDirectoryHandle(native)) await scan(native, ver);
     else if (isDirectoryEntry(entry)) await scan(wrapDroppedEntry(entry), ver);
     else problem('drop');
-  });
+  }
+  document.addEventListener('dragenter', show, { signal });
+  document.addEventListener('dragover', show, { signal });
+  document.addEventListener('dragleave', leave, { signal });
+  window.addEventListener('dragend', hide, { signal });
+  window.addEventListener('blur', hide, { signal });
+  document.addEventListener('drop', drop, { signal });
+  signal.addEventListener('abort', hide, { once: true });
 }
 function updateImportUI() {
   const data = D;
@@ -437,8 +440,8 @@ function setupImports() {
         ? 'In the picker, press ⇧⌘G and paste this path.'
         : 'In the picker, press Ctrl+L and paste this path.',
   );
-  $('copyPath').onclick = () => copy('path', 'copyPath', '[[copy]]');
-  $('copyQuery').onclick = () => copy('query', 'copyQuery', 'Copy prompt');
+  $('copyPath').onclick = () => copy('path', 'copyPath');
+  $('copyQuery').onclick = () => copy('query', 'copyQuery');
   $('chooseFolder').onclick = pick;
   $('backupPicker').onclick = () => {
     window.onKeykinGesture?.();
@@ -467,16 +470,30 @@ function setupImports() {
     const ver = startRead();
     processInSandbox({ report }, ver);
   };
-  $('setup').addEventListener('close', () => {
-    if (!$('setup').open) {
-      endRead();
-      say('importError', '');
-    }
-  });
-  $('abortRead').onclick = () => {
+  const { signal } = pageLife;
+  $('setup').addEventListener(
+    'close',
+    () => {
+      if (!$('setup').open) {
+        endRead();
+        say('importError', '');
+      }
+    },
+    { signal },
+  );
+  function cancelRead() {
     endRead();
     say('importError', 'Import canceled.');
-  };
+  }
+  $('abortRead').onclick = cancelRead;
+  // The frame stops its worker on pagehide. Leave a restored tab ready to retry.
+  window.addEventListener(
+    'pagehide',
+    () => {
+      if (!$('busyPanel').hidden) cancelRead();
+    },
+    { signal },
+  );
   $('clearData').onclick = $('startAgain').onclick = () => {
     selectedHandle = null;
     endRead();
@@ -498,4 +515,12 @@ function setupImports() {
     }
   };
   bindFolderDrop();
+  signal.addEventListener(
+    'abort',
+    () => {
+      selectedHandle = null;
+      endRead();
+    },
+    { once: true },
+  );
 }

@@ -7,6 +7,7 @@ function setupRush() {
   let state: 'idle' | 'run' | 'rest' | 'done' = 'idle';
   let beats: boolean[] = [];
   let fighter: Kin | null = null;
+  let round: AbortController | undefined;
   let score = 0,
     streak = 0,
     best = 0,
@@ -15,6 +16,7 @@ function setupRush() {
     elapsed = 0,
     raf = 0,
     pausedAt = 0,
+    roundStart = 0,
     poseTime = 0,
     pose = 0,
     last = 0,
@@ -35,12 +37,12 @@ function setupRush() {
   function clearEffects() {
     cancelAnimationFrame(fxFrame);
     shake?.cancel();
+    shake = undefined;
     sparkTime = goldTime = -Infinity;
     box.classList.remove('rushSheen');
     fx.clearRect(0, 0, size, size);
     overlay.remove();
   }
-  reduceMotion.addEventListener('change', clearEffects);
   function drawEffects(now: number) {
     const gold = (now - goldTime) / 680,
       spark = (now - sparkTime) / 340;
@@ -113,14 +115,25 @@ function setupRush() {
     replaceData({ kind: 'pocket', pocket: k });
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
-  $('loadKin').onclick = () => {
-    const k = decodeKin($('kinInput').value);
-    if (k) transfer(k);
-    else say('codeStatus', 'Check the six characters in your Kin Code.');
-  };
-  $('kinInput').onkeydown = (e) => {
-    if (e.key === 'Enter') $('loadKin').click();
-  };
+  const { signal } = pageLife;
+  $('loadKin').addEventListener(
+    'click',
+    () => {
+      const k = decodeKin($('kinInput').value);
+      if (k) transfer(k);
+      else say('codeStatus', 'Check the six characters in your Kin Code.');
+    },
+    { signal },
+  );
+  $('kinInput').addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented || e.repeat) return;
+      e.preventDefault();
+      $('loadKin').click();
+    },
+    { signal },
+  );
   async function send(btn: HTMLButtonElement, challenge = false) {
     const character = challenge ? fighter : kin();
     if (!character) return;
@@ -130,30 +143,37 @@ function setupRush() {
       : 'Meet ' + character.name + ' on Keykin.';
     // A preview address may grant access to a private edition. Share text only.
     const text = msg + ' Enter Kin Code ' + code + ' in Keykin.';
-    const original = btn.innerHTML;
+    const dialog = btn.closest('dialog');
+    if (!dialog?.open || btn.disabled) return;
+    const original = Array.from(btn.childNodes);
+    let timer = 0;
+    const sharing = new AbortController();
+    const restore = () => {
+      clearTimeout(timer);
+      sharing.abort();
+      btn.replaceChildren(...original);
+      btn.disabled = false;
+    };
+    dialog.addEventListener('close', restore, { signal: sharing.signal });
+    signal.addEventListener('abort', restore, { signal: sharing.signal });
     btn.disabled = true;
     try {
       if (navigator.share) {
         await navigator.share({ title: 'Keykin', text });
-        btn.disabled = false;
+        if (!sharing.signal.aborted) restore();
         return;
       }
       await navigator.clipboard.writeText(text);
+      if (sharing.signal.aborted) return;
       btn.textContent = challenge ? 'Challenge copied' : 'Kin Code copied';
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        btn.disabled = false;
-        return;
-      }
+      if (sharing.signal.aborted) return;
+      if (err instanceof Error && err.name === 'AbortError') return restore();
       btn.textContent = 'Kin Code ' + code;
     }
-    setTimeout(() => {
-      btn.innerHTML = original;
-      btn.disabled = false;
-    }, 2000);
+    timer = window.setTimeout(restore, 2000);
   }
-  $('sendKin').onclick = () => send($('sendKin'));
-  $('challenge').onclick = () => send($('challenge'), true);
+  $('sendKin').addEventListener('click', () => send($('sendKin')), { signal });
   function avatar(t: number, mode = 0, age = 20) {
     const ctx = cv.getContext('2d');
     if (!ctx || !fighter) return;
@@ -189,8 +209,27 @@ function setupRush() {
     tap.focus({ preventScroll: true });
   }
   function openRush() {
+    if (box.open || document.hidden || !graphicsReady()) return;
+    round?.abort();
+    round = new AbortController();
+    const { signal } = round;
     fighter = kin();
-    box.showModal();
+    openDialog(box);
+    box.addEventListener('keydown', onKey, { signal });
+    tap.addEventListener('pointerdown', onTap, { signal });
+    tap.addEventListener(
+      'click',
+      (e) => {
+        if (e.detail === 0) press();
+      },
+      { signal },
+    );
+    $('challenge').addEventListener('click', () => send($('challenge'), true), { signal });
+    $('prize').addEventListener('click', savePrize, { signal });
+    reduceMotion.addEventListener('change', clearEffects, { signal });
+    document.addEventListener('visibilitychange', visibility, { signal });
+    window.addEventListener('pagehide', pauseRound, { signal });
+    window.addEventListener('pageshow', visibility, { signal });
     box.scrollTop = 0;
     try {
       reset();
@@ -199,15 +238,25 @@ function setupRush() {
       $('gpuNote').hidden = false;
     }
   }
-  $('arcade').onclick = openRush;
-  box.onclose = () => {
+  $('arcade').addEventListener('click', openRush, { signal });
+  function closeRush() {
+    round?.abort();
+    round = undefined;
     cancelAnimationFrame(raf);
     clearEffects();
     state = 'idle';
     fighter = null;
     changed = true;
     cv.getContext('2d')?.clearRect(0, 0, 480, 480);
-  };
+  }
+  signal.addEventListener('abort', closeRush, { once: true });
+  box.addEventListener(
+    'close',
+    () => {
+      if (!box.open) closeRush();
+    },
+    { signal },
+  );
   function finish() {
     if (!fighter) return;
     state = 'done';
@@ -255,7 +304,7 @@ function setupRush() {
     pose = ok ? 1 : 0;
     poseTime = performance.now();
     $('steps').children[beats.length].className = ok ? 'good' : 'miss';
-    say('rPoints', score + ' / 12');
+    if (ok) say('rPoints', score + ' / 12');
     say('rCombo', ok ? '× ' + streak : 'MISS');
     say(
       'rushTitle',
@@ -271,74 +320,74 @@ function setupRush() {
     bar.classList.remove('on');
   }
   function tick(now: number) {
-    if (!box.open || (state !== 'run' && state !== 'rest')) return;
-    if (!document.hidden) {
-      if (state === 'rest') {
-        if (now - begin >= 300) {
-          state = 'run';
-          next(now);
-        }
-      } else {
-        elapsed = max(0, (now - begin) / duration);
-        placing(beats.length % 2 ? 1 - min(1, elapsed) : min(1, elapsed));
-        if (elapsed >= 1) hit(elapsed);
+    if (!box.open || document.hidden || pausedAt || (state !== 'run' && state !== 'rest')) return;
+    if (state === 'rest') {
+      if (now - begin >= 300) {
+        state = 'run';
+        next(now);
       }
-      if (beats.length === total) return;
-      const frame = motionClock(now / 1000);
-      if (!reduceMotion.matches && frame - last >= 0.015) {
-        last = frame;
-        avatar(frame, pose, motionClock(max(0, (now - poseTime) * 0.001)));
-      }
+    } else {
+      elapsed = max(0, (now - begin) / duration);
+      placing(beats.length % 2 ? 1 - min(1, elapsed) : min(1, elapsed));
+      if (elapsed >= 1) hit(elapsed);
+    }
+    if (beats.length === total) return;
+    const frame = motionClock(max(0, now - roundStart) / 1000);
+    if (!reduceMotion.matches && frame - last >= 0.015) {
+      last = frame;
+      avatar(frame, pose, motionClock(max(0, (now - poseTime) * 0.001)));
     }
     raf = requestAnimationFrame(tick);
   }
-  document.addEventListener('visibilitychange', () => {
+  function pauseRound() {
+    clearEffects();
+    cancelAnimationFrame(raf);
+    if (!pausedAt && (state === 'run' || state === 'rest')) pausedAt = performance.now();
+  }
+  function visibility() {
     if (!box.open) return;
-    if (document.hidden) {
-      clearEffects();
-      pausedAt = performance.now();
-    } else if (pausedAt) {
+    if (document.hidden) return pauseRound();
+    if (pausedAt) {
       const pause = performance.now() - pausedAt;
       begin += pause;
       poseTime += pause;
+      roundStart += pause;
       pausedAt = 0;
+      raf = requestAnimationFrame(tick);
     }
-  });
+  }
   function press() {
     const now = performance.now();
-    if (state === 'rest' || !fighter) return;
+    if (state === 'rest' || !fighter || document.hidden || pausedAt || !box.open) return;
     if (state === 'run') {
       hit(elapsed);
       return;
     }
     if (state === 'done') reset();
     state = 'run';
-    poseTime = now;
+    roundStart = poseTime = now;
     next(now);
     say('tapper', 'TAP');
     say('rushTitle', 'Go!');
     say('rGuide', 'Tap the button or press Space');
     raf = requestAnimationFrame(tick);
   }
-  tap.onpointerdown = (e) => {
+  function onTap(e: PointerEvent) {
     if (e.isPrimary && e.button === 0) {
       e.preventDefault();
       press();
     }
-  };
-  tap.onclick = (e) => {
-    if (e.detail === 0) press();
-  };
-  box.onkeydown = (e) => {
-    if (
-      (e.code === 'Space' || e.code === 'Enter') &&
-      (e.target === tap || e.target === box || state === 'run' || state === 'rest')
-    ) {
+  }
+  function onKey(e: KeyboardEvent) {
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.key === ' ' || e.key === 'Enter') && (e.target === tap || e.target === box)) {
       e.preventDefault();
       if (!e.repeat) press();
     }
-  };
-  $('prize').onclick = () => {
+  }
+  function savePrize() {
+    const session = round;
+    const finalScore = score;
     const out = document.createElement('canvas');
     out.width = 1080;
     out.height = 1350;
@@ -370,12 +419,22 @@ function setupRush() {
     line(win ? 'Gold unlocked.' : 'Your turn!', 1190, 88, 'Display', cream);
     line('KIN CODE  ' + kinCode(fighter) + '    /    BY GLAUCIA LEMOS', 1283, 26, 'Type', gold);
     out.toBlob((b) => {
-      if (b) download(b, 'key-rush-' + score + '.png');
+      if (b && session === round && box.open) download(b, 'key-rush-' + finalScore + '.png');
     }, 'image/png');
-  };
-  $('copyKinLink').onclick = () => copyKinLink($('copyKinLink'));
-  const params = new URLSearchParams(location.hash.slice(1));
-  const fromLink = linkedKin(location.search, location.hash);
-  if (fromLink) transfer(fromLink);
-  if (location.hash === '#rush' || params.get('play') === '1') requestAnimationFrame(openRush);
+  }
+  $('copyKinLink').addEventListener('click', () => copyKinLink($('copyKinLink')), { signal });
+  function loadLink() {
+    if (loading || rendering || scanning || document.querySelector('dialog[open]')) return;
+    const hash = location.hash;
+    const params = new URLSearchParams(hash.slice(1));
+    const fromLink = linkedKin(location.search, hash);
+    if (fromLink) transfer(fromLink);
+    if (hash === '#rush' || (params.get('play') === '1' && (!params.has('kin') || fromLink))) {
+      requestAnimationFrame(() => {
+        if (!signal.aborted && !document.querySelector('dialog[open]')) openRush();
+      });
+    }
+  }
+  window.addEventListener('hashchange', loadLink, { signal });
+  loadLink();
 }

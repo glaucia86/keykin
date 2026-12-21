@@ -16,6 +16,7 @@ function updateLens() {
     $('loupe').hidden = true;
     $('loupe').width = 360;
     blueprint.width = blueprint.height = 0;
+    window.releaseKinInspection?.();
   }
   changed = lensDirty = true;
 }
@@ -33,6 +34,7 @@ function positionLens(e: PointerEvent) {
   lensDirty = true;
 }
 function setupLoupe() {
+  const { signal } = pageLife;
   const key = $('xray'),
     f = $('figure3d');
   key.onclick = () => {
@@ -45,47 +47,60 @@ function setupLoupe() {
     }
     updateLens();
   };
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && inspecting()) resetLens();
-    if (
-      e.code !== 'Space' ||
-      e.ctrlKey ||
-      e.altKey ||
-      e.metaKey ||
-      e.defaultPrevented ||
-      document.querySelector('dialog[open]') ||
-      noGpu ||
-      (landing() && !inView) ||
-      (e.target instanceof Element &&
-        e.target.closest('a,button,input,textarea,select,summary,[contenteditable]'))
-    )
-      return;
-    e.preventDefault();
-    if (!e.repeat) {
-      spaceHeld = true;
-      updateLens();
-    }
-  });
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.defaultPrevented || e.isComposing || document.querySelector('dialog[open]')) return;
+      if (e.key === 'Escape' && inspecting()) return resetLens();
+      if (
+        e.code !== 'Space' ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        noGpu ||
+        !inView ||
+        (e.target !== f && !f.matches(':hover')) ||
+        (e.target instanceof Element &&
+          e.target.closest('a,button,input,textarea,select,summary,[contenteditable]'))
+      )
+        return;
+      e.preventDefault();
+      if (!e.repeat) {
+        spaceHeld = true;
+        updateLens();
+      }
+    },
+    { signal },
+  );
   const release = () => {
     if (spaceHeld) {
       spaceHeld = false;
       updateLens();
     }
   };
-  window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space') release();
-  });
-  window.addEventListener('blur', release);
+  window.addEventListener(
+    'keyup',
+    (e) => {
+      if (e.code === 'Space') release();
+    },
+    { signal },
+  );
+  window.addEventListener('blur', release, { signal });
+  f.addEventListener('kin:pause', release, { signal });
   window.addEventListener(
     'scroll',
     () => {
       lensDirty = true;
     },
-    { passive: true },
+    { passive: true, signal },
   );
-  f.addEventListener('pointermove', (event) => {
-    if (event.isPrimary && (inspecting() || event.pointerType !== 'touch')) positionLens(event);
-  });
+  f.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.isPrimary && (inspecting() || event.pointerType !== 'touch')) positionLens(event);
+    },
+    { signal },
+  );
 }
 
 // Text follows the bezel. No dates, usernames or session totals on this layer.

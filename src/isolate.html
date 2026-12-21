@@ -1,9 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; worker-src blob:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Offline token counter</title>
-<script type="text/plain" id="reader">
-/*ZSTD*/
-/*READER*/
-</script>
-<script>/*BRIDGE*/</script>
+<script src="bridge.js"></script>

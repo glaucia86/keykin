@@ -1,0 +1,109 @@
+/* Shared by the landing page, studio and their dialogs. */
+:root {
+  --surface: #fbfaf5;
+  --surface-studio: #faf8f1;
+  --surface-dialog: #fffdf6;
+  --surface-field: #f0efe9;
+  --text: #191a23;
+  --text-body: #484a59;
+  --text-muted: #575767;
+  --text-error: #972535;
+  --divider: #20213526;
+  --action: #3047ee;
+  --action-hover: #2336d4;
+  --action-deep: #1624a8;
+  --reward: #ffce4e;
+  --focus-ring: var(--action);
+  --focus-width: 3px;
+  --focus-offset: 4px;
+
+  --font-body: DM, Arial, sans-serif;
+  --font-display: Display, var(--font-body);
+  --font-mono: Type, ui-monospace, monospace;
+  --size-lcd: .625rem;
+  --size-badge: .6875rem;
+  --size-caption: .75rem;
+  --size-hint: .8125rem;
+  --size-label: .875rem;
+  --size-button: .9375rem;
+  --size-body: 1rem;
+  --size-lead: 1.125rem;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --touch-target: 44px;
+  --radius-badge: 6px;
+  --radius-key: 10px;
+  --radius-control: 14px;
+  --radius-panel: 16px;
+  --radius-dialog: 23px;
+  --radius-pill: 999px;
+  --safe-y: max(10px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  --safe-x: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+
+  --shadow-action: 0 4px var(--action-deep), inset 0 1px #ffffff40;
+  --shadow-pressed: 0 1px var(--action-deep);
+  --shadow-key-highlight: inset 0 1px 0 #ffffffaa;
+  --key-depth: 4px;
+  --key-depth-pressed: 1px;
+  --spring-switch: cubic-bezier(.23, 1.4, .62, 1);
+  --spring-key: cubic-bezier(.27, 1.7, .4, 1);
+  --spring-crew: cubic-bezier(.2, .7, .27, 1.4);
+
+  --layer-behind: -1;
+  --layer-base: 0;
+  --layer-content: 1;
+  --layer-overlay: 2;
+  --layer-controls: 3;
+  --layer-nav: 5;
+  --layer-loupe: 6;
+  --layer-status: 8;
+  --layer-skip: 10;
+  --layer-drop: 11;
+
+  --lcd-stripe: #939d8b19;
+  --lcd-surface: #e3eadb;
+  --lcd-ink: #2e4639;
+  --lcd-locked-surface: #ccf4dc;
+  --lcd-locked-ink: #064639;
+  --lcd-traffic: #684714;
+  --lcd-status: #115638;
+  --deck-surface: linear-gradient(#eeede7, #d8d8d2);
+  --deck-edge: #c6c7bf;
+  --deck-shadow: inset 0 1px 1px #fff, 0 2px 0 #afafa8, 0 4px 0 #ccccc6, 0 8px 14px #13121b17;
+  --key-face: #fffef8;
+  --key-base: #b3b2ab;
+}
+
+/* The lamp belongs to the live workbench. Exports keep their own palette. */
+#exhibit {
+  --callout-ink: #2942d8;
+  --callout-text: #141735;
+  --callout-surface: #fffef9f5;
+}
+#exhibit[data-lighting="3am"] {
+  --deck-surface: linear-gradient(#343a52, #21233e);
+  --deck-edge: #363856;
+  --deck-shadow: inset 0 1px #656786, 0 3px #161a32, 0 8px 14px #13121b29;
+  --focus-ring: #a7f9ff;
+  --callout-ink: #94faff;
+  --callout-text: #fff;
+  --callout-surface: #101936f5;
+  --key-lit-face: #181d37;
+  --key-lit-base: #0f1425;
+  --key-lit-ink: #fff;
+  --legend-lit-ink: #111831;
+  --glow-boop: #5bf3e1;
+  --glow-spin: #9fa8ff;
+  --glow-dance: #ff9bd1;
+}
+#rush, #player {
+  --focus-ring: var(--reward);
+}
+#player {
+  --text: #fff9ed;
+  --action: #ffbd25;
+}

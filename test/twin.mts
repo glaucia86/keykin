@@ -100,9 +100,14 @@ Reflect.deleteProperty(browser, 'VideoEncoder');
 assert.equal(await canEncodeFilm(), false);
 const piko = decodeKin('ABR-MSA');
 assert.ok(piko);
-assert.equal(kinLink(piko), 'https://glaucia86.github.io/keykin/?kin=ABRMSA');
-assert.deepEqual(linkedKin('?kin=abrmsa', '#kin=A4NMFB'), piko);
+assert.deepEqual(decodeKin('abr msa'), piko);
+for (const invalid of ['ABR--MSA', 'A BRMSA', 'ABR/MSA', 'ABR\nMSA', 'ABR-MSA!', '<svg/>']) {
+  assert.equal(decodeKin(invalid), undefined);
+}
+assert.equal(kinLink(piko), 'https://glaucia86.github.io/keykin/#kin=ABRMSA');
+assert.deepEqual(linkedKin('?kin=A4NMFB', '#kin=abrmsa'), piko);
 assert.deepEqual(linkedKin('?kin=ABR-MSA', ''), piko);
+assert.deepEqual(linkedKin('?kin=abrmsa', '#play=1'), piko);
 assert.deepEqual(linkedKin('', '#kin=ABR-MSA&play=1'), piko);
 for (const input of [
   '?kin=',
@@ -112,10 +117,18 @@ for (const input of [
   '?kin=ABRMS0',
   '?kin=ABRMSA.more',
 ]) {
-  assert.equal(linkedKin(input, '#kin=ABRMSA'), undefined);
+  assert.equal(linkedKin(input, ''), undefined);
+  assert.equal(linkedKin('?kin=ABRMSA', '#' + input.slice(1)), undefined);
+  assert.deepEqual(linkedKin(input, '#kin=ABRMSA'), piko);
 }
 clearKinLink();
 assert.equal(location.href, 'https://example.test/preview/?keep=1#play=1');
+location.href = 'https://example.test/?kin=ABRMSA#how';
+clearKinLink();
+assert.equal(location.href, 'https://example.test/#how');
+location.href = 'https://example.test/?tag=a%20b#kin=ABRMSA&kin=A4NMFB';
+clearKinLink();
+assert.equal(location.href, 'https://example.test/?tag=a%20b');
 const reset = () => {
   calls.length = pictures.length = letters.length = 0;
 };
@@ -142,8 +155,9 @@ for (let i = 0; i <= 100; i++) {
   assert.ok(k);
   assert.deepEqual(decodeKin(kinCode(k)), k);
   const link = new URL(kinLink(k));
-  assert.match(link.search, /^\?kin=[A-Z2-9]{6}$/);
-  assert.deepEqual(linkedKin(link.search, ''), k);
+  assert.equal(link.search, '');
+  assert.match(link.hash, /^#kin=[A-Z2-9]{6}$/);
+  assert.deepEqual(linkedKin(link.search, link.hash), k);
 }
 
 for (const reveal of [true, false])

@@ -33,7 +33,7 @@ export function createBlueprint(renderer: T.WebGLRenderer) {
         gl_FragColor = vec4(.45,.98,1., .34 + .38 * edge);
       }`,
   });
-  return (rig: T.Scene, camera: T.Camera, target: HTMLCanvasElement, face: T.ShaderMaterial) => {
+  function draw(rig: T.Scene, camera: T.Camera, target: HTMLCanvasElement, face: T.ShaderMaterial) {
     const source = renderer.domElement;
     const pen = target.getContext('2d');
     if (!pen) return;
@@ -56,5 +56,12 @@ export function createBlueprint(renderer: T.WebGLRenderer) {
       rig.overrideMaterial = null;
       renderer.autoClear = true;
     }
+  }
+  return {
+    draw,
+    dispose() {
+      solid.dispose();
+      wire.dispose();
+    },
   };
 }
