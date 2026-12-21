@@ -557,8 +557,9 @@ function drawFilm(
   }
   c.restore();
 }
+declare const keykinAudio: string;
 function addSoundtrack(mux: import('mp4-muxer').Muxer<import('mp4-muxer').ArrayBufferTarget>): void {
-  const a = Uint8Array.from(atob('/*AAC*/'), (x) => x.charCodeAt(0));
+  const a = Uint8Array.from(atob(keykinAudio), (x) => x.charCodeAt(0));
   let off = 0,
     i = -1;
   while (off + 7 <= a.length) {
@@ -606,8 +607,12 @@ async function movieBytes(
   tilt: number,
   progress: (percent: number) => void = () => {},
   sound = true,
+  signal?: AbortSignal,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  if (!(await canEncodeFilm()))
+  signal?.throwIfAborted();
+  const supported = await canEncodeFilm();
+  signal?.throwIfAborted();
+  if (!supported)
     throw Error(
       'For local MP4 export, use recent desktop Chrome or Edge over HTTPS. PNG is still available.',
     );
@@ -630,11 +635,17 @@ async function movieBytes(
   const interrupt = () => {
     issue = new DOMException('Graphics interrupted. Try saving the film again.');
   };
+  // Closing also rejects any pending flush, so cancellation never waits for a slow encoder.
+  const closeEncoder = () => {
+    if (encoder.state !== 'closed') encoder.close();
+  };
+  signal?.addEventListener('abort', closeEncoder, { once: true });
   window.addEventListener('kin:contextlost', interrupt);
   try {
     if (noGpu) interrupt();
     encoder.configure(filmConfig);
     for (let i = 0; i < fps * runTime; i++) {
+      signal?.throwIfAborted();
       if (issue) throw issue;
       drawFilm(cv, d, i / fps, palette, angle, tilt, 0.75);
       const frame = new VideoFrame(cv, {
@@ -649,16 +660,20 @@ async function movieBytes(
       if (i % 10 === 0) {
         progress(Math.floor((100 * i) / (fps * runTime)));
         await new Promise((done) => setTimeout(done, 1));
+        signal?.throwIfAborted();
       }
       if (encoder.encodeQueueSize > 7) await encoder.flush();
     }
     await encoder.flush();
+    signal?.throwIfAborted();
     if (issue) throw issue;
     if (sound) addSoundtrack(mux);
     mux.finalize();
     return new Uint8Array(target.buffer);
   } finally {
+    signal?.removeEventListener('abort', closeEncoder);
     window.removeEventListener('kin:contextlost', interrupt);
-    if (encoder.state !== 'closed') encoder.close();
+    closeEncoder();
+    cv.width = cv.height = 1;
   }
 }

@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { constants, zstdCompressSync } from 'node:zlib';
+import { Decompress } from 'fzstd';
 
 // Include malformed counts to exercise the runtime checks on untrusted logs.
 type UsageFixture = {
@@ -24,29 +26,57 @@ class TestDate extends Date {
   }
 }
 
-function reader(path: string) {
+const worker = fs.readFileSync(join(process.cwd(), '.build', 'reader.js'), 'utf8');
+let decoders = 0;
+class TestDecoder extends Decompress {
+  constructor(...args: ConstructorParameters<typeof Decompress>) {
+    super(...args);
+    decoders++;
+  }
+}
+function reader(overrides: Record<string, number> = {}) {
   const messages: ReaderReply[] = [];
-  const self: WorkerStub = { close() {} };
-  vm.runInNewContext(fs.readFileSync(path, 'utf8'), {
+  let closed = false;
+  const self: WorkerStub = {
+    close() {
+      closed = true;
+    },
+  };
+  const context = vm.createContext({
     self,
+    fzstd: { Decompress: TestDecoder },
     TextDecoder,
     Date: TestDate,
     postMessage(msg: ReaderReply) {
       messages.push(structuredClone(msg));
     },
   });
-  return async (data: ReaderRequest): Promise<UsageData> => {
+  vm.runInContext(worker, context);
+  // Scale the large byte and record limits down in the isolated test context.
+  // Keep the worker message contract free of test options.
+  Object.assign(vm.runInContext('readLimits', context), overrides);
+  return async (data: ReaderRequest) => {
     messages.length = 0;
+    closed = false;
     assert(self.onmessage, 'Worker did not register a message handler');
     await self.onmessage({ data });
+    assert(closed);
     for (const msg of messages.slice(0, -1)) assert.deepEqual(Object.keys(msg), ['step', 'all']);
     const last = messages.at(-1);
-    assert(last && 'result' in last, 'Expected a successful worker result');
+    assert(last && !('step' in last));
     assert(!JSON.stringify(last).includes('secret'));
-    return last.result;
+    return last;
   };
 }
-const now = reader(join(process.cwd(), '.build', 'reader.js'));
+const run = reader();
+async function success(data: ReaderRequest, read = run): Promise<UsageData> {
+  const last = await read(data);
+  assert('result' in last, 'Expected a successful worker result');
+  return last.result;
+}
+async function limit(files: File[], read = run) {
+  assert.deepEqual(await read({ files }), { failure: 'limit' });
+}
 
 function fixtureFile(rows: LogRow[], index: number): File {
   return new File([rows.map((e) => JSON.stringify(e)).join('\n')], String(index) + '.jsonl');
@@ -81,7 +111,7 @@ async function test(...args: [rows: LogRow[][]] | [rows: null, report: ReportFix
   const [rows, report] = args;
   const data: ReaderRequest =
     rows === null ? { report: JSON.stringify(report) } : { files: rows.map(fixtureFile) };
-  const result = await now(data);
+  const result = await success(data);
   for (const month of result.months) {
     if (!month) continue;
     assert(Object.hasOwn(month, 'mix'));
@@ -208,3 +238,137 @@ for (let n = 0; n < 90; n++) {
 }
 assert.equal(runs, 101);
 console.log(runs + ' mixed and legacy test cases passed.');
+
+function compressed(bytes: Uint8Array): File {
+  return new File([Uint8Array.from(bytes)], 'sample.jsonl.zst');
+}
+
+// Split every header and block across stream reads. Rejecting cancellation
+// also checks that cleanup cannot replace the original limit error.
+function fragmented(bytes: Uint8Array) {
+  let offset = 0;
+  let cancelled = false;
+  const file = compressed(bytes);
+  Object.defineProperty(file, 'stream', {
+    value: () =>
+      new ReadableStream<Uint8Array>(
+        {
+          pull(controller) {
+            if (offset === bytes.length) controller.close();
+            else {
+              controller.enqueue(bytes.subarray(offset, offset + 1));
+              offset++;
+            }
+          },
+          cancel() {
+            cancelled = true;
+            throw new Error('cancel');
+          },
+        },
+        { highWaterMark: 0 },
+      ),
+  });
+  return { file, cancelled: () => cancelled, consumed: () => offset };
+}
+
+function skippable(size: number) {
+  const bytes = Buffer.alloc(size + 8);
+  bytes.writeUInt32LE(0x184d2a5f);
+  bytes.writeUInt32LE(size, 4);
+  return bytes;
+}
+
+// Real Zstandard frames with no declared content size, a 128 KiB window
+// and run-length encoded spaces. The ratio fixtures take under 66 KiB each.
+function spaces(length: number): Buffer {
+  const frame = [0x28, 0xb5, 0x2f, 0xfd, 0, 0x38];
+  do {
+    const n = Math.min(128 * 1024, length);
+    length -= n;
+    const header = (n << 3) | 2 | Number(length === 0);
+    frame.push(header & 255, (header >> 8) & 255, header >> 16, 32);
+  } while (length);
+  return Buffer.from(frame);
+}
+
+const entry = split('2026-02-11', 'secret-fixture', usage(9, 4, 3));
+const good = fixtureFile([entry], 0);
+const jsonl = Buffer.from(
+  [
+    JSON.stringify(entry),
+    'x'.repeat(160 * 1024),
+    JSON.stringify(split('2026-03-02', 'second', total(2))),
+  ].join('\n'),
+);
+const plain = new File([jsonl], 'sample.jsonl');
+const packed = zstdCompressSync(jsonl, { params: { [constants.ZSTD_c_checksumFlag]: 1 } });
+const streaming = zstdCompressSync(jsonl, { params: { [constants.ZSTD_c_contentSizeFlag]: 0 } });
+const expected = await success({ files: [plain] });
+assert.equal(expected.months[1]?.total, 12);
+assert.equal(expected.months[2]?.total, 2);
+assert.deepEqual(await success({ files: [compressed(packed)] }), expected);
+assert.deepEqual(await success({ files: [fragmented(streaming).file] }), expected);
+const joined = Buffer.concat([
+  zstdCompressSync(jsonl.subarray(0, 15)),
+  skippable(27),
+  zstdCompressSync(jsonl.subarray(15)),
+]);
+assert.deepEqual(await success({ files: [fragmented(joined).file] }), expected);
+
+// A truncated checksum or a broken trailing frame discards that file only.
+const broken = [compressed(packed.subarray(0, -1)), compressed(Buffer.concat([packed, Buffer.of(1)]))];
+const partial = await success({ files: [...broken, good] });
+assert.equal(partial.skipped, 2);
+assert.equal(partial.files, 1);
+assert.equal(partial.months[2], null);
+assert.deepEqual(await run({ files: broken }), { failure: 'empty' });
+
+// Window and declared content checks must run before even constructing
+// the decoder, including after a valid frame in the same stream chunk.
+const tooWide = Buffer.from([0x28, 0xb5, 0x2f, 0xfd, 0, 0x79, 1, 0, 0]);
+const tooLarge = Buffer.from([0x28, 0xb5, 0x2f, 0xfd, 0x83, 0, 0, 0, 0, 0, 1, 0, 0, 16]);
+const hugeSingle = Buffer.from([0x28, 0xb5, 0x2f, 0xfd, 0xe0, 1, 0, 0, 0, 1, 0, 0, 0]);
+const before = decoders;
+const stopped = fragmented(tooWide);
+await limit([good, stopped.file]);
+assert(stopped.cancelled());
+assert.equal(stopped.consumed(), 6);
+await limit([compressed(tooLarge)]);
+await limit([compressed(hugeSingle)]);
+assert.equal(decoders, before);
+await limit([compressed(Buffer.concat([packed, skippable(0), tooWide]))]);
+assert.equal(decoders, before + 1);
+
+// Input and output budgets are independent and inclusive. An overrun after
+// successful files still fails the entire import, including deduplicated rows.
+const small = reader({ file: plain.size, total: 2 * plain.size, records: 4 });
+await success({ files: [plain, compressed(packed)] }, small);
+for (const file of [plain, compressed(packed)]) {
+  await limit([file], reader({ file: plain.size - 1 }));
+  await limit([file, file], reader({ total: 2 * plain.size - 1 }));
+}
+await limit([good, good], reader({ records: 1 }));
+await limit([fixtureFile([entry, count('2026-02-11', total(1))], 1)], reader({ records: 1 }));
+await limit([good, compressed(spaces(1024))], reader({ total: good.size + 1023 }));
+await limit([compressed(spaces(1024))], reader({ file: 1023 }));
+await limit([broken[1], good], reader({ total: plain.size + good.size - 1 }));
+
+// A two-byte content size encodes the length minus 256. In a single-segment
+// frame this is also the window size.
+const short = Buffer.concat([Buffer.from(JSON.stringify(entry)), Buffer.alloc(256, 32)]);
+const shortFile = compressed(zstdCompressSync(short));
+await success({ files: [shortFile] }, reader({ window: short.length }));
+await limit([shortFile], reader({ window: short.length - 1 }));
+
+// Check both sides of the actual 8 MiB floor and the 128x expansion cap.
+const floor = 8 * 1024 * 1024;
+assert.equal((await success({ files: [good, compressed(spaces(floor))] })).skipped, 0);
+await limit([good, compressed(spaces(floor + 1))]);
+function atRatio(extra: number): File {
+  const size = 65537;
+  const frame = spaces(128 * size + extra);
+  return compressed(Buffer.concat([skippable(size - frame.length - 8), frame]));
+}
+assert.equal((await success({ files: [good, atRatio(0)] })).skipped, 0);
+await limit([good, atRatio(1)]);
+console.log('Streaming, Zstandard and import limit checks passed.');

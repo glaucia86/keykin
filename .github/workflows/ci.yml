@@ -35,10 +35,7 @@ jobs:
         run: npm test
       - name: Build GitHub Pages
         run: npm run build:pages
-      - name: Check Pages entry points and generated types
-        run: |
-          test -s site/index.html
-          test -s site/studio/index.html
-          test -s site/art/hero.webp
-          test -f site/.nojekyll
-          git diff --exit-code -- src/dom.d.ts
+      - name: Verify packaged Pages routes, policies and assets
+        run: python3 test/check_pages.py
+      - name: Check generated types
+        run: git diff --exit-code -- src/dom.d.ts

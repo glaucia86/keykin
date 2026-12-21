@@ -36,12 +36,35 @@ declare global {
   function kinView(spec: Kin, options?: KinViewOptions): HTMLCanvasElement;
   interface Window {
     kinView: typeof kinView;
+    prepareKin: () => void;
     kinSymbol: (key: number) => string;
+    trimKinCache: (keep: Kin) => void;
+    releaseKinInspection: () => void;
   }
 }
 
 type ToyMaterial = T.ShaderMaterial | T.MeshBasicMaterial;
 type Toy = ReturnType<typeof buildToy>;
+
+// A toy owns its meshes, including the parts hidden in the closed pose. The
+// world owns the desk, dome, shared shadow map and confetti separately.
+function disposeMeshes(root: T.Object3D) {
+  const resources = new Set<T.BufferGeometry | T.Material | T.Texture>();
+  root.traverse((object) => {
+    if (!(object instanceof T.Mesh)) return;
+    resources.add(object.geometry);
+    const materials: T.Material[] = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of materials) {
+      resources.add(material);
+      if (material instanceof T.MeshBasicMaterial && material.map) resources.add(material.map);
+    }
+  });
+  for (const resource of resources) resource.dispose();
+}
+
+function modelKey(spec: Kin) {
+  return [spec.tone, spec.form, spec.eye, spec.ears, spec.led, spec.coat, spec.key, spec.mix].join('_');
+}
 
 function context2d(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d');
@@ -183,7 +206,6 @@ function mat(color: string, f = 0.42, n = 32, kind = 0) {
 }
 function buildToy(spec: Kin) {
   const root = new T.Group();
-  const pieces: T.Mesh<T.BufferGeometry, ToyMaterial>[] = [];
   function add<O extends T.Object3D>(g: O, parent: T.Object3D, x = 0, y = 0, z = 0) {
     parent.add(g);
     g.position.set(x, y, z);
@@ -200,9 +222,7 @@ function buildToy(spec: Kin) {
     y: number,
     z: number,
   ) {
-    const o = new T.Mesh(geo, material);
-    pieces.push(o);
-    return add(o, parent, x, y, z);
+    return add(new T.Mesh(geo, material), parent, x, y, z);
   }
   function block(
     parent: T.Object3D,
@@ -296,7 +316,7 @@ function buildToy(spec: Kin) {
     dark = mat(rubber, 0.12),
     steel = mat(cream, 0.71, 21, 2),
     accent = mat(spec.tone === 1 ? red : blue, 0.39),
-    button = mat(red, 0.41);
+    button = spec.ears === 1 || spec.ears === 2 ? mat(red, 0.41) : null;
   const face = mat('#0c0b17', 0.4, 71, 1);
   face.uniforms.lamp.value = vec(mints[spec.led]);
   face.uniforms.style.value = spec.eye;
@@ -381,7 +401,7 @@ function buildToy(spec: Kin) {
     block(ear, white, side * 0.435, 0, 0, 0.027, 0.315, 0.083, 0.012, 2);
     block(ear, white, side * 0.435, 0, 0, 0.027, 0.083, 0.315, 0.012, 2);
 
-    if (spec.ears === 1 || spec.ears === 2) {
+    if (button) {
       const pin = group(ear, 0, 0.51, 0);
       pin.rotation.z = -side * 0.27;
       const tall = spec.ears === 1 ? 0.49 : 0.78;
@@ -468,7 +488,6 @@ function buildToy(spec: Kin) {
     gloves,
     tail,
     face,
-    pieces,
     panel,
     leds,
     visor,
@@ -479,29 +498,19 @@ function buildToy(spec: Kin) {
   };
 }
 function createStudio() {
-  const gl = new T.WebGLRenderer({
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('webgl2', {
     antialias: true,
     alpha: true,
-    preserveDrawingBuffer: true,
     powerPreference: 'high-performance',
   });
+  if (!context) throw new Error('Keykin needs WebGL 2.');
+  // Every consumer copies the frame into its own 2D canvas synchronously.
+  const gl = new T.WebGLRenderer({ canvas, context, alpha: true });
   gl.setClearColor(0, 0);
   // w and h are already backing-store pixels (capped by the live canvas).
   // A second DPR multiplier would also change film and portrait dimensions.
   gl.setPixelRatio(1);
-  // Three installs its own recovery listeners in the renderer constructor.
-  // Notify the UI after its GPU state is rebuilt, reusing the same scene and
-  // canvas textures. Do not evict or allocate models while suspended.
-  let suspended = false;
-  gl.domElement.addEventListener('webglcontextlost', (event) => {
-    event.preventDefault();
-    suspended = true;
-    window.dispatchEvent(new Event('kin:contextlost'));
-  });
-  gl.domElement.addEventListener('webglcontextrestored', () => {
-    suspended = false;
-    window.dispatchEvent(new Event('kin:contextrestored'));
-  });
   // Keep the near plane far enough out for the thin LED lenses to resolve
   // against their plate even on a 16-bit mobile depth buffer.
   const world = new T.Scene(),
@@ -543,7 +552,61 @@ function createStudio() {
   }
   let actor: Toy | undefined, identity: string | undefined;
   const resident = new Map<string, Toy>();
-  return function render(spec: Kin, opt: KinViewOptions = {}) {
+  let suspended = false;
+  const life = new AbortController();
+  function evict(id: string, model: Toy) {
+    model.root.removeFromParent();
+    if (model === actor) {
+      actor = undefined;
+      identity = undefined;
+    }
+    resident.delete(id);
+    disposeMeshes(model.root);
+    gl.renderLists.dispose();
+  }
+  function trim(keep?: string) {
+    for (const [id, model] of resident) if (id !== keep) evict(id, model);
+  }
+  function releaseInspection() {
+    if (!blueprint) return;
+    blueprint.dispose();
+    blueprint = undefined;
+    gl.renderLists.dispose();
+  }
+  function dispose() {
+    life.abort();
+    trim();
+    releaseInspection();
+    if (!suspended) disposeMeshes(world);
+    gl.dispose();
+    canvas.width = canvas.height = 1;
+  }
+
+  // Three installs its own recovery handlers first. Detach the old GPU
+  // listeners before it rebuilds the context. The retained world meshes and
+  // shadow canvas upload again on first use, without creating a new renderer.
+  canvas.addEventListener(
+    'webglcontextlost',
+    (event) => {
+      event.preventDefault();
+      suspended = true;
+      trim();
+      releaseInspection();
+      disposeMeshes(world);
+      window.dispatchEvent(new Event('kin:contextlost'));
+    },
+    { signal: life.signal },
+  );
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      suspended = false;
+      window.dispatchEvent(new Event('kin:contextrestored'));
+    },
+    { signal: life.signal },
+  );
+
+  function render(spec: Kin, opt: KinViewOptions = {}) {
     if (suspended) return gl.domElement;
     const {
       w = 800,
@@ -558,20 +621,14 @@ function createStudio() {
       tilt = 0,
       pose = false,
     } = opt;
-    const key = [spec.tone, spec.form, spec.eye, spec.ears, spec.led, spec.coat, spec.key, spec.mix].join(
-      '_',
-    );
+    const key = modelKey(spec);
     if (!actor || identity !== key) {
-      if (actor) rig.remove(actor.root);
+      if (opt.live) trim(key);
+      actor?.root.removeFromParent();
       if (!resident.has(key) && resident.size >= 2) {
         // A duo alternates between two cached models. Evict the oldest on a miss.
         for (const [id, model] of resident) {
-          for (const piece of model.pieces) {
-            piece.geometry.dispose();
-            if (piece.material instanceof T.MeshBasicMaterial) piece.material.map?.dispose();
-            piece.material.dispose();
-          }
-          resident.delete(id);
+          evict(id, model);
           break;
         }
       }
@@ -915,7 +972,7 @@ function createStudio() {
       blueprint ??= createBlueprint(gl);
       uniforms.inspectFace.value = 1;
       try {
-        blueprint(rig, camera, opt.inspect, face);
+        blueprint.draw(rig, camera, opt.inspect, face);
       } finally {
         uniforms.inspectFace.value = 0;
       }
@@ -939,11 +996,21 @@ function createStudio() {
       opt.contactPoint((p.x + 1) / 2, (1 - p.y) / 2);
     }
     return gl.domElement;
-  };
+  }
+  return { render, dispose, trim, releaseInspection };
 }
 window.kinSymbol = (key) => ['>_', '{ }', '/ /', '+ +', '< >', '*'][key];
 let studio: ReturnType<typeof createStudio> | undefined;
-window.kinView = (spec, options) => {
-  if (!studio) studio = createStudio();
-  return studio(spec, options);
+// A film or modal can be the first 3D interaction, before the stage starts.
+window.prepareKin = () => {
+  studio ??= createStudio();
 };
+window.kinView = (spec, options) => (studio ??= createStudio()).render(spec, options);
+window.trimKinCache = (keep) => studio?.trim(modelKey(keep));
+window.releaseKinInspection = () => studio?.releaseInspection();
+// The command-line film also loads this engine without the studio UI.
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) return;
+  studio?.dispose();
+  studio = undefined;
+});

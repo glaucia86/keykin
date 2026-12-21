@@ -3,6 +3,7 @@ const tactileSynth = (() => {
   type Layer = 'key' | 'dome' | 'voice' | 'rush';
   let context: AudioContext | undefined;
   let enabled = false;
+  let primeTimeout: number | undefined;
   let noise: AudioBuffer | undefined;
   const layers = new Map<Layer, GainNode>();
 
@@ -15,6 +16,17 @@ const tactileSynth = (() => {
     const bus = ctx.createGain();
     bus.connect(ctx.destination);
     layers.set(layer, bus);
+    let active = 0;
+    function disconnectAfter(source: AudioScheduledSourceNode, ...nodes: AudioNode[]) {
+      active++;
+      source.onended = () => {
+        source.disconnect();
+        for (const node of nodes) node.disconnect();
+        if (--active) return;
+        bus.disconnect();
+        if (layers.get(layer) === bus) layers.delete(layer);
+      };
+    }
 
     function envelope(start: number, length: number, level: number, attack: number) {
       const amp = ctx.createGain();
@@ -37,7 +49,9 @@ const tactileSynth = (() => {
       oscillator.type = shape;
       oscillator.frequency.setValueAtTime(hz, at);
       oscillator.frequency.exponentialRampToValueAtTime(end, at + length * 0.58);
-      oscillator.connect(envelope(at, length, level, 0.002));
+      const amp = envelope(at, length, level, 0.002);
+      oscillator.connect(amp);
+      disconnectAfter(oscillator, amp);
       oscillator.start(at);
       oscillator.stop(at + length);
     }
@@ -53,7 +67,9 @@ const tactileSynth = (() => {
       filter.type = 'bandpass';
       filter.frequency.setValueAtTime(hz, now);
       filter.frequency.exponentialRampToValueAtTime(end, now + length * 0.67);
-      puff.connect(filter).connect(envelope(now, length, level, attack));
+      const amp = envelope(now, length, level, attack);
+      puff.connect(filter).connect(amp);
+      disconnectAfter(puff, filter, amp);
       puff.start(now);
       puff.stop(now + length);
     }
@@ -75,6 +91,7 @@ const tactileSynth = (() => {
   // Start the context and ask Safari to resume in the initiating gesture.
   // A canceled tap can prime the context, but only a completed click unmutes it.
   function unlock() {
+    if (document.hidden || navigator.userActivation?.isActive === false) return;
     try {
       context ??= new (window.AudioContext || window.webkitAudioContext)();
       if (context.state !== 'running') return context.resume();
@@ -83,21 +100,25 @@ const tactileSynth = (() => {
     }
   }
   function release() {
+    clearTimeout(primeTimeout);
     for (const bus of layers.values()) bus.disconnect();
     layers.clear();
     void context?.close().catch(() => {});
     context = noise = undefined;
   }
   return {
+    release,
     prime(unmuting: boolean) {
       if (!enabled && !unmuting) return;
       void unlock()?.catch(() => {});
+      clearTimeout(primeTimeout);
       if (!enabled)
-        window.setTimeout(() => {
+        primeTimeout = window.setTimeout(() => {
           if (!enabled) release();
         }, 1500);
     },
     setEnabled(value: boolean) {
+      clearTimeout(primeTimeout);
       enabled = value;
       if (!enabled) return release();
       const ready = unlock();

@@ -55,7 +55,7 @@ So I used the numbers as material for a character. My busiest month can change t
 
 [![Boko in the desktop studio, with a fictional year of activity and a selectable monthly timeline](docs/images/studio.jpg)](https://glaucia86.github.io/keykin/studio/)
 
-Pick a month below the character to see how its appearance and film change. Drag to turn it, tap to say hello or try **B** for Boop, **S** for Spin and **D** for Dance.
+On the landing page, move over the stage, tap it or focus the character to start 3D. The studio starts automatically. Pick a month to see how the character and film change. Drag to turn or tap to say hello. With focus on the stage, a stage control or a crew button, try **B** for Boop, **S** for Spin and **D** for Dance.
 
 | On your phone | Key Rush |
 | :---: | :---: |
@@ -67,7 +67,7 @@ Pick a month below the character to see how its appearance and film change. Drag
 | X-Ray | Local Air-Gap |
 | :---: | :---: |
 | <img src="docs/images/inspect.jpg" width="255" alt="A circular lens shows Piko’s wireframe, visor, key symbol, color and dance cadence"> | <img src="docs/images/airgap.jpg" width="255" alt="A frosted dome covers Piko while the switch blocks optional GitHub lookups"> |
-| Hold **Space** over the stage or toggle **X-Ray**. Move your pointer or drag the lens with a finger. | Choose **Local Air-Gap** to block GitHub lookups. The dome also closes automatically during imports. |
+| Hold **Space** with the character focused or toggle **X-Ray**. Move your pointer or drag the lens with a finger. | Choose **Local Air-Gap** to block GitHub lookups. The dome also closes automatically during imports. |
 
 Choose **12fps** for stop motion or **60fps** for smooth motion. You can still rotate the character between poses. Pause idle motion to keep the toy still. With motion enabled, leave the window focused for eight seconds to see who taps the glass.
 
@@ -112,7 +112,9 @@ All screenshots and film scenes in this guide use fictional activity.
 
 The LCD’s **0 BYTES SENT** describes the session reader’s network policy. Its sandbox always enforces `connect-src 'none'`, even when the switch is off. The switch adds a separate block on optional GitHub lookups. If you choose to run a lookup, a second line counts public request attempts in this tab, including failures. That counter stores no handles or URLs.
 
-A **Copy link** action puts a public Keykin URL on the clipboard. Opening the URL sends the six-character code to the site host. Browsers and messaging apps can keep a copy. Share only the code by hand if you want to keep it out of the URL.
+**Copy link** puts the six-character code in a fragment such as `#kin=ABRMSA`. Browsers omit the fragment from HTTP requests. Older `?kin=` links still work and send the code to the host on first load. Browsers, clipboards and messaging apps can retain the full link.
+
+Once the page has finished loading, you can disconnect and import again in the same tab. **OFFLINE MODE • VERIFIED** means the browser reported a disconnection and Keykin blocked optional GitHub requests. The app makes no connectivity probe. The manual Air-Gap setting survives reconnection. Adding Keykin to the home screen uses the [web app manifest](src/manifest.json). A fresh launch or reload may need a connection.
 
 A Kin Code carries appearance and rhythm. Those traits can reflect usage patterns, but the code contains no username, dates or exact totals. Codes can repeat. A Key Rush challenge also includes the score.
 

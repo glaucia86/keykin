@@ -10,7 +10,7 @@ function openSetup(code = false) {
   const phone = matchMedia('(pointer:coarse), (max-width:770px)').matches;
   $('choosePanel').classList.toggle('phone', phone);
   $('choosePanel').classList.toggle('code', code);
-  $('setup').showModal();
+  openDialog($('setup'));
   $('setup').scrollTop = 0;
   if (code) $('kinInput').focus({ preventScroll: true });
 }
@@ -35,7 +35,6 @@ function showHome() {
   since = -90;
   az = el = pointerX = pointerY = 0;
   changed = true;
-  inView = true;
   if (location.hash !== '#together' && location.hash !== '#how')
     window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -51,6 +50,7 @@ function initHome() {
   };
   $('make').onclick = () => openSetup();
   if (!$('home')) return;
+  const { signal } = pageLife;
   const closeNav = () => {
     $('links').classList.remove('expanded');
     $('mobileMenu').setAttribute('aria-expanded', 'false');
@@ -65,9 +65,13 @@ function initHome() {
     }
   };
   $('links').onclick = closeNav;
-  document.addEventListener('click', (e) => {
-    if (!(e.target instanceof Element) || !e.target.closest('.mast')) closeNav();
-  });
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!(e.target instanceof Element) || !e.target.closest('.mast')) closeNav();
+    },
+    { signal },
+  );
   const stored = () => !isSample || !!gh;
   const studioLabel = () => {
     const label = $('demoDesk').firstChild;
@@ -99,9 +103,13 @@ function initHome() {
   $('pressS').onclick = () => perform(2);
   $('pressD').onclick = () => perform(3);
   $('stillness').onclick = () => $('pause').click();
-  document.addEventListener('keydown', (e) => {
-    if (landing() && e.key === 'Escape') closeNav();
-  });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (landing() && e.key === 'Escape') closeNav();
+    },
+    { signal },
+  );
   const all = Array.from($('castKeys').querySelectorAll('button'));
   all.forEach(
     (button, i) =>
@@ -109,6 +117,7 @@ function initHome() {
         if (i !== pal) offerSound();
         tactileSynth.thock(i);
         crewSwap = reduceMotion.matches ? null : { from: crew[pal], start: artTime };
+        if (i !== pal) announce(crew[i].name + ' selected.');
         pal = i;
         az = el = 0;
         changed = true;
@@ -124,19 +133,14 @@ function initHome() {
           });
       }),
   );
-  const observer = new IntersectionObserver((entries) => {
-    inView = entries[0]?.isIntersecting ?? false;
-    changed = true;
-  });
-  observer.observe($('stage'));
-  if (pocket() || location.hash === '#studio' || location.hash.startsWith('#kin=')) showDesk();
-  if (!pocket() && location.hash !== '#studio' && !location.hash.startsWith('#kin=')) showHome();
+  if (pocket() || location.hash === '#studio') showDesk();
+  if (!pocket() && location.hash !== '#studio') showHome();
   function routePreview() {
     if (document.querySelector('dialog[open]')) return;
     if (location.hash === '#duo') openTwin();
     if (location.hash === '#create') openSetup();
   }
-  window.addEventListener('hashchange', routePreview);
+  window.addEventListener('hashchange', routePreview, { signal });
   requestAnimationFrame(routePreview);
 }
 function landingFilm(): Snapshot {

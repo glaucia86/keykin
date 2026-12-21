@@ -14,6 +14,7 @@ __pycache__/
 *.pyc
 /src/keykin.html
 /src/studio.html
+/src/static/
 /src/design/
 /hf/
 /score.wav

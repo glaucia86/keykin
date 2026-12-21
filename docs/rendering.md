@@ -23,7 +23,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory src
 
 Open [the studio](http://127.0.0.1:8000/studio.html) or [the landing page](http://127.0.0.1:8000/keykin.html). Keep session logs and personal exports outside the served directory. The sample flow works without a GitHub lookup or a sessions folder.
 
-The build runs TypeScript 7 in strict mode for the browser and isolated worker. [`bundle.sh`](../bundle.sh) bundles [the 3D renderer](../src/kin.ts) and Three.js with esbuild. [`src/build.py`](../src/build.py) assembles the studio, landing page and design guide from the compiled scripts, templates and assets. After editing a source file, run `npm run build` and reload. Keep the `src/art/` directory alongside the landing page.
+The build runs TypeScript 7 in strict mode for the browser and isolated worker. [`bundle.sh`](../bundle.sh) bundles [the 3D renderer](../src/kin.ts) and Three.js with esbuild. [`src/build.py`](../src/build.py) assembles the studio, landing page and design guide from the compiled scripts, templates and assets. After editing a source file, run `npm run build` and reload. Serve the entire `src/` folder locally. The HTML references shared scripts, fonts and styles in `src/static/`, the manifest, icons and art. Run `npm run build:pages` to package the public site under `site/` and `python3 test/check_pages.py` to verify the project-relative URLs and security policies. The studio remains excluded from indexing.
+
+The four WOFF2 web fonts are compressed copies of the corresponding TrueType files in `src/assets/`. The standalone composition still uses TrueType. The responsive landing poster uses a 576-pixel WebP at smaller display sizes.
 
 ## Change the character or a shot
 

@@ -127,7 +127,9 @@ function kinCode(k: Kin): string {
 }
 
 function decodeKin(code: string): Kin | undefined {
-  const text = code.toUpperCase().replace(/[\s-]/g, '');
+  const input = code.trim();
+  if (!/^[a-z0-9]{3}[ -]?[a-z0-9]{3}$/i.test(input)) return;
+  const text = input.toUpperCase().replace(/[ -]/, '');
   if (text.length !== 6 || [...text].some((ch) => !alphabet.includes(ch))) return;
   let n = 0;
   for (const ch of text) n = n * 32 + alphabet.indexOf(ch);

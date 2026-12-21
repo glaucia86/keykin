@@ -2,6 +2,8 @@
 
 Choose **Try sample year** to explore a fictional year. Open **Exploded View** and switch the desk lamp to **3AM**. Rotate the character to see how each label tracks its part. In **Save & share**, tap **Holo Card** to try the reflective finish.
 
+On the landing page, move the pointer over the stage, tap a control or focus the character to start the live view. The studio starts the live view automatically. For keyboard shortcuts, focus the character, a stage control or a crew button first. Use **B**, **S** and **D** to boop, spin and dance. In the studio, **E** toggles Exploded View. Hold **Space** on the focused character for X-Ray, or use the X-Ray button.
+
 | Inspect the rig | Collect a card |
 | :---: | :---: |
 | <img src="images/exploded-view.png" width="280" alt="Boko, opened up on the 3AM workbench"> | <img src="images/holo-card.png" width="280" alt="Boko trading card with a foil border and an October keycap"> |
@@ -12,7 +14,7 @@ The same traits that shape the companion drive the labels. The keycap represents
 
 The studio uses a single Three.js renderer. Eight light sources follow the face, chest LEDs and desk controls. The lid, visor, display and cable move apart in local space. The camera projects their anchors onto a separate Canvas 2D overlay. The live lighting and callouts stay out of the film.
 
-The Holo Card preview tilts four printed layers. Motion sensors are optional. The PNG is a still image. An opened Kin link sends the six-character code to the web host. The code omits session files, exact counts, dates, handles and project names. A phone can also receive a code by hand.
+The Holo Card preview tilts four printed layers. Motion sensors are optional. The PNG is a still image. Browsers omit the `#kin=` fragment from requests to the web host. Older `?kin=` links still send the code on first load. The code omits session files, exact counts, dates, handles and project names. A phone can also receive a code by hand.
 
 ## Change map
 
@@ -36,7 +38,7 @@ All paths are relative to the repository root.
 | `src/import.html` | Keeps folder and Kin Code actions visible above expandable details. |
 | `src/modal.css` | Styles import and privacy dialogs for desktop and touch screens. |
 | `src/import.ts` | Clears a consumed Kin link during a source change. |
-| `src/kinLink.ts` | Validates query and legacy fragment codes and creates clean public links with manual copy fallback. |
+| `src/kinLink.ts` | Validates fragment and legacy query codes and creates clean public links with manual copy fallback. |
 | `src/kin.css` | Fits the code, copy action and manual fallback in Pair up. |
 | `src/rush.ts` | Opens linked companions and stops active effects when reduced motion changes. |
 | `src/app.ts` | Connects the selected poster or card to save, share and sticker actions. |
@@ -60,7 +62,7 @@ All paths are relative to the repository root.
 Run `npm ci`, `npm run typecheck`, `npm test` and `npm run build:pages`. The build runs `bundle.sh`. Serve the resulting site with `python3 -m http.server 8000 --bind 127.0.0.1 --directory site`.
 
 1. At widths of 360, 390 and 430 CSS pixels, try the hero controls and both dialogs. Scroll vertically and check that dragging the active lens moves only the lens.
-2. Open `/?kin=ABRMSA` and confirm Piko appears in the studio. A malformed code must not load a companion. Copy a link from Pair up and check that it contains only the public URL and code.
+2. Open `/#kin=ABRMSA` and the legacy `/?kin=ABRMSA` separately and confirm Piko appears in the studio. A malformed code must not load a companion. Copy a link from Pair up and check that it contains only the public URL and code.
 3. Enable reduced motion. Check the stationary card and immediate bench transitions. With motion allowed, decline sensor access and verify pointer input still works.
 4. On a browser without H.264 encoding, check PNG, Holo Card, Kin link and Key Rush sticker options. With a compatible encoder, the poster view offers MP4.
 5. After loading the app, disconnect the network and use a fictional import. Confirm the status display locks during processing. Close the film before returning home and use **My studio** to return to the imported recap.

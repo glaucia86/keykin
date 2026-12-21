@@ -7,7 +7,7 @@ const scripts = ['tactileSynth', 'public', 'hardware']
   .map((name) => readFileSync('.build/' + name + '.js', 'utf8'))
   .join('\n');
 
-function fixture() {
+function fixture(online = true, respond?: (signal: AbortSignal) => Promise<Response>) {
   const button = () => {
     const attributes = new Map<string, string>();
     return {
@@ -23,6 +23,7 @@ function fixture() {
     air = button(),
     sound = button();
   const traffic = { textContent: '', hidden: true };
+  const connectivity = { textContent: '', hidden: true };
   const controls = {
     airControl: { content: { cloneNode() {} } },
     scanToy: { getContext: () => null },
@@ -35,6 +36,7 @@ function fixture() {
     '.airSwitch': [air],
     '.airPanel': [{ append() {}, querySelector: () => air }],
     '.airPanel .traffic': [traffic],
+    '.airPanel .connectivity': [connectivity],
   };
   const document = {
     addEventListener() {},
@@ -51,15 +53,24 @@ function fixture() {
     }
   }
   let attempts = 0;
-  const fetch = async () => {
+  const browser = Object.assign(new EventTarget(), { AudioContext, navigator: { onLine: online } });
+  const setOnline = (value: boolean) => {
+    browser.navigator.onLine = value;
+    browser.dispatchEvent(new Event(value ? 'online' : 'offline'));
+  };
+  const fetch = async (_input: RequestInfo | URL, init?: RequestInit) => {
     attempts++;
+    if (respond) {
+      assert.ok(init?.signal);
+      return respond(init.signal);
+    }
     if (attempts === 1) throw Error('Offline');
     return Response.json({ total_count: 1, incomplete_results: false });
   };
   const api: {
     motionClock(seconds: number): number;
     setScanning(active: boolean): void;
-    lookup(): Promise<PublicActivity>;
+    lookup(signal?: AbortSignal): Promise<PublicActivity>;
   } = Function(
     'document',
     'window',
@@ -68,16 +79,29 @@ function fixture() {
     `
     'use strict';
     let changed = false;
+    const pageLife = new AbortController();
     function setupImpacts() {}
     function setupLoupe() {}
+    function setIcon() {}
     ${scripts}
     setupHardware();
     return { motionClock, setScanning,
-      lookup: () => githubActivity('dev-example', '2026-04-01', '2026-04-30', undefined, githubFetch)
+      lookup: signal => githubActivity('dev-example', '2026-04-01', '2026-04-30', signal, githubFetch)
     };
   `,
-  )(document, { AudioContext }, (id: keyof typeof controls) => controls[id], fetch);
-  return { ...api, fps12, fps60, air, sound, traffic, audio, attempts: () => attempts };
+  )(document, browser, (id: keyof typeof controls) => controls[id], fetch);
+  return {
+    ...api,
+    fps12,
+    fps60,
+    air,
+    sound,
+    traffic,
+    connectivity,
+    setOnline,
+    audio,
+    attempts: () => attempts,
+  };
 }
 
 test('12 fps holds poses between boundaries and smooth mode preserves elapsed time', () => {
@@ -126,6 +150,66 @@ test('the LCD counts attempted public requests, recovers on errors and omits ide
   assert.equal(attempts(), 5);
   assert.match(traffic.textContent, /5 PUBLIC REQUESTS/);
   assert.doesNotMatch(traffic.textContent, /dev-example|2026|https:/);
+});
+
+test('starting offline blocks GitHub without probes and reconnecting preserves scan and switch state', async () => {
+  const { air, connectivity, setOnline, setScanning, traffic, lookup, attempts } = fixture(false);
+  assert.equal(connectivity.hidden, false);
+  assert.equal(connectivity.textContent, 'OFFLINE MODE • VERIFIED');
+  await assert.rejects(lookup(), /offline/i);
+  setOnline(true);
+  assert.equal(connectivity.hidden, true);
+  assert.equal(air.getAttribute('aria-checked'), 'false');
+  air.onclick();
+  setScanning(true);
+  setOnline(false);
+  assert.match(traffic.textContent, /LOCAL IMPORT/);
+  setOnline(true);
+  assert.equal(air.disabled, true);
+  setScanning(false);
+  assert.equal(air.getAttribute('aria-checked'), 'true');
+  await assert.rejects(lookup(), /blocked/);
+  assert.equal(attempts(), 0);
+});
+
+test('disconnect aborts pending requests, retains the count and never retries on reconnect', async () => {
+  const signals: AbortSignal[] = [];
+  const { connectivity, setOnline, traffic, lookup, attempts } = fixture(true, async (signal) => {
+    signals.push(signal);
+    if (signals.length <= 2)
+      return new Promise<Response>((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+    return Response.json({ total_count: 1, incomplete_results: false });
+  });
+  const first = lookup();
+  const second = lookup();
+  setOnline(false);
+  assert.equal(signals.length, 2);
+  assert.ok(signals.every((signal) => signal.aborted));
+  await Promise.all([assert.rejects(first), assert.rejects(second)]);
+  assert.equal(connectivity.hidden, false);
+  assert.match(traffic.textContent, /2 PUBLIC REQUESTS/);
+  await assert.rejects(lookup(), /offline/i);
+  setOnline(true);
+  assert.equal(attempts(), 2);
+  assert.equal((await lookup()).prs, 1);
+  assert.match(traffic.textContent, /6 PUBLIC REQUESTS/);
+});
+
+test('a caller can still cancel a public lookup while online', async () => {
+  const { lookup, attempts } = fixture(
+    true,
+    (signal) =>
+      new Promise<Response>((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      }),
+  );
+  const caller = new AbortController();
+  const pending = lookup(caller.signal);
+  caller.abort();
+  await assert.rejects(pending, { name: 'AbortError' });
+  assert.equal(attempts(), 1);
 });
 
 test('sound effects allocate audio only on opt-in and release it on mute', () => {

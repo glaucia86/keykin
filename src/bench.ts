@@ -17,6 +17,17 @@ function benchDial(duration: number) {
 const explodedView = benchDial(650),
   benchLamp = benchDial(450);
 
+// Resolve the CSS palette once per lighting change, outside the steady-state draw loop.
+let calloutPalette: { ink: string; text: string; paper: string } | undefined;
+function readCalloutPalette() {
+  const style = getComputedStyle($('exhibit'));
+  return {
+    ink: style.getPropertyValue('--callout-ink').trim(),
+    text: style.getPropertyValue('--callout-text').trim(),
+    paper: style.getPropertyValue('--callout-surface').trim(),
+  };
+}
+
 function setupBench() {
   const stage = $('exhibit');
   $('explode').onclick = () => {
@@ -27,7 +38,8 @@ function setupBench() {
   };
   function illuminate(night: boolean) {
     benchLamp.on = night;
-    stage.classList.toggle('night', night);
+    stage.dataset.lighting = night ? '3am' : 'daylight';
+    calloutPalette = undefined;
     $('daylight').setAttribute('aria-pressed', String(!night));
     $('night').setAttribute('aria-pressed', String(night));
     changed = true;
@@ -63,10 +75,8 @@ function drawCallouts(k: Kin, points: KinCallouts, width: number, amount: number
   const description = labels.map(([, , , source, trait]) => source + ' → ' + trait).join('. ');
   if (sheet.ariaLabel !== description) sheet.ariaLabel = description;
 
-  const night = benchLamp.on,
-    ink = night ? '#94faff' : '#2942d8',
-    paper = night ? '#101936f5' : '#fffef9f5',
-    font = min(14, max(11, width * 0.027)),
+  const { ink, text, paper } = (calloutPalette ??= readCalloutPalette());
+  const font = min(14, max(11, width * 0.027)),
     pad = Math.max(6, width * 0.022),
     w = font * 7.2,
     h = font * 3.46;
@@ -105,7 +115,7 @@ function drawCallouts(k: Kin, points: KinCallouts, width: number, amount: number
     ctx.textAlign = 'center';
     ctx.font = font * 0.9 + 'px Type, monospace';
     ctx.fillText(source.toUpperCase(), x + w / 2, y - font * 0.25);
-    ctx.fillStyle = night ? '#ffffff' : '#141735';
+    ctx.fillStyle = text;
     ctx.font = 'bold ' + font + 'px DM, sans-serif';
     ctx.fillText(trait, x + w / 2, y + font);
   }

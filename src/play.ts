@@ -4,7 +4,7 @@ let command = 0,
   pointerX = 0,
   pointerY = 0,
   pairTime = 0,
-  friendPose = 0;
+  pairAge = 0;
 let crewSwap: { from: Kin; start: number } | null = null;
 let lastActivity = performance.now(),
   idleTapped = false,
@@ -45,37 +45,137 @@ function motion() {
   const buttons = [$('pause')];
   if ($('home')) buttons.push($('stillness'));
   for (const button of buttons) {
-    button.innerHTML = frozen ? '[[filled/player-play]]' : '[[filled/player-pause]]';
+    setIcon(button, frozen ? 'filled/player-play' : 'filled/player-pause');
     button.ariaLabel = frozen ? 'Resume idle motion' : 'Pause idle motion';
   }
   changed = true;
 }
 
-function animate(now: number) {
-  requestAnimationFrame(animate);
-  if (noGpu || document.hidden || rendering) return;
-  const modal = document.querySelector('dialog[open]');
-  if (modal || (landing() && !inView)) {
-    activity();
-    $('loupe').hidden = true;
-    if (
-      $('pairing').open &&
-      now - pairTime > (reduceMotion.matches ? 220 : 63) &&
-      now * 0.001 - friendPose < 3.2
-    ) {
-      pairTime = now;
-      paintPair($('duet'), now * 0.001 - friendPose);
-    }
-    if (!scanning || modal !== $('setup')) return;
+// One pending frame at most. The figure moves between home and the studio,
+// while imports and pairing have their own independently visible canvases.
+let refreshStage = () => {};
+function setupStageLoop() {
+  const { signal } = pageLife;
+  const figure = bg.canvas,
+    scan = $('scanToy'),
+    duet = $('duet');
+  const visible = new Set<Element>();
+  let parked = false;
+  let activated = !landing();
+  let active: HTMLCanvasElement | null = null;
+  let frame: number | undefined;
+  function surface() {
+    if (signal.aborted || parked || document.hidden || noGpu || rendering) return null;
+    const modal = document.querySelector('dialog[open]');
+    if (modal === $('setup') && scanning && visible.has(scan)) return scan;
+    if (modal === $('pairing') && guest && pairAge < 3200 && visible.has(duet)) return duet;
+    return !modal && activated && inView ? figure : null;
   }
+  function tick(now: number) {
+    frame = undefined;
+    if (!active) return;
+    if (!lastDraw) lastDraw = domeTime = now;
+    const elapsed = min(200, max(0, now - lastDraw));
+    lastDraw = now;
+    if (active === duet) {
+      pairAge += elapsed;
+      if (pairAge - pairTime >= 63 || reduceMotion.matches) {
+        pairTime = pairAge;
+        paintPair(duet, reduceMotion.matches ? 0.67 : pairAge / 1000);
+      }
+      if (reduceMotion.matches) pairAge = 3200;
+      if (pairAge >= 3200) return refreshStage();
+    } else animate(now, elapsed);
+    if (noGpu) return refreshStage();
+    if (active && frame === undefined) frame = requestAnimationFrame(tick);
+  }
+  refreshStage = () => {
+    const next = surface();
+    if (active === next) return;
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    lastDraw = 0;
+    if (active === figure) {
+      $('loupe').hidden = true;
+      figure.dispatchEvent(new Event('kin:pause'));
+    }
+    active = next;
+    activity();
+    changed = true;
+    if (active) frame = requestAnimationFrame(tick);
+  };
 
+  // Keep the landing poster until someone interacts with the toy. Scans and
+  // modal players run independently, and visiting the studio wakes it for good.
+  function activate() {
+    activated = true;
+    refreshStage();
+  }
+  if (!activated) {
+    const first = { capture: true, passive: true, once: true, signal };
+    $('stage').addEventListener('pointermove', activate, first);
+    for (const surface of [$('stage'), $('castKeys')])
+      for (const event of ['pointerdown', 'focusin', 'click'] as const)
+        surface.addEventListener(event, activate, first);
+  }
+  const intersections = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) visible.add(entry.target);
+      else visible.delete(entry.target);
+    }
+    inView = visible.has(figure);
+    refreshStage();
+  });
+  inView = false;
+  for (const canvas of [figure, scan, duet]) intersections.observe(canvas);
+  const resize = new ResizeObserver(() => {
+    changed = true;
+  });
+  resize.observe(figure);
+  const panels = new MutationObserver(() => {
+    if (!landing()) activated = true;
+    if (!document.querySelector('dialog[open]')) window.trimKinCache?.(kin());
+    refreshStage();
+  });
+  panels.observe(document.body, { attributeFilter: ['class'] });
+  for (const dialog of document.querySelectorAll('dialog'))
+    panels.observe(dialog, { attributeFilter: ['open'] });
+  panels.observe($('busyPanel'), { attributeFilter: ['hidden'] });
+  document.addEventListener('visibilitychange', refreshStage, { signal });
+  window.addEventListener(
+    'pagehide',
+    () => {
+      parked = true;
+      refreshStage();
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'pageshow',
+    () => {
+      parked = false;
+      refreshStage();
+    },
+    { signal },
+  );
+  signal.addEventListener(
+    'abort',
+    () => {
+      refreshStage();
+      panels.disconnect();
+      intersections.disconnect();
+      resize.disconnect();
+    },
+    { once: true },
+  );
+}
+
+function animate(now: number, elapsed: number) {
   const dome = advanceDome(now);
-  const elapsed = max(0, now - lastDraw);
-  lastDraw = now;
   const studio = !landing() && !scanning;
   const exploded = studio ? explodedView.advance(elapsed) : 0;
   const night = studio ? benchLamp.advance(elapsed) : 0;
-  if (!frozen || command || crewSwap) artTime += min(200, elapsed) * 0.001;
+  if (!frozen || command || crewSwap) artTime += elapsed * 0.001;
 
   // A single exposure drives all the joints, including an action that
   // began between two frames. Orbit, the lens and the dome are continuous.
@@ -123,6 +223,7 @@ function animate(now: number) {
   try {
     const annotate = exploded > 0.5;
     if (!annotate) $('callouts').hidden = true;
+    if (!graphicsReady()) return;
     const out = kinView(k, {
       w: size,
       h: size,
@@ -170,37 +271,56 @@ function animate(now: number) {
     if (swap !== undefined && swap >= 1.6) crewSwap = null;
     if (landing()) $('still').hidden = true;
   } catch {
-    if (noGpu) return;
-    noGpu = true;
-    $('callouts').hidden = $('benchTools').hidden = true;
-    resetLens();
-    $('scanToy').hidden = true;
-    $('duoOpen').hidden = true;
-    if ($('home')) {
-      for (const id of ['deck', 'playRush', 'homeBook', 'findTwin'] as const) $(id).hidden = true;
-      $('still').hidden = false;
-      $('watchSample').disabled = true;
-      $('castKeys')
-        .querySelectorAll('button')
-        .forEach((b) => (b.disabled = true));
-      const hint = document.querySelector('.introPal p');
-      if (hint) hint.textContent = 'Enable WebGL 2 to play.';
-    }
-    $('gpuNote').hidden = false;
-    f.hidden = true;
-    $('fromPhone').hidden =
-      $('arcade').hidden =
-      $('artControls').hidden =
-      $('yearbook').hidden =
-      $('pair').hidden =
-        true;
-    $('save').disabled = $('watch').disabled = true;
+    staticFallback();
   }
   lastPose = t;
   changed = false;
 }
+function staticFallback() {
+  if (noGpu) return;
+  noGpu = true;
+  $('callouts').hidden = $('benchTools').hidden = true;
+  resetLens();
+  $('scanToy').hidden = true;
+  $('duoOpen').hidden = true;
+  if ($('home')) {
+    for (const id of ['deck', 'playRush', 'homeBook', 'findTwin'] as const) $(id).hidden = true;
+    $('still').hidden = false;
+    $('watchSample').disabled = true;
+    $('castKeys')
+      .querySelectorAll('button')
+      .forEach((b) => (b.disabled = true));
+    const hint = document.querySelector('.introPal p');
+    if (hint) hint.textContent = 'Enable WebGL 2 to play.';
+  }
+  $('gpuNote').hidden = false;
+  $('figure3d').hidden = true;
+  $('fromPhone').hidden =
+    $('arcade').hidden =
+    $('artControls').hidden =
+    $('yearbook').hidden =
+    $('pair').hidden =
+      true;
+  $('save').disabled = $('watch').disabled = true;
+
+  refreshStage();
+}
+// The static build wraps the engine so the landing poster needs no WebGL.
+declare function bootKin(): void;
+function graphicsReady() {
+  if (noGpu) return false;
+  try {
+    if (typeof window.kinView !== 'function') bootKin();
+    window.prepareKin();
+    return true;
+  } catch {
+    staticFallback();
+    return false;
+  }
+}
 function artHandlers() {
   setupBench();
+  const { signal } = pageLife;
   const f = $('figure3d');
   const releaseDrag = () => {
     drag = null;
@@ -225,66 +345,79 @@ function artHandlers() {
       if (!landing()) sync();
       activity();
     }
+    refreshStage();
   }
-  window.addEventListener('kin:contextlost', () => suspendStage(true));
-  window.addEventListener('kin:contextrestored', () => suspendStage(false));
-  new ResizeObserver(() => {
-    changed = true;
-  }).observe(f);
-  reduceMotion.addEventListener('change', (e) => {
-    frozen = e.matches;
-    targetX = targetY = pointerX = pointerY = 0;
-    crewSwap = null;
-    command = 0;
-    activity();
-    motion();
-  });
+  window.addEventListener('kin:contextlost', () => suspendStage(true), { signal });
+  window.addEventListener('kin:contextrestored', () => suspendStage(false), { signal });
+  reduceMotion.addEventListener(
+    'change',
+    (e) => {
+      frozen = e.matches;
+      targetX = targetY = pointerX = pointerY = 0;
+      crewSwap = null;
+      command = 0;
+      activity();
+      motion();
+    },
+    { signal },
+  );
   window.addEventListener(
     'pointermove',
     (e) => {
+      if (!inView || noGpu) return;
       activity();
       if (e.pointerType === 'touch' || frozen || reduceMotion.matches) return;
       targetX = 2 * clamp01(e.clientX / innerWidth) - 1;
       targetY = 1 - 2 * clamp01(e.clientY / innerHeight);
     },
-    { passive: true },
+    { passive: true, signal },
   );
   for (const event of ['pointerdown', 'keydown', 'scroll', 'focus', 'blur'] as const)
-    window.addEventListener(event, activity, { passive: true });
-  document.addEventListener('visibilitychange', activity);
-  window.addEventListener('blur', () => {
+    window.addEventListener(event, activity, { passive: true, signal });
+  const resetPointer = () => {
     releaseDrag();
     targetX = targetY = 0;
-  });
-  document.addEventListener('keydown', (e) => {
-    if (
-      noGpu ||
-      e.ctrlKey ||
-      e.altKey ||
-      e.metaKey ||
-      e.repeat ||
-      e.defaultPrevented ||
-      document.querySelector('dialog[open]') ||
-      (landing() && !inView) ||
-      (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))
-    )
-      return;
-    if (!landing() && e.key.toLowerCase() === 'e') {
-      $('explode').click();
-      tactileSynth.thock();
-      return;
-    }
-    const i = ['b', 's', 'd'].indexOf(e.key.toLowerCase());
-    if (i < 0) return;
-    const id = (landing() ? (['pressB', 'pressS', 'pressD'] as const) : (['boop', 'spin', 'dance'] as const))[
-      i
-    ];
-    offerSound();
-    perform(i + 1);
-    tactileSynth.thock(i);
-    if (!reduceMotion.matches)
-      $(id).animate([{ transform: 'translateY(4px)' }, { transform: 'translateY(0px)' }], { duration: 230 });
-  });
+  };
+  window.addEventListener('blur', resetPointer, { signal });
+  f.addEventListener('kin:pause', resetPointer, { signal });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (
+        noGpu ||
+        !inView ||
+        e.isComposing ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        e.repeat ||
+        e.defaultPrevented ||
+        document.querySelector('dialog[open]') ||
+        !(e.target instanceof Element) ||
+        !e.target.closest('#stage,#castKeys,#exhibit') ||
+        e.target.closest('input,textarea,select,[contenteditable]')
+      )
+        return;
+      if (!landing() && e.key.toLowerCase() === 'e') {
+        $('explode').click();
+        tactileSynth.thock();
+        return;
+      }
+      const i = ['b', 's', 'd'].indexOf(e.key.toLowerCase());
+      if (i < 0) return;
+      const id = (
+        landing() ? (['pressB', 'pressS', 'pressD'] as const) : (['boop', 'spin', 'dance'] as const)
+      )[i];
+      offerSound();
+      perform(i + 1);
+      tactileSynth.thock(i);
+      if (!reduceMotion.matches)
+        $(id).animate([{ transform: 'translateY(4px)' }, { transform: 'translateY(0px)' }], {
+          duration: 230,
+        });
+    },
+    { signal },
+  );
   f.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     f.setPointerCapture(e.pointerId);
@@ -318,17 +451,22 @@ function artHandlers() {
   f.onpointercancel = f.onlostpointercapture = (e) => {
     if (e.isPrimary) releaseDrag();
   };
-  f.onkeydown = (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (!e.repeat) perform(1);
-    }
-    if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
-      e.preventDefault();
-      az += (e.key === 'ArrowLeft' ? -1 : 1) * 0.21;
-      changed = true;
-    }
-  };
+  f.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented || noGpu) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!e.repeat) perform(1);
+      }
+      if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        az += (e.key === 'ArrowLeft' ? -1 : 1) * 0.21;
+        changed = true;
+      }
+    },
+    { signal },
+  );
   $('pause').onclick = () => {
     frozen = !frozen;
     if (frozen) {
@@ -347,10 +485,11 @@ function artHandlers() {
     perform(2);
   };
   $('pair').onclick = () => {
+    if (!graphicsReady()) return;
     $('theirCode').value = '';
     guest = companion(kin());
     say('yourCode', kinCode(kin()));
-    $('pairing').showModal();
+    openDialog($('pairing'));
     startPair('Guest preview. Enter a Kin Code to bring a friend.');
   };
   $('visitor').onclick = () => {
@@ -377,9 +516,22 @@ function artHandlers() {
     startPair('');
     tactileSynth.action(guest, 1);
   };
-  $('theirCode').onkeydown = (e) => {
-    if (e.key === 'Enter') $('addKin').click();
-  };
+  $('duet').addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (!e.repeat) $('duet').click();
+    },
+    { signal },
+  );
+  $('theirCode').addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Enter' && !e.repeat && !e.isComposing) $('addKin').click();
+    },
+    { signal },
+  );
   $('addKin').onclick = () => {
     const candidate = decodeKin($('theirCode').value);
     if (!candidate) {
@@ -400,20 +552,32 @@ function artHandlers() {
       if (blob) download(blob, 'keykin-' + name + '.png');
     }, 'image/png');
   };
-  $('pairing').onclose = () => {
-    $('theirCode').value = '';
-    say('cast', '');
-    say('yourCode', '');
-    say('pairStatus', '');
-    guest = null;
-    $('duet').getContext('2d')?.clearRect(0, 0, 760, 476);
-  };
+  $('pairing').addEventListener(
+    'close',
+    () => {
+      if ($('pairing').open) return;
+      $('theirCode').value = '';
+      say('cast', '');
+      say('yourCode', '');
+      say('pairStatus', '');
+      guest = null;
+      $('duet').getContext('2d')?.clearRect(0, 0, 760, 476);
+    },
+    { signal },
+  );
   $('yearbook').onclick = openAlbum;
-  $('album').onclose = () => {
-    $('sheet').getContext('2d')?.clearRect(0, 0, 1080, 1350);
-    $('monthLink').replaceChildren();
-    changed = true;
-  };
+  $('album').addEventListener(
+    'close',
+    () => {
+      if ($('album').open) return;
+      edition++;
+      $('sheet').onclick = $('monthLink').onchange = null;
+      $('sheet').getContext('2d')?.clearRect(0, 0, 1080, 1350);
+      $('monthLink').replaceChildren();
+      changed = true;
+    },
+    { signal },
+  );
   $('saveAlbum').onclick = () =>
     $('sheet').toBlob((b) => {
       if (b) download(b, (landing() || isSample ? 'sample-' : '') + 'keykin-2026-yearbook.png');
@@ -427,9 +591,9 @@ function startPair(msg: string) {
   if (!guest) return;
   say('cast', kin().name + ' + ' + guest.name);
   say('pairStatus', msg);
-  friendPose = performance.now() * 0.001 - (reduceMotion.matches ? 0.68 : 0);
-  paintPair($('duet'), 0.67);
-  if (reduceMotion.matches) friendPose = -99;
+  pairAge = 0;
+  pairTime = -Infinity;
+  refreshStage();
 }
 function paintPair(cv: HTMLCanvasElement, t: number, poster = false) {
   if (!guest) return;
@@ -479,6 +643,7 @@ function paintPair(cv: HTMLCanvasElement, t: number, poster = false) {
 // A month only gets a seat if we have recorded tokens for it.
 let edition = 0;
 async function openAlbum() {
+  if (!graphicsReady()) return;
   const sample = landing() || isSample,
     data = landing() ? demo() : D,
     palette = landing() ? 0 : light;
@@ -497,7 +662,7 @@ async function openAlbum() {
   say('sheetStatus', 'Getting everyone together…');
   menu.replaceChildren(new Option('Meet a kin…', ''));
   menu.disabled = $('saveAlbum').disabled = true;
-  book.showModal();
+  openDialog(book);
   const circle = (x: number, y: number, r: number, color: string) => {
     c.fillStyle = color;
     c.beginPath();

@@ -9,6 +9,18 @@ declare const fzstd: typeof import('fzstd');
 
 type UsageEvent = [day: string, tokens: number, key: string, mix: TokenMix | null];
 type ParsedFile = { events: UsageEvent[]; uncertain: boolean };
+type ImportBudget = { bytes: number; records: number };
+
+const MiB = 1024 * 1024;
+const readLimits = {
+  file: 256 * MiB,
+  total: 2048 * MiB,
+  window: 32 * MiB,
+  ratio: 128,
+  allowance: 8 * MiB,
+  records: 250_000,
+};
+class ImportLimit extends Error {}
 
 const endDay = new Date(Math.min(Date.now(), Date.UTC(2026, 11, 31, 23, 59, 59, 999)))
   .toISOString()
@@ -153,14 +165,104 @@ function fromReport(text: string): UsageData {
   return aggregate(days, 'report', 0, 0, false);
 }
 
+// Only inspect the Zstandard envelope (RFC 8878 §3.1). fzstd 0.1.1 allocates
+// its window while parsing the header, before emitting bytes. Give it one checked
+// frame at a time, even if a stream chunk spans multiple frames.
+async function readZstd(
+  input: ReadableStreamDefaultReader<Uint8Array>,
+  remaining: () => number,
+  feed: (chunk: Uint8Array) => void,
+): Promise<void> {
+  let chunk: Uint8Array = new Uint8Array(0);
+  async function more(): Promise<boolean> {
+    while (!chunk.length) {
+      const next = await input.read();
+      if (next.done) return false;
+      chunk = next.value;
+    }
+    return true;
+  }
+  // Return a view when possible, buffering at most one block and its checksum.
+  async function take(size: number): Promise<Uint8Array> {
+    if (chunk.length >= size) {
+      const part = chunk.subarray(0, size);
+      chunk = chunk.subarray(size);
+      return part;
+    }
+    const part = new Uint8Array(size);
+    for (let offset = 0; offset < size;) {
+      if (!(await more())) throw new Error('truncated');
+      const n = Math.min(size - offset, chunk.length);
+      part.set(chunk.subarray(0, n), offset);
+      chunk = chunk.subarray(n);
+      offset += n;
+    }
+    return part;
+  }
+  function unsigned(bytes: Uint8Array): number {
+    // Arithmetic avoids wrapping 4- and 8-byte sizes into the allowed range.
+    let n = 0;
+    for (let i = bytes.length - 1; i >= 0; i--) n = 256 * n + bytes[i];
+    return n;
+  }
+  while (await more()) {
+    const magic = await take(4);
+    const kind = unsigned(magic);
+    if (kind >= 0x184d2a50 && kind <= 0x184d2a5f) {
+      let skip = unsigned(await take(4));
+      while (skip) {
+        if (!(await more())) throw new Error('truncated');
+        const n = Math.min(skip, chunk.length);
+        chunk = chunk.subarray(n);
+        skip -= n;
+      }
+      continue;
+    }
+    if (kind !== 0xfd2fb528) throw new Error('format');
+    const descriptor = await take(1);
+    const flags = descriptor[0];
+    if (flags & 8) throw new Error('format');
+    const single = !!(flags & 32);
+    const dictBytes = [0, 1, 2, 4][flags & 3];
+    const sizeBytes = [Number(single), 2, 4, 8][flags >> 6];
+    const offset = Number(!single) + dictBytes;
+    const fields = await take(offset + sizeBytes);
+    const declared = unsigned(fields.subarray(offset)) + (sizeBytes === 2 ? 256 : 0);
+    const window = single ? declared : 2 ** (10 + (fields[0] >> 3)) * (1 + (fields[0] & 7) / 8);
+    const available = remaining();
+    if (window > readLimits.window || declared > available) throw new ImportLimit();
+
+    const decoder = new fzstd.Decompress(feed);
+    decoder.push(magic);
+    decoder.push(descriptor);
+    decoder.push(fields);
+    let last: boolean;
+    do {
+      const header = await take(3);
+      const block = unsigned(header);
+      const type = (block >> 1) & 3;
+      const size = block >> 3;
+      last = !!(block & 1);
+      if (type === 3 || size > Math.min(window, 128 * 1024)) throw new Error('format');
+      // Run-length encoded blocks have one byte on the wire.
+      const checksum = last && flags & 4 ? 4 : 0;
+      decoder.push(header);
+      decoder.push(await take((type === 1 ? 1 : size) + checksum), last);
+    } while (!last);
+    if (sizeBytes && available - remaining() !== declared) throw new Error('format');
+  }
+}
+
 // Read bounded chunks and only JSON-decode candidate usage rows. Oversized
 // lines, such as encoded images or tool output, are skipped without joining.
-async function readLines(file: File, accept: (line: string) => void): Promise<void> {
+async function readLines(file: File, budget: ImportBudget, accept: (line: string) => void): Promise<void> {
+  const compressed = file.name.toLowerCase().endsWith('.zst');
+  const expansion = Math.max(readLimits.allowance, readLimits.ratio * file.size);
+  let remaining = Math.min(readLimits.file, budget.bytes, compressed ? expansion : file.size);
   const decoder = new TextDecoder(),
     line = new Uint8Array(98304);
   let used = 0,
-    overflow = false,
-    bytes = 0;
+    overflow = false;
   function finishLine(): void {
     if (!overflow && used) {
       const header = decoder.decode(line.subarray(0, Math.min(used, 768)));
@@ -172,8 +274,9 @@ async function readLines(file: File, accept: (line: string) => void): Promise<vo
     overflow = false;
   }
   function feed(chunk: Uint8Array): void {
-    bytes += chunk.length;
-    if (bytes > 2147483648) throw new Error('size');
+    if (chunk.length > remaining) throw new ImportLimit();
+    remaining -= chunk.length;
+    budget.bytes -= chunk.length;
     let start = 0;
     while (start < chunk.length) {
       const pos = chunk.indexOf(10, start),
@@ -189,24 +292,27 @@ async function readLines(file: File, accept: (line: string) => void): Promise<vo
       start = pos + 1;
     }
   }
-  const compressed = file.name.toLowerCase().endsWith('.zst');
-  const z = compressed ? new fzstd.Decompress(feed) : null;
   const input = file.stream().getReader();
   try {
-    while (true) {
-      const { value, done } = await input.read();
-      if (done) break;
-      if (z) z.push(value);
-      else feed(value);
+    if (compressed) await readZstd(input, () => remaining, feed);
+    else {
+      while (true) {
+        const { value, done } = await input.read();
+        if (done) break;
+        feed(value);
+      }
     }
-    if (z) z.push(new Uint8Array(0), true);
     finishLine();
+  } catch (error) {
+    // Cancellation can reject for a failed stream. Preserve the original error.
+    await input.cancel().catch(() => {});
+    throw error;
   } finally {
     input.releaseLock();
   }
 }
 
-async function collect(file: File): Promise<ParsedFile> {
+async function collect(file: File, budget: ImportBudget): Promise<ParsedFile> {
   let base: number | null = null;
   let baseMix: TokenMix | null = null;
   let uncertain = false,
@@ -230,6 +336,9 @@ async function collect(file: File): Promise<ParsedFile> {
       return;
     }
     if (!within(day) || tokens === 0) return;
+    // Cap all candidate arrays before precedence and cross-file deduplication.
+    // A timestamp with unbounded fractional digits could otherwise dominate a key.
+    if (--budget.records < 0 || (!key && String(timestamp).length > 256)) throw new ImportLimit();
     if (!key) {
       const fallback = String(timestamp) + '|' + tokens + '|' + String(base);
       const ord = occurrence.get(fallback) ?? 0;
@@ -239,7 +348,7 @@ async function collect(file: File): Promise<ParsedFile> {
     list.push([day, tokens, key, mix]);
   }
 
-  await readLines(file, (line) => {
+  await readLines(file, budget, (line) => {
     let row: unknown;
     try {
       row = JSON.parse(line);
@@ -294,6 +403,14 @@ function reply(message: ReaderReply): void {
 }
 
 async function fromFiles(files: File[]): Promise<UsageData> {
+  // File sizes bound input, including skippable frames. Charge emitted bytes
+  // independently, including output from files later discarded as malformed.
+  let inputBytes = 0;
+  for (const file of files) {
+    inputBytes += file.size;
+    if (file.size > readLimits.file || inputBytes > readLimits.total) throw new ImportLimit();
+  }
+  const budget: ImportBudget = { bytes: readLimits.total, records: readLimits.records };
   const days = new Map<string, number>(),
     seen = new Map<string, number>();
   const mixes: (TokenMix | null)[] = Array.from({ length: 12 }, (): TokenMix => [0, 0, 0]);
@@ -304,8 +421,9 @@ async function fromFiles(files: File[]): Promise<UsageData> {
   for (const [i, file] of files.entries()) {
     let parsed: ParsedFile;
     try {
-      parsed = await collect(file);
-    } catch {
+      parsed = await collect(file, budget);
+    } catch (error) {
+      if (error instanceof ImportLimit) throw error;
       skipped++;
       continue;
     }
@@ -346,7 +464,8 @@ self.onmessage = async (event: MessageEvent<ReaderRequest>) => {
     reply({ result });
   } catch (error) {
     const range = error instanceof Error && error.message === 'range';
-    reply({ failure: files ? (range ? 'range' : 'empty') : 'report' });
+    if (error instanceof ImportLimit) reply({ failure: 'limit' });
+    else reply({ failure: files ? (range ? 'range' : 'empty') : 'report' });
   } finally {
     self.close();
   }
