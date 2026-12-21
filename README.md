@@ -132,20 +132,20 @@ The main page receives your selection before the parser is isolated. Use a build
 
 ## Architecture
 
-Keykin is a static web app. A local import supplies the main character. An optional public GitHub search supplies a teammate. The renderer consumes a summary of the selected period, so it never needs the conversation transcript.
+Keykin is a static web app. The live studio and local exports use the same snapshot of your selected month or year. Your companion’s appearance and rhythm determine its six-character Kin Code. The renderer never needs your conversation transcript.
 
-[![Local Codex files go to an isolated reader. Monthly summaries shape the character. Public GitHub counts can add a teammate. The browser renders the studio, Kin Code, PNGs and film.](docs/images/architecture.png)](docs/images/architecture.png)
+[![An isolated reader summarizes local Codex activity. The resulting traits feed the live studio, Kin Code and local exports. Optional GitHub counts shape a second character.](docs/images/architecture.png)](docs/images/architecture.png)
 
 [Full-size diagram](docs/images/architecture.png) · [Accessible HTML source](docs/architecture.html) · [Privacy guide](docs/privacy.md)
 
-The dashed green path starts with the public handle you enter. The local reader has no network access. A Kin Code takes its six characters from appearance and rhythm, so a friend can meet your companion without receiving your session history.
+The dashed green path starts when you request a public GitHub lookup. [`gitTwin()`](src/film.ts) uses the returned counts to create a teammate. Adding a teammate or GitHub credits to the poster and film leaves your main companion and its Kin Code unchanged.
 
 ### Where the boundary sits
 
 1. [The importer](src/import.ts) filters the file selection and passes matching files through a `MessageChannel` to a [sandboxed frame](src/isolate.html). Its temporary Web Worker runs with network connections blocked by `connect-src 'none'`.
 2. [The worker](src/reader.ts) streams JSONL, decompresses Zstandard files and skips lines larger than 96 KiB. It returns monthly totals, active-day counts, activity bands, coverage warnings and the available token breakdown. Raw messages, paths and response IDs stay out of the summary.
 3. [`snapshot()`](src/film.ts) selects a month or the year. [`traits()`](src/art.ts) uses a seeded generator so the same snapshot and palette reproduce the same character.
-4. [Three.js](src/kin.ts) draws the character. [Canvas 2D](src/film.ts) combines that rendering with backgrounds, captions and credits.
+4. [Three.js](src/kin.ts) draws the character. [`drawFilm()`](src/film.ts) uses Canvas 2D to compose the poster and each MP4 frame on a dedicated export canvas without recording the live studio. The [Holo Card](src/holo.ts) has its own renderer.
 
 ### Technology stack
 

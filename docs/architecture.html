@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>How Keykin builds your recap</title>
   <style>
+    @font-face { font-family: "Bricolage Grotesque"; font-weight: 800; src: url("../src/assets/bricolagegrotesque800.ttf") }
+    @font-face { font-family: "DM Sans"; font-weight: 400; src: url("../src/assets/dmsans400.ttf") }
+    @font-face { font-family: "DM Sans"; font-weight: 700; src: url("../src/assets/dmsans700.ttf") }
+    @font-face { font-family: "Space Mono"; src: url("../src/assets/spacemono400.ttf") }
     * { box-sizing: border-box }
     body { margin: 0; background: #fbfaf5; color: #191a23; font: 1rem/1.55 "DM Sans", Arial, sans-serif }
     main { max-width: 1280px; margin: 0 auto }
@@ -19,123 +23,189 @@
 <main>
 <h1>How Keykin builds your recap</h1>
 <div class="diagram-container" role="region" aria-label="Keykin architecture diagram" tabindex="0">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="architecture-title architecture-desc">
-<title id="architecture-title">How Keykin builds your recap</title>
-<desc id="architecture-desc">An isolated browser worker summarizes local Codex activity, optional public GitHub counts add a teammate, and the studio renders a character, shareable code, images and film on the device.</desc>
-<defs>
-<marker id="to-local" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 L2 4 Z" fill="#45495d"/></marker>
-<marker id="to-opt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 L2 4 Z" fill="#006850"/></marker>
-<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#c7cfe8"/></pattern>
-</defs>
-<rect x="0" y="0" width="1280" height="720" rx="0" fill="#fbfaf5" stroke="none" stroke-width="1.6"/>
-<rect x="40" y="40" width="56" height="44" rx="12" fill="#3047ee" stroke="none" stroke-width="1.6"/>
-<rect x="56" y="32" width="24" height="12" rx="4" fill="#3047ee" stroke="none" stroke-width="1.6"/>
-<rect x="56" y="52" width="5" height="16" rx="2" fill="white" stroke="none" stroke-width="1.6"/>
-<rect x="76" y="52" width="5" height="16" rx="2" fill="white" stroke="none" stroke-width="1.6"/>
-<text x="116" y="78" fill="#191a23" font-family="Bricolage Grotesque 96pt, Arial, sans-serif" font-size="46" font-weight="800" text-anchor="start" letter-spacing="-0.45">How Keykin builds your recap</text>
-<text x="1028" y="66" fill="#45495d" font-family="Space Mono, monospace" font-size="15" font-weight="400" text-anchor="start" letter-spacing="1.1">SYSTEM ARCHITECTURE</text>
-<path d="M40 112 H1240 M40 640 H1240" fill="none" stroke="#c4c6ce" stroke-width="1.5"/>
-<rect x="32" y="156" width="1216" height="252" rx="8" fill="#f0f2fb" stroke="#a3acc7" stroke-width="1.6" stroke-dasharray="6 6"/>
-<rect x="32" y="156" width="1216" height="252" rx="8" fill="url(#dots)" stroke="none" stroke-width="1.6"/>
-<rect x="48" y="140" width="172" height="32" rx="4" fill="#fbfaf5" stroke="none" stroke-width="1.6"/>
-<text x="60" y="162" fill="#45495d" font-family="Space Mono, monospace" font-size="15" font-weight="400" text-anchor="start" letter-spacing="1.1">ON YOUR DEVICE</text>
-<rect x="48" y="424" width="544" height="192" rx="8" fill="#e0f2ec" stroke="none" stroke-width="1.6"/>
-<text x="64" y="454" fill="#006850" font-family="Space Mono, monospace" font-size="15" font-weight="400" text-anchor="start" letter-spacing="1.1">OPTIONAL GITHUB LOOKUP</text>
-<text x="648" y="454" fill="#45495d" font-family="Space Mono, monospace" font-size="15" font-weight="400" text-anchor="start" letter-spacing="1.1">YOUR OUTPUTS</text>
-<path d="M304 288 H350" stroke="#45495d" fill="none" stroke-width="2.4" marker-end="url(#to-local)"/>
-<path d="M592 288 H638" stroke="#45495d" fill="none" stroke-width="2.4" marker-end="url(#to-local)"/>
-<path d="M880 288 H926" stroke="#45495d" fill="none" stroke-width="2.4" marker-end="url(#to-local)"/>
-<path d="M304 536 H350" stroke="#006850" fill="none" stroke-width="2.4" marker-end="url(#to-opt)" stroke-dasharray="6 5"/>
-<path d="M576 536 H600 Q608 536 608 528 V408 Q608 400 616 400 H712 Q720 400 720 392 V378" stroke="#006850" fill="none" stroke-width="2.4" marker-end="url(#to-opt)" stroke-dasharray="6 5"/>
-<path d="M800 376 V470" stroke="#45495d" fill="none" stroke-width="2.4" marker-end="url(#to-local)"/>
-<path d="M1072 376 V470" stroke="#45495d" fill="none" stroke-width="2.4" marker-end="url(#to-local)"/>
-<rect x="64" y="200" width="240" height="176" rx="8" fill="#ffffff" stroke="#b9bece" stroke-width="1.6"/>
-<g transform="translate(80 216) scale(1.17)" fill="none" stroke="#424960" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" /></g>
-<text x="120" y="236" fill="#424960" font-family="Space Mono, monospace" font-size="15" font-weight="400" text-anchor="start" letter-spacing="1.1">01  INPUT</text>
-<text x="80" y="280" fill="#191a23" font-family="DM Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start" letter-spacing="-0.5">Local activity</text>
-<text x="80" y="312" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17.5" font-weight="400" text-anchor="start" letter-spacing="0">Select Codex logs or</text>
-<text x="80" y="338" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17.5" font-weight="400" text-anchor="start" letter-spacing="0">paste a daily report.</text>
-<rect x="352" y="200" width="240" height="176" rx="8" fill="#3047ee" stroke="#3047ee" stroke-width="1.6"/>
-<g transform="translate(368 216) scale(1.17)" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
-  <path d="M12 11m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
-  <path d="M12 12l0 2.5" /></g>
-<text x="408" y="236" fill="#ffffff" font-family="Space Mono, monospace" font-size="15" font-weight="400" text-anchor="start" letter-spacing="1.1">02  SANDBOX</text>
-<text x="368" y="280" fill="#ffffff" font-family="DM Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start" letter-spacing="-0.5">Isolated reader</text>
-<text x="368" y="312" fill="#f6f6ff" font-family="DM Sans, Arial, sans-serif" font-size="17.5" font-weight="400" text-anchor="start" letter-spacing="0">Web Worker in iframe</text>
-<text x="368" y="338" fill="#f6f6ff" font-family="Space Mono, monospace" font-size="15.5" font-weight="400" text-anchor="start" letter-spacing="0">connect-src &#x27;none&#x27;</text>
-<rect x="640" y="200" width="240" height="176" rx="8" fill="#ffffff" stroke="#b9bece" stroke-width="1.6"/>
-<g transform="translate(656 216) scale(1.17)" fill="none" stroke="#424960" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M8 9l3 3l-3 3" />
-  <path d="M13 15l3 0" />
-  <path d="M3 4m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /></g>
-<text x="696" y="236" fill="#424960" font-family="Space Mono, monospace" font-size="15" font-weight="400" text-anchor="start" letter-spacing="1.1">03  IN MEMORY</text>
-<text x="656" y="280" fill="#191a23" font-family="DM Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start" letter-spacing="-0.5">Character traits</text>
-<text x="656" y="312" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17.5" font-weight="400" text-anchor="start" letter-spacing="0">Month or year totals</text>
-<text x="656" y="338" fill="#45495d" font-family="Space Mono, monospace" font-size="15.5" font-weight="400" text-anchor="start" letter-spacing="0">snapshot() → traits()</text>
-<rect x="928" y="200" width="288" height="176" rx="8" fill="#ffffff" stroke="#b9bece" stroke-width="1.6"/>
-<g transform="translate(944 216) scale(1.17)" fill="none" stroke="#424960" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
-  <path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
-  <path d="M7 12a5 5 0 0 1 5 -5" />
-  <path d="M12 17a5 5 0 0 0 5 -5" /></g>
-<text x="984" y="236" fill="#424960" font-family="Space Mono, monospace" font-size="15" font-weight="400" text-anchor="start" letter-spacing="1.1">04  STUDIO</text>
-<text x="944" y="280" fill="#191a23" font-family="DM Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start" letter-spacing="-0.5">Live 3D companion</text>
-<text x="944" y="312" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17.5" font-weight="400" text-anchor="start" letter-spacing="0">Three.js and WebGL 2</text>
-<text x="944" y="338" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17.5" font-weight="400" text-anchor="start" letter-spacing="0">Canvas 2D + Web Audio</text>
-<rect x="64" y="472" width="240" height="128" rx="8" fill="#ffffff" stroke="#006850" stroke-width="1.5" stroke-dasharray="5 4"/>
-<g transform="translate(80 488) scale(1.0)" fill="none" stroke="#006850" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></g>
-<text x="116" y="508" fill="#191a23" font-family="DM Sans, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="start" letter-spacing="-0.5">Public search</text>
-<text x="80" y="544" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Send a handle, dates</text>
-<text x="80" y="570" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">and search filters.</text>
-<rect x="352" y="472" width="224" height="128" rx="8" fill="#ffffff" stroke="#006850" stroke-width="1.5" stroke-dasharray="5 4"/>
-<g transform="translate(368 488) scale(1.0)" fill="none" stroke="#006850" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M14 3v4a1 1 0 0 0 1 1h4" />
-  <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
-  <path d="M9 9l1 0" />
-  <path d="M9 13l6 0" />
-  <path d="M9 17l6 0" /></g>
-<text x="404" y="508" fill="#191a23" font-family="DM Sans, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="start" letter-spacing="-0.5">GitHub API</text>
-<text x="368" y="544" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Public counts can</text>
-<text x="368" y="570" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">shape a teammate.</text>
-<rect x="640" y="472" width="240" height="128" rx="8" fill="#ffffff" stroke="#b9bece" stroke-width="1.5"/>
-<g transform="translate(656 488) scale(1.0)" fill="none" stroke="#3047ee" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" />
-  <path d="M18 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" />
-  <path d="M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" />
-  <path d="M8.7 10.7l6.6 -3.4" />
-  <path d="M8.7 13.3l6.6 3.4" /></g>
-<text x="692" y="508" fill="#191a23" font-family="DM Sans, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="start" letter-spacing="-0.5">Kin Code</text>
-<text x="656" y="544" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Six characters encode</text>
-<text x="656" y="570" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">the look and rhythm.</text>
-<rect x="928" y="472" width="288" height="128" rx="8" fill="#ffffff" stroke="#b9bece" stroke-width="1.5"/>
-<g transform="translate(944 488) scale(1.0)" fill="none" stroke="#3047ee" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z" />
-  <path d="M8 4l0 16" />
-  <path d="M16 4l0 16" />
-  <path d="M4 8l4 0" />
-  <path d="M4 16l4 0" />
-  <path d="M4 12l16 0" />
-  <path d="M16 8l4 0" />
-  <path d="M16 16l4 0" /></g>
-<text x="980" y="508" fill="#191a23" font-family="DM Sans, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="start" letter-spacing="-0.5">Local exports</text>
-<text x="944" y="544" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">PNG poster or Holo Card</text>
-<text x="944" y="570" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">MP4 via WebCodecs</text>
-<path d="M48 680 H96" stroke="#45495d" fill="none" stroke-width="2.4" marker-end="url(#to-local)"/>
-<text x="112" y="686" fill="#45495d" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" letter-spacing="0">Local data flow</text>
-<path d="M340 680 H388" stroke="#006850" fill="none" stroke-width="2.4" marker-end="url(#to-opt)" stroke-dasharray="6 5"/>
-<text x="404" y="686" fill="#006850" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" letter-spacing="0">Optional public request and response</text>
-<g transform="translate(846 666) scale(1)" fill="none" stroke="#45495d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z" />
-  <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" />
-  <path d="M8 11v-4a4 4 0 1 1 8 0v4" /></g>
-<text x="882" y="686" fill="#191a23" font-family="DM Sans, Arial, sans-serif" font-size="18" font-weight="700" text-anchor="start" letter-spacing="0">Session files stay on your device.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="architecture-title" aria-describedby="architecture-desc">
+  <title id="architecture-title">How Keykin builds your recap</title>
+  <desc id="architecture-desc">An isolated worker summarizes your Codex activity by month. The selected period and palette determine the main companion. The live studio, Kin Code and local exports use that companion in parallel. A separate GitHub lookup can add a teammate to the poster and film. It leaves your main companion and its code unchanged.</desc>
+  <defs>
+    <marker id="to-local" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 L2 4 Z" fill="#45495d"/></marker>
+    <marker id="to-opt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 L2 4 Z" fill="#006850"/></marker>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#c7cfe8"/></pattern>
+    <style>
+      text { fill: #45495d; font: 18px "DM Sans", Arial, sans-serif }
+      .title { fill: #191a23; font: 800 46px "Bricolage Grotesque", Arial, sans-serif; letter-spacing: -.45px }
+      .label { font: 15px "Space Mono", monospace; letter-spacing: 1.1px }
+      .code { font: 15.5px "Space Mono", monospace }
+      .heading { fill: #191a23; font-size: 22px; font-weight: 700; letter-spacing: -.5px }
+      .detail { font-size: 17px }
+      .legend { font-size: 17px; font-weight: 700 }
+      .card { fill: white; stroke: #b9bece; stroke-width: 1.6 }
+      .icon { fill: none; stroke: #424960; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+      #reader .card { fill: #3047ee; stroke: #3047ee }
+      #reader text { fill: white }
+      #reader .icon { stroke: white }
+      #duo .card { stroke: #006850 }
+      #duo .icon { stroke: #006850 }
+      #outputs .icon { stroke: #3047ee }
+      .green { fill: #006850 }
+      .flow { fill: none; stroke: #45495d; stroke-width: 2.4; marker-end: url(#to-local) }
+      .optional { stroke: #006850; stroke-dasharray: 6 5; marker-end: url(#to-opt) }
+    </style>
+  </defs>
+
+  <rect width="1280" height="720" fill="#fbfaf5"/>
+  <rect x="40" y="40" width="56" height="44" rx="12" fill="#3047ee"/>
+  <rect x="56" y="32" width="24" height="12" rx="4" fill="#3047ee"/>
+  <rect x="56" y="52" width="5" height="16" rx="2" fill="white"/>
+  <rect x="76" y="52" width="5" height="16" rx="2" fill="white"/>
+  <text class="title" x="116" y="78">How Keykin builds your recap</text>
+  <text class="label" x="1240" y="66" text-anchor="end">SYSTEM ARCHITECTURE</text>
+  <path d="M40 112 H1240" stroke="#c4c6ce" stroke-width="1.5"/>
+
+  <rect x="32" y="156" width="864" height="256" rx="8" fill="#f0f2fb" stroke="#a3acc7" stroke-width="1.6" stroke-dasharray="6 6"/>
+  <rect x="32" y="156" width="864" height="256" rx="8" fill="url(#dots)"/>
+  <rect x="44" y="140" width="166" height="32" rx="4" fill="#fbfaf5"/>
+  <text class="label" x="56" y="162">ON YOUR DEVICE</text>
+  <rect x="32" y="436" width="864" height="180" rx="8" fill="#e0f2ec"/>
+  <text class="label green" x="56" y="466">OPTIONAL GITHUB DUO</text>
+  <text class="label" x="960" y="162">LOCAL OUTPUTS</text>
+
+  <g id="local">
+    <g id="input" transform="translate(56 188)">
+      <rect class="card" width="240" height="192" rx="8"/>
+      <g class="icon" transform="translate(16 16) scale(1.17)">
+        <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/>
+      </g>
+      <text class="label" x="56" y="36">01 INPUT</text>
+      <text class="heading" x="16" y="80">Local activity</text>
+      <text x="16" y="116">Select Codex logs or</text>
+      <text x="16" y="143">paste a daily report.</text>
+    </g>
+    <g id="reader" transform="translate(344 188)">
+      <rect class="card" width="240" height="192" rx="8"/>
+      <g class="icon" transform="translate(16 16) scale(1.17)">
+        <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/>
+        <path d="M12 11m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M12 12v2.5"/>
+      </g>
+      <text class="label" x="56" y="36">02 SANDBOX</text>
+      <text class="heading" x="16" y="80">Isolated reader</text>
+      <text x="16" y="116">Web Worker in an iframe</text>
+      <text x="16" y="143">Monthly summaries</text>
+      <text class="code" x="16" y="170">connect-src 'none'</text>
+    </g>
+    <g id="main-companion" transform="translate(632 188)">
+      <rect class="card" width="240" height="192" rx="8"/>
+      <g class="icon" transform="translate(16 16) scale(1.17)">
+        <path d="M8 9l3 3l-3 3 M13 15h3 M3 4m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/>
+      </g>
+      <text class="label" x="56" y="36">03 IN MEMORY</text>
+      <text class="heading" x="16" y="80">Main companion</text>
+      <text x="16" y="116">Month or year + palette</text>
+      <text class="code" x="16" y="143">snapshot() → traits()</text>
+    </g>
+  </g>
+
+  <g id="duo">
+    <g id="search" transform="translate(56 484)">
+      <rect class="card" width="240" height="112" rx="8" stroke-dasharray="5 4"/>
+      <g class="icon" transform="translate(16 14)">
+        <path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/>
+      </g>
+      <text class="heading" x="52" y="34">Public search</text>
+      <text class="detail" x="16" y="66">Send a handle, dates</text>
+      <text class="detail" x="16" y="90">and search filters.</text>
+    </g>
+    <g id="api" transform="translate(344 484)">
+      <rect class="card" width="240" height="112" rx="8" stroke-dasharray="5 4"/>
+      <g class="icon" transform="translate(16 14)">
+        <path d="M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z M9 9h1 M9 13h6 M9 17h6"/>
+      </g>
+      <text class="heading" x="52" y="34">GitHub API</text>
+      <text class="detail" x="16" y="66">Public counts for pull</text>
+      <text class="detail" x="16" y="90">requests and issues</text>
+    </g>
+    <g id="teammate" transform="translate(632 484)">
+      <rect class="card" width="240" height="112" rx="8"/>
+      <g class="icon" transform="translate(16 14)">
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2 M19 8v6 M16 11h6"/>
+      </g>
+      <text class="heading" x="52" y="34">Teammate</text>
+      <text class="detail" x="16" y="66">Created on your device</text>
+      <text class="code" x="16" y="90">gitTwin()</text>
+    </g>
+  </g>
+
+  <g id="outputs">
+    <g id="studio" transform="translate(952 184)">
+      <rect class="card" width="296" height="108" rx="8"/>
+      <g class="icon" transform="translate(16 14)">
+        <circle cx="12" cy="12" r="9"/>
+        <circle cx="12" cy="12" r="1"/>
+        <path d="M7 12a5 5 0 0 1 5 -5 M12 17a5 5 0 0 0 5 -5"/>
+      </g>
+      <text class="heading" x="52" y="34">Live 3D studio</text>
+      <text class="detail" x="16" y="64">Three.js and WebGL 2</text>
+      <text class="detail" x="16" y="88">Canvas 2D and Web Audio</text>
+    </g>
+    <g id="code" transform="translate(952 308)">
+      <rect class="card" width="296" height="108" rx="8"/>
+      <g class="icon" transform="translate(16 14)">
+        <circle cx="6" cy="12" r="3"/>
+        <circle cx="18" cy="6" r="3"/>
+        <circle cx="18" cy="18" r="3"/>
+        <path d="M8.7 10.7l6.6 -3.4 M8.7 13.3l6.6 3.4"/>
+      </g>
+      <text class="heading" x="52" y="34">Kin Code &amp; Holo Card</text>
+      <text class="detail" x="16" y="64">Your Keykin’s look and rhythm</text>
+      <text class="detail" x="16" y="88">fit in a six-character code.</text>
+    </g>
+    <g id="render" transform="translate(952 436)">
+      <rect class="card" width="296" height="180" rx="8"/>
+      <g class="icon" transform="translate(16 16)">
+        <rect x="4" y="4" width="16" height="16" rx="2"/>
+        <path d="M8 4v16 M16 4v16 M4 8h4 M4 16h4 M4 12h16 M16 8h4 M16 16h4"/>
+      </g>
+      <text class="heading" x="52" y="36">Local rendering</text>
+      <text class="detail" x="16" y="70"><tspan class="code">drawFilm()</tspan> renders each</text>
+      <text class="detail" x="16" y="94">frame from the snapshot.</text>
+      <path d="M16 112 H280" stroke="#d2d6e3"/>
+      <text class="detail" x="16" y="138">PNG poster · MP4 via WebCodecs</text>
+      <text class="detail" x="16" y="162">Solo or with a teammate</text>
+    </g>
+  </g>
+
+  <!-- The main companion feeds three outputs independently. -->
+  <path class="flow" d="M296 284 H342"/>
+  <path class="flow" d="M584 284 H630"/>
+  <path class="flow" d="M872 284 H912 V246 Q912 238 920 238 H950"/>
+  <path class="flow" d="M912 284 V362 H950"/>
+  <path class="flow" d="M912 362 V472 Q912 480 920 480 H950"/>
+  <circle cx="912" cy="284" r="4.5" fill="#45495d"/>
+  <circle cx="912" cy="362" r="4.5" fill="#45495d"/>
+
+  <!-- gitTwin() checks the main companion locally when choosing the teammate. -->
+  <path class="flow optional" d="M296 540 H342"/>
+  <path class="flow optional" d="M584 540 H630"/>
+  <path class="flow" d="M752 380 V482"/>
+  <text class="detail" x="736" y="466" text-anchor="end">Name and color check</text>
+  <path class="flow optional" d="M872 540 H950"/>
+
+  <path d="M40 640 H1240" stroke="#c4c6ce" stroke-width="1.5"/>
+  <path class="flow" d="M48 680 H96"/>
+  <text class="legend" x="112" y="686">Local data flow</text>
+  <path class="flow optional" d="M340 680 H388"/>
+  <text class="legend green" x="404" y="686">Optional GitHub data</text>
+  <g class="icon" transform="translate(898 666)">
+    <rect x="5" y="11" width="14" height="10" rx="2"/>
+    <circle cx="12" cy="16" r="1"/>
+    <path d="M8 11v-4a4 4 0 1 1 8 0v4"/>
+  </g>
+  <text class="legend" x="930" y="686">Session files stay on your device.</text>
 </svg>
 </div>
 <p><strong>What crosses the sandbox boundary?</strong> The page sends matching files or a report through a MessageChannel to an isolated frame. The worker returns summaries, progress and errors. Prompts, file paths and project names stay out of the results.</p>
-<p><strong>What goes online?</strong> A public GitHub lookup runs separately, only when you request it. The web host can see a Kin Code when someone opens a shared link. You can enter the code by hand instead.</p>
+<p><strong>How do the outputs relate?</strong> The studio and the exports use the same period snapshot. The browser draws the poster and each film frame on a separate canvas. The Holo Card displays the main companion and its Kin Code.</p>
+<p><strong>What goes online?</strong> A public GitHub lookup runs separately, only when you request it. The browser uses the public counts to create a teammate and checks the main companion’s name and color locally to avoid duplicates. The web host can see a Kin Code when someone opens a shared link. You can enter the code by hand instead.</p>
 </main>
 </body>
 </html>
