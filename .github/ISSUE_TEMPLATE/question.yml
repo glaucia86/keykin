@@ -1,0 +1,21 @@
+name: Usage question
+description: Ask for help with a Keykin feature or a local build.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [Support](https://github.com/glaucia86/keykin/blob/main/SUPPORT.md) first.
+        This issue is public. Use the sample year or fictional data. Leave out logs, private links, personal screenshots, tokens and network captures.
+        For a possible security or privacy incident, follow [Security](https://github.com/glaucia86/keykin/blob/main/SECURITY.md).
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do?
+      description: Which step is unclear? Include the browser and device if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried so far?
+      description: Tell us what happens with the sample year or a fictional input.

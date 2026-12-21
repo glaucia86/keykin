@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a change that would make Keykin more useful, accessible or enjoyable.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This discussion is public. Use fictional examples and leave out private project names, reports, session files and credentials.
+        For help using Keykin, see [Support](https://github.com/glaucia86/keykin/blob/main/SUPPORT.md).
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Tell us who would benefit and where the current experience gets in the way.
+      placeholder: I use a keyboard and want to compare two months without moving focus back to the top of the studio.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+      description: Describe one way someone could try the change and tell it works.
+    validations:
+      required: true
+  - type: textarea
+    id: considerations
+    attributes:
+      label: Anything else to consider?
+      description: Mention relevant devices, accessibility needs or alternatives. If the idea uses new data, describe what should stay local and what someone could choose to share.

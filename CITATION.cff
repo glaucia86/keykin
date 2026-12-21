@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Keykin in your work, please cite the software using this metadata."
+type: software
+title: Keykin
+authors:
+  - given-names: Glaucia
+    family-names: Lemos
+    website: https://glaucialemos.dev
+repository-code: https://github.com/glaucia86/keykin
+url: https://glaucia86.github.io/keykin/
+license: MIT
+abstract: >-
+  Keykin turns local Codex activity summaries into a procedural 3D keyboard
+  companion, still images and a short film in the browser.
+keywords:
+  - TypeScript
+  - Three.js
+  - WebCodecs
+  - creative coding
+  - data visualization

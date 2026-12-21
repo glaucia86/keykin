@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a reproducible problem with the studio, token counts, sharing or exports.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report will be public.** Try the [sample studio](https://glaucia86.github.io/keykin/studio/) or [fictional import](https://github.com/glaucia86/keykin/blob/main/CONTRIBUTING.md#reproduce-a-problem-safely).
+        If this involves a vulnerability or unexpected exposure of data, use [private reporting](https://github.com/glaucia86/keykin/blob/main/SECURITY.md) instead.
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, operating system and device
+      description: Include versions if known. For layout issues, include the screen width or orientation.
+      placeholder: Safari on iOS, iPhone in portrait
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce this?
+      description: Say whether you used the live site or a local build. Use fictional input and name the controls you selected.
+      placeholder: |
+        1. Open the sample studio.
+        2. Select Save & share, then Holo Card.
+        3. Press the right arrow key.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include only sanitized error text. If a screenshot would help, capture the sample year and crop out personal information.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before posting
+      options:
+        - label: I left out real session files, reports, credentials, private links and network captures.
+          required: true
