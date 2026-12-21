@@ -327,12 +327,13 @@ pre{color:#191a23;border:1px solid #ddd}
 <div class="outputs"><span>Live studio</span><span>PNG portrait</span><span>MP4 film</span></div>
 <figcaption>Data flow for a local recap with an optional GitHub teammate. The GitHub request never passes through the file parser.</figcaption>
 </figure>
-<h3>Why this stack?</h3>
-<p>I started with JavaScript to test the animation and export loop directly in the browser. Three.js handles geometry and lighting. Canvas 2D gives the captions and charts a fixed coordinate system. Python assembles the static pages, so the deployed app runs without a server-side runtime.</p>
-<p>The main trade-off is that JavaScript doesn’t check the shape of the data between modules at compile time. The parser validates each input at runtime. TypeScript would add a second check for the worker messages and optional GitHub fields, including the distinction between zero and an unavailable count.</p>
+<h3>Why TypeScript 7?</h3>
+<p>I started with JavaScript to test the animation and export loop. As the project grew, the most important design question became what each part of the app was allowed to know.</p>
+<p>TypeScript 7.1.2 checks the browser, the worker and the Node.js tests in strict mode. The <a href="https://github.com/glaucia86/keykin/blob/main/src/types.d.ts">shared contracts</a> distinguish a progress message from an import result, and a verified zero from a missing GitHub count. The parser still checks external input at runtime.</p>
+<p>Three.js handles geometry and lighting. Canvas 2D puts text and charts in a fixed coordinate system. The build compiles the TypeScript to JavaScript and assembles static pages that run directly in a browser.</p>
 <h3>Where the boundary sits</h3>
-<p><a href="https://github.com/glaucia86/keykin/blob/main/src/import.js">The importer</a> filters the selection and passes matching files through a <code>MessageChannel</code> to a <a href="https://github.com/glaucia86/keykin/blob/main/src/isolate.html">sandboxed frame</a>. Its temporary worker has a content security policy that blocks network connections. It streams JSONL, handles Zstandard compression and skips lines larger than 96 KiB.</p>
-<p><a href="https://github.com/glaucia86/keykin/blob/main/src/reader.js">The worker</a> returns totals by month, active-day counts, relative activity bands, coverage warnings and an optional token breakdown. <a href="https://github.com/glaucia86/keykin/blob/main/src/film.js"><code>snapshot()</code></a> selects a month or the full year. <a href="https://github.com/glaucia86/keykin/blob/main/src/art.js"><code>traits()</code></a> maps that snapshot to a repeatable character for a given palette.</p>
+<p><a href="https://github.com/glaucia86/keykin/blob/main/src/import.ts">The importer</a> filters the selection and passes matching files through a <code>MessageChannel</code> to a <a href="https://github.com/glaucia86/keykin/blob/main/src/isolate.html">sandboxed frame</a>. Its temporary worker has a content security policy that blocks network connections. It streams JSONL, handles Zstandard compression and skips lines larger than 96 KiB.</p>
+<p><a href="https://github.com/glaucia86/keykin/blob/main/src/reader.ts">The worker</a> returns totals by month, active-day counts, relative activity bands, coverage warnings and an optional token breakdown. <a href="https://github.com/glaucia86/keykin/blob/main/src/film.ts"><code>snapshot()</code></a> selects a month or the full year. <a href="https://github.com/glaucia86/keykin/blob/main/src/art.ts"><code>traits()</code></a> maps that snapshot to a repeatable character for a given palette.</p>
 </section>
 <section id="counting">
 <div class="label">05 &nbsp;/&nbsp; Counting tokens</div>
@@ -363,8 +364,8 @@ pre{color:#191a23;border:1px solid #ddd}
 <p id="transcript">A blinking face wakes up to a keyboard click. The camera pulls back from a white keycap as a counter rises to one billion tokens. A yellow companion jumps in front of a gold disc for 270 active days. It dances against a blue grid for 450 sessions, then flies through an orange burst for October, the peak month. The final shot introduces Boko. A synthesized beat and key clicks accompany the action. There is no dialogue.</p></details>
 <h3>What happens when you select Save MP4?</h3>
 <ol class="steps">
-<li><b>Set the clock.</b> <a href="https://github.com/glaucia86/keykin/blob/main/src/film.js"><code>movieBytes()</code></a> samples <code>drawFilm()</code> at 24 frames per second. Frame 144 is always at six seconds. Exporting on a slow machine can take longer than 18 seconds without changing the length of the film.</li>
-<li><b>Animate the character.</b> <a href="https://github.com/glaucia86/keykin/blob/main/src/kin.js">Three.js</a> positions the camera, head, keycap, limbs and cable. A shader draws the face. Canvas 2D layers the rendered character over the background, then adds type, transitions and the chosen credits.</li>
+<li><b>Set the clock.</b> <a href="https://github.com/glaucia86/keykin/blob/main/src/film.ts"><code>movieBytes()</code></a> samples <code>drawFilm()</code> at 24 frames per second. Frame 144 is always at six seconds. Exporting on a slow machine can take longer than 18 seconds without changing the length of the film.</li>
+<li><b>Animate the character.</b> <a href="https://github.com/glaucia86/keykin/blob/main/src/kin.ts">Three.js</a> positions the camera, head, keycap, limbs and cable. A shader draws the face. Canvas 2D layers the rendered character over the background, then adds type, transitions and the chosen credits.</li>
 <li><b>Compress the picture.</b> WebCodecs wraps each canvas image in a <code>VideoFrame</code>. The browser encodes it as H.264, with a keyframe requested every 48 frames. Each frame is closed as soon as it’s submitted.</li>
 <li><b>Package the file.</b> With sound enabled, <code>mp4-muxer</code> combines the video with a prepared mono AAC track at 48 kHz. The browser makes the completed MP4 available for download or sharing.</li>
 </ol>
@@ -372,7 +373,7 @@ pre{color:#191a23;border:1px solid #ddd}
 <h3>Why render one frame at a time?</h3>
 <p>A single uncompressed 720 × 1280 RGBA frame takes about 3.52 MiB. Keeping all 432 would take about 1.48 GiB before encoder overhead. Keykin reuses one canvas and waits for the encoder to catch up when more than seven requests are queued. The compressed MP4 still occupies memory until export completes.</p>
 <details class="note"><summary>Why use HyperFrames if the browser exports MP4? <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary>
-<p>The two paths serve different jobs. The interactive player calls <code>drawFilm()</code> at the current playback time and plays <a href="https://github.com/glaucia86/keykin/blob/main/src/score.js">Little Switch</a>, the original score, through Web Audio. The browser export steps through every frame with the same drawing function.</p>
+<p>The two paths serve different jobs. The interactive player calls <code>drawFilm()</code> at the current playback time and plays <a href="https://github.com/glaucia86/keykin/blob/main/src/score.ts">Little Switch</a>, the original score, through Web Audio. The browser export steps through every frame with the same drawing function.</p>
 <p>For a repeatable developer demo, <a href="https://github.com/glaucia86/keykin/blob/main/composition.py">composition.py</a> connects that function to a paused GSAP timeline. HyperFrames seeks the timeline in Chromium and renders the sample with a WAV soundtrack. Visitors need none of those developer tools. Font rasterization, GPU drivers and encoders can still change individual pixels or file bytes.</p></details>
 <p class="small">Rendering needs WebGL 2. Saving an MP4 also requires a secure context such as HTTPS or localhost, WebCodecs and an available H.264 encoder. If encoding is unavailable, try a PNG portrait on a WebGL-capable device.</p>
 <a class="deep" href="https://github.com/glaucia86/keykin/blob/main/docs/rendering.md">Open the rendering guide <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-up-right" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M17 7l-10 10" /> <path d="M8 7l9 0l0 9" /> </svg></a>
@@ -382,7 +383,7 @@ pre{color:#191a23;border:1px solid #ddd}
 <h2>Two characters, two stories</h2>
 <div class="pair"><div><p>A public username can bring in a second character. The first represents Codex activity. The teammate reflects public work on GitHub. Keykin has no evidence that a particular pull request used Codex.</p>
 <p>You can also try the GitHub flow with a sample Kin, without importing any logs. The duo portrait has separate controls for the handle and counts.</p></div><button class="zoom" aria-label="Enlarge the GitHub duo portrait"><img loading="lazy" src="assets/duo-sample.png" alt="Fictional duo portrait of Piko and Yezu with sample public GitHub counts"><span><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-maximize" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M4 8v-2a2 2 0 0 1 2 -2h2" /> <path d="M4 16v2a2 2 0 0 0 2 2h2" /> <path d="M16 4h2a2 2 0 0 1 2 2v2" /> <path d="M16 20h2a2 2 0 0 0 2 -2v-2" /> </svg></span></button></div>
-<p><a href="https://github.com/glaucia86/keykin/blob/main/src/public.js">The GitHub client</a> queries <code>GET /search/issues</code> directly with <code>is:public</code>, without credentials or a referrer. It uses the count and checks completeness. GitHub may return a matching item in the response. Keykin discards the item details.</p>
+<p><a href="https://github.com/glaucia86/keykin/blob/main/src/public.ts">The GitHub client</a> queries <code>GET /search/issues</code> directly with <code>is:public</code>, without credentials or a referrer. It uses the count and checks completeness. GitHub may return a matching item in the response. Keykin discards the item details.</p>
 <ul><li><b>Merged PRs</b> use the merge date. Authored PRs and issues opened use their creation dates.</li><li><b>Reviewed PRs</b> count other authors’ non-draft public PRs opened in the period and reviewed by that account at any time. Several reviews on one PR count once.</li><li><b>Missing results</b> stay unknown. When a secondary query is rate-limited, the app can show the verified merge count and mark that secondary metric unavailable. A failed lookup leaves the local recap usable.</li></ul>
 <p class="small">A Kin Code carries appearance and rhythm, including traits that can reflect usage patterns. It omits exact totals, dates and account names. Codes can repeat. A Key Rush challenge adds your score.</p>
 </section>
@@ -390,10 +391,11 @@ pre{color:#191a23;border:1px solid #ddd}
 <div class="label">08 &nbsp;/&nbsp; Quick start</div>
 <h2>Run Keykin locally</h2>
 <p>To try the app without installing anything, open <a href="https://glaucia86.github.io/keykin/">Keykin on GitHub Pages</a> or go directly to <a href="https://glaucia86.github.io/keykin/studio/">the fictional recap</a>.</p>
-<p>To build from source, start with Git and Python 3. The repository includes a bundled renderer and score. No API key or application server is required.</p>
+<p>To build from source, use Git, Node.js 22.19 or newer, npm, Bash and Python 3. The lockfile pins the TypeScript compiler. No API key or application server is required.</p>
 <pre><code>git clone https://github.com/glaucia86/keykin.git
 cd keykin
-python3 src/build.py
+npm ci
+npm run build
 python3 -m http.server 8000 --bind 127.0.0.1 --directory src</code></pre>
 <p>Open <code>http://127.0.0.1:8000/studio.html</code> for the sample year or <code>/keykin.html</code> for the landing page. Visit <code>/design/</code> for the design system. Keep private files outside the served directory.</p>
 <h3>Try an import without real logs</h3>
@@ -409,10 +411,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory src</code></pre>
 <section id="engineering">
 <div class="label">09 &nbsp;/&nbsp; Development</div>
 <h2>Build, test and contribute</h2>
-<p>Use Node.js 22.19 or newer, npm, Bash and Python 3 for the full toolchain. Edit the source modules and templates. Running the build replaces the generated pages.</p>
-<pre><code>npm ci
-npm run build
-npm test</code></pre>
+<p>After local setup, edit the TypeScript sources and HTML templates. Running the build replaces the generated pages.</p>
+<pre><code>npm run typecheck
+npm test
+npm run build</code></pre>
 <p>The tests exercise 101 parser cases, six public GitHub client cases, solo and duo rendering calls, export privacy switches and score repeatability. The audio check writes <code>score.wav</code>. The canvas tests use a simulated context, so verify the actual film on a WebGL device as well.</p>
 <details class="note"><summary>Render a demo from the command line <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary>
 <p>Run these commands after the build and tests above. You’ll also need Chromium with WebGL support and FFmpeg, including <code>ffprobe</code>. The composition uses fictional activity.</p>
@@ -426,15 +428,15 @@ npx --no-install hyperframes render ./hf -o keykin.mp4 \
   -of json keykin.mp4</code></pre>
 </details>
 <details class="note"><summary>What gets published to GitHub Pages? <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary>
-<p>After a build, <code>python3 src/pages.py</code> creates the static site under <code>site/</code>. The <a href="https://github.com/glaucia86/keykin/tree/gh-pages">gh-pages branch</a> serves the landing page, the studio, the selected images and a file that disables Jekyll. This guide and its sample film live separately in <code>readme/</code> on that branch. A change on <code>main</code> needs a new build and a separate update to <code>gh-pages</code>.</p>
+<p>Starting with a clean output directory, <code>npm run build:pages</code> creates the static site under <code>site/</code>. The <a href="https://github.com/glaucia86/keykin/tree/gh-pages">gh-pages branch</a> serves the landing page, the studio, the selected images and a file that disables Jekyll. This guide and its sample film live separately in <code>readme/</code> on that branch. A change on <code>main</code> needs a new build and a separate update to <code>gh-pages</code>.</p>
 <p>The <a href="https://github.com/glaucia86/keykin/blob/main/src/pages.py">packaging script</a> uses explicit paths. User files, personal exports and the developer render workspace stay outside the deployment.</p></details>
 <details class="note"><summary>Source map <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary>
 <dl>
 <dt><a href="https://github.com/glaucia86/keykin/blob/main/src/build.py">src/build.py</a> · <a href="https://github.com/glaucia86/keykin/blob/main/bundle.sh">bundle.sh</a></dt><dd>Bundle the model, assemble the templates and embed the assets.</dd>
-<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/import.js">import.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/isolate.html">isolate.html</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/reader.js">reader.js</a></dt><dd>Grant access, isolate the parser and summarize usage.</dd>
-<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/art.js">art.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/kin.js">kin.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/play.js">play.js</a></dt><dd>Choose traits, construct the model and handle movement.</dd>
-<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/film.js">film.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/player.js">player.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/score.js">score.js</a></dt><dd>Compose frames, control playback and synthesize the music.</dd>
-<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/public.js">public.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/twins.js">twins.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/rush.js">rush.js</a></dt><dd>Read public counts, draw duo portraits and run Key Rush.</dd>
+<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/import.ts">import.ts</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/isolate.html">isolate.html</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/reader.ts">reader.ts</a></dt><dd>Grant access, isolate the parser and summarize usage.</dd>
+<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/art.ts">art.ts</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/kin.ts">kin.ts</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/play.ts">play.ts</a></dt><dd>Choose traits, construct the model and handle movement.</dd>
+<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/film.ts">film.ts</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/player.ts">player.ts</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/score.ts">score.ts</a></dt><dd>Compose frames, control playback and synthesize the music.</dd>
+<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/public.ts">public.ts</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/twins.ts">twins.ts</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/rush.ts">rush.ts</a></dt><dd>Read public counts, draw duo portraits and run Key Rush.</dd>
 </dl>
 </details>
 <h3>Contributions and licensing</h3>
