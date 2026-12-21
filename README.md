@@ -1,6 +1,14 @@
 [![Inside Keykin. Turn a year of Codex activity into a 3D keyboard companion and an 18-second film in your browser.](docs/images/inside-keykin.jpg)](https://glaucia86.github.io/keykin/)
 
 <p align="center">
+  <a href="https://glaucia86.github.io/keykin/"><img alt="Live site availability" src="https://img.shields.io/website?url=https%3A%2F%2Fglaucia86.github.io%2Fkeykin%2F&amp;up_message=online&amp;up_color=037a55&amp;down_message=offline&amp;down_color=c33a3a&amp;label=Site&amp;logo=githubpages&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
+  <a href="https://github.com/glaucia86/keykin/actions/workflows/pages/pages-build-deployment"><img alt="GitHub Pages build and deployment" src="https://img.shields.io/github/actions/workflow/status/glaucia86/keykin/pages%2Fpages-build-deployment?branch=gh-pages&amp;label=Pages&amp;logo=githubactions&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
+  <a href="https://github.com/glaucia86/keykin/deployments/github-pages"><img alt="Latest GitHub Pages deployment" src="https://img.shields.io/github/deployments/glaucia86/keykin/github-pages?label=Deploy&amp;logo=github&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
+  <a href="tsconfig.json"><img alt="TypeScript 7.1.2 in strict mode" src="https://img.shields.io/badge/TypeScript-7.1.2-3047ee?logo=typescript&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/glaucia86/keykin?label=License&amp;color=ffcc4c&amp;style=for-the-badge&amp;labelColor=191a23&amp;logoColor=white"></a>
+</p>
+
+<p align="center">
   <strong><a href="https://glaucia86.github.io/keykin/">Create your Keykin</a></strong> ·
   <a href="https://glaucia86.github.io/keykin/readme/#player">Watch the film</a> ·
   <a href="https://glaucia86.github.io/keykin/studio/">Try the sample year</a> ·
@@ -13,7 +21,7 @@
 
 Start with [Boko’s fictional year](https://glaucia86.github.io/keykin/studio/) and select **Play demo**. You can explore the whole studio without signing in, installing anything or sharing a file.
 
-Built with **TypeScript 7** in strict mode, Three.js and WebCodecs. Created by [Glaucia Lemos](https://github.com/glaucia86) · [MIT license](LICENSE)
+Built by [Glaucia Lemos](https://github.com/glaucia86) with **TypeScript 7** in strict mode, Three.js and WebCodecs.
 
 ## Contents
 
@@ -284,7 +292,9 @@ Expect 432 video frames at 24 fps, 720 × 1280 and about 18 seconds. A browser e
 </details>
 
 <details>
-<summary><strong>Publish on GitHub Pages</strong></summary>
+<summary><strong>Deployment and site availability</strong></summary>
+
+The **Site** badge checks the [public homepage](https://glaucia86.github.io/keykin/). The **Pages** badge tracks the [build and deployment workflow](https://github.com/glaucia86/keykin/actions/workflows/pages/pages-build-deployment) on `gh-pages`. **Deploy** reports the latest [deployment to the GitHub Pages environment](https://github.com/glaucia86/keykin/deployments/github-pages). Badges may be cached. To check a specific route, open the [studio](https://glaucia86.github.io/keykin/studio/) or the [interactive guide](https://glaucia86.github.io/keykin/readme/).
 
 Run `npm run build:pages` starting with a clean `site/` directory. The [packaging script](src/pages.py) selects the app, studio and artwork. Review the generated files before updating the root of the [gh-pages branch](https://github.com/glaucia86/keykin/tree/gh-pages). A change on `main` needs a separate Pages update.
 
