@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="How Keykin turns local Codex activity into a 3D character and an 18-second film. A walkthrough of the data, the renderer and the privacy boundaries.">
+<title>Inside Keykin · Project guide · Glaucia Lemos</title>
+<style>
+@font-face{font-family:Display;src:url(assets/bricolagegrotesque800.ttf);font-display:swap}
+@font-face{font-family:DM;src:url(assets/dmsans400.ttf);font-display:swap}
+@font-face{font-family:DM;font-weight:700;src:url(assets/dmsans700.ttf);font-display:swap}
+@font-face{font-family:Type;src:url(assets/spacemono400.ttf);font-display:swap}
+:root{--paper:#fbfaf5;--ink:#191a23;--blue:#3047ee;--sub:#484a59;--edge:#dcdbd3;--soft:#efeee8;--gold:#ffcc4c;--light:#e9edff;scroll-padding-top:32px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.62 DM,sans-serif;letter-spacing:-.014em}
+button,a{color:inherit;font:inherit;letter-spacing:inherit;touch-action:manipulation}
+button{background:none;border:0;padding:0}
+button,summary{cursor:pointer}
+a{text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover,button:hover{color:var(--blue)}
+:focus-visible{outline:3px solid #9a4600;outline-offset:4px}
+a,button,summary{-webkit-tap-highlight-color:transparent}
+svg{width:20px;height:20px;vertical-align:middle;flex:none}
+img,video{display:block;max-width:100%}
+.skip{position:fixed;left:20px;top:-150px;padding:12px 22px;z-index:30;background:white}
+.skip:focus{top:15px}
+.wrap{width:min(1150px,89%);margin:auto}
+.bar,.bar nav,.brand,.repo,.actions,.eyebrow,.by,.primary,.quiet,.deep,.author,.filmmeta,.filmmeta a,summary,footer .wrap{display:flex;align-items:center}
+.bar{height:92px;gap:22px}
+.bar a,aside a,.actions a,.by a,footer a,.filmmeta a{text-decoration:none}
+.brand{font:36px/1 Display;letter-spacing:-.025em;gap:8px}
+.brand svg{width:38px;height:34px;color:var(--blue)}
+.edition,.eyebrow,.label,#toc summary,.stripe,.overline,footer .wrap>span:first-child{font:12px/1.35 Type,monospace;text-transform:uppercase;letter-spacing:.085em}
+.edition{color:var(--sub);border-left:1px solid #c6c4bc;padding:4px 0 4px 22px}
+.bar nav{margin-left:auto;gap:28px}
+.bar nav a,.repo{font-size:14px;font-weight:700}
+.repo{border:1.4px solid var(--ink);border-radius:12px;box-shadow:0 2px var(--ink);padding:8px 14px;gap:8px;margin-left:16px}
+.repo svg:last-child{width:15px}
+.repo:hover{background:#fff;color:var(--blue)}
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:45px 0 66px}
+.intro{position:relative;z-index:1}
+.eyebrow{gap:17px}
+.keys{display:flex;gap:3px;transform:rotate(-4deg)}
+.keys b{font:700 15px/1 DM;display:grid;place-items:center;width:25px;height:25px;border-radius:6px;background:white;border:1.25px solid var(--ink);box-shadow:inset 0 -3px #e9e8e3,0 1px var(--ink)}
+.keys b:last-child{color:white;background:var(--blue);box-shadow:inset 0 -3px #1d30b6,0 1px var(--ink);transform:translateY(-3px) rotate(10deg)}
+h1,h2,h3,p,figure,ol,ul,dd{margin:0}
+h1{font:clamp(93px,9vw,126px)/.84 Display;letter-spacing:-.025em;margin:32px 0 25px -.02em}
+em{font-style:normal;color:var(--blue)}
+h1 em{display:block}
+.intro p{font:clamp(19px,1.65vw,23px)/1.38 DM;letter-spacing:-.03em;color:var(--sub);max-width:465px;text-wrap:pretty}
+.actions{margin:30px 0 24px;gap:25px}
+.primary,.quiet{align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:16px}
+.primary{color:white;background:var(--blue);padding:15px 22px;border-radius:15px;box-shadow:0 4px #1d2ead;transition:transform .15s}
+.primary:hover{color:white;background:#2336d4;transform:translateY(-2px)}
+.primary:active{transform:translateY(3px);box-shadow:0 1px #1d2ead}
+.quiet span{font-size:22px}
+.by{font-size:14px;color:var(--sub);gap:4px}
+.by a{font-weight:bold}
+.by i{border-radius:50%;width:3px;height:3px;background:currentColor;margin:0 7px}
+.stage{position:relative;aspect-ratio:1.06;width:100%;isolation:isolate}
+.stage>*{position:absolute;user-select:none;pointer-events:none}
+.heroKin{width:91%;top:-1%;left:6%;z-index:1}
+.burst{inset:4% 2% 3% 4%;background:radial-gradient(#b6c2fc 1px,transparent 1px) center/5px 5px,#e6ebff;clip-path:polygon(50% 0%,61% 15%,76% 4%,79% 22%,100% 21%,89% 40%,100% 50%,87% 59%,95% 80%,75% 78%,71% 97%,55% 87%,44% 100%,35% 83%,17% 94%,20% 72%,0% 67%,14% 51%,0% 35%,20% 29%,17% 10%,36% 18%);transform:rotate(7deg)}
+.esc{width:16%;left:-1%;top:14%;transform:rotate(-9deg)}
+.brace{width:15%;right:-2%;top:12%;transform:rotate(15deg)}
+.enter{width:16%;left:0;bottom:12%;transform:rotate(-4deg)}
+.stage img:not(.heroKin){filter:drop-shadow(0 9px 5px #45301a21)}
+.spark{background:var(--gold);width:8%;aspect-ratio:1;clip-path:polygon(50% 0,61% 30%,70% 40%,100% 50%,70% 60%,60% 70%,50% 100%,40% 70%,30% 60%,0 50%,30% 40%,40% 30%);z-index:2}
+.s1{top:2%;left:70%;background:#ff9c00}
+.s2{top:38%;left:7%;background:var(--blue);transform:rotate(9deg);width:10%}
+.s3{bottom:10%;right:7%;background:#ffa80f}
+.rule{border-top:1px solid var(--edge)}
+.body{display:grid;grid-template-columns:235px minmax(0,762px);gap:clamp(44px,8.75vw,120px);align-items:start;padding:68px 0 85px}
+aside{position:sticky;top:38px;max-height:calc(100dvh - 60px);overflow:auto}
+summary{justify-content:space-between;gap:14px;list-style:none}
+summary::-webkit-details-marker{display:none}
+details[open]>summary svg{transform:rotate(180deg)}
+#toc summary{font-size:13px;font-weight:bold;letter-spacing:.1em;margin:0 0 19px}
+#toc nav a{display:flex;gap:15px;align-items:center;padding:9px 12px;border-radius:9px;margin:0 0 3px;font-size:15px;font-weight:700;color:var(--sub)}
+#toc nav a span{font:12px Type;color:#696b76}
+#toc nav a[aria-current],#toc nav a:hover{color:#1733df;background:var(--light)}
+#toc nav a[aria-current] span{color:inherit}
+.back{display:inline-flex;align-items:center;gap:10px;padding:8px 12px;margin-top:15px;color:var(--sub);font-size:14px}
+.back span{font-size:20px}
+section+section{margin-top:58px;padding-top:58px;border-top:1px solid var(--edge)}
+#tour{margin-top:21px}
+.label{color:#273fd1;font-size:12px;margin-bottom:13px}
+h2{font:clamp(36px,4vw,56px)/1.02 Display;letter-spacing:-.02em;text-wrap:balance}
+h3{font:28px/1.12 Display;letter-spacing:-.02em;margin-top:34px}
+article p,figcaption,li,dd{color:var(--sub);text-wrap:pretty}
+article p{margin-top:16px}
+article a{color:#213bd8}
+article a:hover{text-decoration-thickness:2px}
+b,strong{color:var(--ink)}
+.lead{font-size:clamp(20px,1.8vw,24px);line-height:1.4;letter-spacing:-.025em;color:var(--ink);margin:21px 0}
+.author{gap:12px;margin:26px 0;font-weight:bold}
+.author span:last-child{font-weight:400;color:var(--sub);font-size:14px}
+.dash{width:25px;height:2px;background:var(--ink)}
+.crew{display:flex;align-items:end;gap:1%;padding:10px 0}
+.crew img{width:15.83%;height:auto}
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin:23px 0 12px}
+.tabs button{font:bold 14px DM;padding:9px 14px;background:var(--soft);border-radius:10px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:white}
+.zoom{width:100%;display:flex;background:var(--soft);border:1px solid var(--edge);border-radius:18px;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:zoom-in}
+.zoom img{width:100%;object-fit:contain}
+.gallery .zoom{height:clamp(370px,41vw,605px)}
+.gallery img{height:100%}
+.zoom span,#close{background:white;box-shadow:0 2px 4px #191a2322;width:44px;height:44px;display:grid;place-items:center;border:1px solid #d6d5cd;border-radius:50%;position:absolute;right:14px;top:14px}
+figcaption,.small{font-size:15px;line-height:1.52}
+figcaption{margin-top:13px}
+.dialog,dialog{background:none;border:0;padding:0;max-width:96vw;max-height:96dvh}
+dialog::backdrop{background:#13151ff0}
+dialog img{border-radius:12px;max-height:93dvh;max-width:94vw}
+#close{position:fixed;z-index:3;top:18px;right:18px}
+.matrix{margin:25px 0;border-bottom:1px solid var(--edge)}
+.matrix>div{display:grid;grid-template-columns:23% 1fr;gap:4%;padding:20px 0;border-top:1px solid var(--edge);font-size:16px}
+.matrix p{margin:0}
+.note{margin:16px 0;border:1px solid var(--edge);border-radius:14px;padding:0 18px;background:#fffefa;min-width:0}
+.note summary{font-weight:700;font-size:16px;min-height:60px;padding:11px 0}
+.note[open]{padding-bottom:18px}
+.note>p:first-of-type{margin-top:0}
+.note p,.note dd,.note dt{font-size:16px}
+.deep{gap:6px;font-weight:700;width:fit-content;font-size:16px;margin-top:20px}
+.diagram{margin:28px 0 12px}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.lanes>div,.node{text-align:center;display:flex;flex-direction:column;padding:25px 12px;background:var(--light);border-radius:16px;line-height:1.35}
+.lanes>div+div{background:#ffefc3}
+.stripe{margin-bottom:19px;font-size:11px}
+.lanes small,.node small{font-size:14px;margin-top:4px;color:var(--sub)}
+.lanes i{font:20px Type;color:var(--sub);margin:6px 0}
+.join{display:block;width:100%;height:36px}
+.node{background:var(--ink);padding:17px}
+.node b{color:white}
+.node small{color:#e0e3ef}
+.outputs{display:flex;gap:10px;margin-top:10px}
+.outputs span{background:var(--soft);border-radius:10px;padding:10px 5px;text-align:center;font-size:15px;font-weight:bold;flex:1}
+code,dt{font-family:Type,monospace;font-size:.85em;letter-spacing:-.02em;overflow-wrap:anywhere}
+p code,li code,small code{color:#242839;border-radius:5px;background:#e9e9e3;padding:.05em .28em}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:25px 0}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--edge)}
+th:first-child,td:first-child{text-align:left}
+thead{background:var(--soft)}
+tbody td+td,tfoot td{font-family:Type;font-size:15px}
+tfoot{background:var(--light);color:#1c34c6;font-weight:bold}
+ul{padding-left:23px;margin-top:17px}
+li{margin-bottom:14px;padding-left:5px}
+li::marker{color:var(--blue)}
+#player{margin:28px 0 0;padding:24px;background:var(--ink);color:#fff;border-radius:24px;display:grid;grid-template-columns:44% minmax(0,1fr);gap:28px;align-items:center;scroll-margin-top:12px}
+#player video{width:100%;aspect-ratio:9/16;background:#090b19;border-radius:12px}
+.overline{color:var(--gold);margin:0 0 15px}
+.cuts button{display:flex;align-items:center;text-align:left;gap:12px;border-top:1px solid #393b49;width:100%;padding:8px;color:white}
+.cuts img{width:42px;height:53px;object-fit:cover;border-radius:5px}
+.cuts strong{color:inherit;font-weight:700;line-height:1.3;font-size:16px}
+.cuts small{display:block;color:#bec1d3;font:12px Type;margin-top:4px}
+.cuts button:hover,.cuts button.active{color:var(--gold);background:#292b3b;border-radius:8px}
+.cuts svg{margin-left:auto;width:16px}
+.filmmeta{justify-content:space-between;gap:12px;margin:12px 0 22px;color:var(--sub);font-size:14px}
+.filmmeta a{gap:6px;font-weight:bold;white-space:nowrap}
+.steps{list-style:none;counter-reset:stage;padding:0;margin-top:22px}
+.steps li{padding-left:49px;position:relative;counter-increment:stage}
+.steps li:before{content:counter(stage);border:1px solid var(--ink);border-radius:8px;font:700 16px/1 DM;display:grid;place-items:center;position:absolute;left:1px;top:1px;width:29px;height:29px;background:white;box-shadow:inset 0 -3px #dddcd5,0 1px var(--ink);color:var(--ink)}
+.formula{display:flex;align-items:center;justify-content:space-evenly;gap:8px;background:var(--light);border-radius:16px;padding:25px 10px;font:clamp(17px,2vw,29px)/1 Display;letter-spacing:-.022em;margin-top:26px}
+.formula i{font:22px Type;color:var(--sub)}
+.pair{display:grid;grid-template-columns:1.22fr 1fr;gap:24px;margin:20px 0;align-items:center}
+.pair p:first-child{margin-top:0}
+pre{white-space:pre-wrap;background:var(--ink);border-radius:15px;padding:24px;color:#f7f7f4;line-height:1.4;overflow:auto;position:relative;margin:23px 0}
+pre code{display:block;padding-right:44px;font:14px/1.72 Type}
+.copy{position:absolute;right:10px;top:10px;color:white;border-radius:10px;width:40px;height:40px;background:#353744}
+.copy:hover{color:var(--gold)}
+.copy.done{color:var(--gold)}
+dt{margin-top:16px}
+dd{font-size:16px}
+footer{border-top:1px solid var(--edge)}
+footer .wrap{justify-content:space-between;gap:12px;font-size:14px;padding:32px 0}
+@media(min-width:901px){#toc summary{pointer-events:none}#toc summary svg{display:none}}
+@media(max-width:1080px){
+.bar nav{gap:19px}.bar{gap:17px}.repo{margin-left:0}
+.body{gap:45px;grid-template-columns:205px minmax(0,1fr)}
+#player{padding:17px;gap:20px}.cuts img{width:36px;height:44px}.cuts strong{font-size:15px}
+}
+@media(max-width:900px){
+.wrap{width:91%}.bar nav{display:none}.repo{margin-left:auto}.bar{height:78px}
+.hero{padding:38px 0 56px}h1{font-size:clamp(84px,11vw,99px)}
+.actions{gap:18px}.quiet,.primary{font-size:15px}.primary{padding:14px}
+.body{display:block;width:min(89%,710px);padding:0 0 50px}
+.back{display:none}aside{top:0;background:var(--paper);max-height:90dvh;margin-bottom:38px;z-index:4;border-bottom:1px solid var(--edge)}
+#toc summary{margin:0;min-height:56px}
+#toc nav{padding-bottom:16px}
+:root{scroll-padding-top:77px}
+}
+@media(max-width:720px){
+.hero{grid-template-columns:1fr;justify-items:center;padding:38px 0 24px}
+.intro{text-align:center;display:contents}
+.intro>*{text-align:center;justify-content:center}
+h1{font-size:clamp(63px,12.8vw,88px);line-height:.91;margin:23px 0 8px;letter-spacing:-.024em}
+h1 em{display:inline}
+.intro p{grid-row:4;width:min(98%,440px);margin:4px auto 0;font-size:18px;line-height:1.4}
+.stage{grid-row:3;width:min(89%,350px);margin:2px 0 4px}
+.eyebrow{font-size:11px}
+.esc{left:-2%}
+.actions{margin:22px 0 24px;gap:21px}
+.primary{padding:14px 16px}
+.by{font-size:13px}
+.pair{grid-template-columns:1fr}.pair .zoom{max-width:310px;justify-self:center}
+.body{width:89%}
+.gallery .zoom{height:auto;min-height:0}.gallery img{height:auto;width:auto;max-height:65vh}
+.matrix>div{display:block;padding:16px 0}
+.matrix p{margin-top:4px}
+.lanes{gap:8px}.lanes>div{font-size:15px;padding:18px 7px}.stripe{font-size:10px}.lanes small{font-size:13px}
+.lanes code{font-size:11px}
+.outputs{gap:6px}.outputs span{font-size:13px}
+.formula{font-size:clamp(14px,4.3vw,22px);gap:4px;padding:20px 7px}
+#player{gap:16px;border-radius:18px;grid-template-columns:1fr;padding:15px}
+#player video{width:min(100%,260px);justify-self:center;max-height:56dvh}
+.cuts{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px}.cuts img,.cuts svg,.overline{display:none}
+.cuts button{min-height:56px;padding:6px 5px}
+.cuts strong{font-size:14px}.cuts small{font-size:11px;margin-top:3px}
+.filmmeta{font-size:13px}
+.edition{padding-left:12px;font-size:10px;letter-spacing:.045em}
+.bar{height:68px;gap:12px}.brand{font-size:30px;gap:5px}.brand svg{width:30px}.repo{padding:8px 10px;gap:5px}.repo svg:last-child{display:none}
+body{font-size:16px}
+section+section{margin-top:43px;padding-top:43px}
+table{font-size:14px}td,th{padding:8px 6px}
+h2{font-size:clamp(35px,9.5vw,49px)}
+h3{font-size:25px}
+.author{gap:8px;font-size:15px}.author span:last-child{font-size:12px}.dash{width:15px}
+pre{padding:19px 15px}pre code{font-size:12px;padding-right:25px}.copy{width:32px;height:32px;top:5px;right:6px}
+.note{padding:0 13px}.note summary{font-size:15px}
+.tabs{gap:4px}.tabs button{padding:10px;font-size:13px}
+.zoom span{width:35px;height:35px;right:9px;top:9px}
+footer .wrap span:nth-child(2){display:none}
+}
+@media(max-width:490px){h1{font-size:clamp(41px,12.2vw,64px)}.hero{padding-top:30px}.stage{width:85%}.crew{padding:0}.by{margin-bottom:6px}}
+@media(max-width:370px){.edition{font-size:9px}.repo span{display:none}.primary,.quiet{font-size:14px;gap:5px}.actions{gap:13px}.primary{padding:12px}.intro p{font-size:16px}.body{width:91%}.eyebrow{gap:12px}.steps li{padding-left:40px}.formula i{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+aside,.bar nav,.repo,.actions,.back,.copy,.zoom span,.filmmeta a,.tabs,.cuts,.skip{display:none}
+body{font-size:11pt;background:white}
+.wrap,.body{width:100%;padding:10px 0}
+.body{display:block}
+.hero{display:grid;grid-template-columns:1fr 1fr}
+h1{font-size:62pt}h2{font-size:26pt}
+h2,h3,.label,summary{break-after:avoid}
+section+section{margin:20px 0 0;padding:15px 0 0}
+figure,pre,.steps li,.note,.matrix>div,.pair,table,.formula{break-inside:avoid}
+#player{display:block}#player video{width:145px;margin:auto}
+pre{color:#191a23;border:1px solid #ddd}
+}
+
+#player{position:relative}#filmStatus{font-size:14px;color:var(--sub);padding-top:12px}#filmStatus:empty{display:none}
+
+</style>
+</head>
+<body id="top">
+<a href="#purpose" class="skip">Skip to documentation</a>
+<header><div class="wrap bar"><a class="brand" href="../" aria-label="Keykin home"><svg viewBox="0 0 50 43" aria-hidden="true"><rect fill="currentColor" x="15" y="1" width="20" height="9" rx="3"/><rect fill="currentColor" x="1" y="7" width="48" height="34" rx="12"/><path stroke="#fffaf0" stroke-linecap="round" stroke-width="4" d="M16 19v9m18-9v9"/></svg>keykin</a><span class="edition">Project guide</span>
+<nav><a href="#privacy">Privacy</a><a href="#architecture">Architecture</a><a href="#start">Quick start</a></nav><a class="repo" href="https://github.com/glaucia86/keykin" target="_blank" rel="noopener"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-brand-github" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /> </svg> <span>GitHub</span> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-up-right" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M17 7l-10 10" /> <path d="M8 7l9 0l0 9" /> </svg></a>
+</div></header>
+<main>
+<div class="wrap hero"><div class="intro">
+<div class="eyebrow"><span class="keys" aria-label="2026"><b>2</b><b>0</b><b>2</b><b>6</b></span>Codex year in review</div>
+<h1>Inside <em>Keykin.</em></h1>
+<p>Turn a year of Codex activity into a 3D keyboard companion and an 18-second film. Your browser does the work.</p>
+<div class="actions"><a class="primary" href="#player" id="playDemo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-player-play" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 4v16a1 1 0 0 0 1.524 .852l13 -8a1 1 0 0 0 0 -1.704l-13 -8a1 1 0 0 0 -1.524 .852z" /> </svg> Watch the film</a><a class="quiet" href="#purpose">Read the docs <span aria-hidden="true">↓</span></a></div>
+<div class="by">Created by <a href="https://github.com/glaucia86">Glaucia Lemos</a><i></i><a href="https://github.com/glaucia86/keykin/blob/main/LICENSE">MIT license</a></div>
+</div>
+<div class="stage">
+<div class="burst"></div><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span>
+<img class="heroKin" src="assets/hero.webp" alt="Piko, a yellow keyboard companion with a smiling LED face, USB tail and a keycap on its head">
+<img class="esc" alt="" src="assets/cap1.webp"><img class="brace" alt="" src="assets/cap2.webp"><img class="enter" alt="" src="assets/cap3.webp">
+</div>
+</div>
+<div class="rule"></div>
+<div class="wrap body">
+<aside><details id="toc" open><summary>Contents <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary><nav aria-label="Table of contents"><a href="#purpose"><span>01</span>Why Keykin</a><a href="#tour"><span>02</span>Product tour</a><a href="#privacy"><span>03</span>Privacy</a><a href="#architecture"><span>04</span>Architecture</a><a href="#counting"><span>05</span>Token counting</a><a href="#film"><span>06</span>Film generation</a><a href="#github"><span>07</span>GitHub duo</a><a href="#start"><span>08</span>Quick start</a><a href="#engineering"><span>09</span>Development</a></nav></details>
+<a class="back" href="#top"><span aria-hidden="true">↑</span> Back to top</a></aside>
+<article>
+<section id="purpose">
+<div class="label">01 &nbsp;/&nbsp; The idea</div>
+<h2>Why I built Keykin</h2>
+<p class="lead">I wanted a way to share my year with Codex without having to share what I was working on.</p>
+<p>A token counter can tell me when I was active. It can’t tell me which fix mattered, whether an experiment worked or how much I learned. I wanted the recap to feel personal without turning token volume into a productivity score.</p>
+<p>So I used the numbers as material for a character. My busiest month can change the symbol on its head. The way I use tokens sets the rhythm of its dance. I can give a friend a code to meet that character and keep the exact numbers to myself.</p>
+<div class="author"><span class="dash"></span> Glaucia Lemos <span>Creator of Keykin</span></div>
+<div class="crew" aria-hidden="true"><img src="assets/pal0.webp" loading="lazy" alt=""><img src="assets/pal1.webp" loading="lazy" alt=""><img src="assets/pal2.webp" loading="lazy" alt=""><img src="assets/pal3.webp" loading="lazy" alt=""><img src="assets/pal4.webp" loading="lazy" alt=""><img src="assets/pal5.webp" loading="lazy" alt=""></div>
+</section>
+<section id="tour">
+<div class="label">02 &nbsp;/&nbsp; Product tour</div>
+<h2>From desktop to pocket</h2>
+<p>Try the fictional year in the <a href="https://glaucia86.github.io/keykin/studio/">live studio</a>, explore one month at a time or collect the whole cast in a yearbook. On a phone, a six-character Kin Code brings the companion into a 12-beat timing game called Key Rush.</p>
+<div class="gallery">
+<div class="tabs" role="group" aria-label="Select a screenshot"><button data-file="assets/studio.jpg" data-alt="Desktop studio with Boko, a fictional Codex recap and a monthly timeline" data-caption="The studio shows a fictional year. Select a month to change the character and the film." aria-pressed="true">Studio</button><button data-file="assets/keykin.jpg" data-alt="The launch page with Piko and the six selectable companions" data-caption="Choose one of six characters to play with before sharing any data." aria-pressed="false">Home</button><button data-file="assets/studio-phone.jpg" data-alt="Boko and the studio controls on a narrow phone screen" data-caption="The mobile studio puts touch controls directly below the character." aria-pressed="false">Mobile</button><button data-file="assets/rush-phone.jpg" data-alt="Key Rush mini game on a phone with a yellow timing target" data-caption="Tap as the moving bar crosses the yellow zone. Eight hits unlock a gold pose." aria-pressed="false">Key Rush</button><button data-file="assets/yearbook-sample.png" data-alt="A yearbook with one sample companion for each month of 2026" data-caption="The yearbook collects one Kin per active month. An empty slot can reveal a quiet month." aria-pressed="false">Yearbook</button><button data-file="assets/duo-sample.png" data-alt="Sample duo portrait of Piko and Yezu" data-caption="The two characters share a frame. No private repository names appear." aria-pressed="false">Duo</button></div>
+<figure><button class="zoom" aria-label="Enlarge current screenshot"><img id="screen" src="assets/studio.jpg" alt="Desktop studio with Boko, a fictional Codex recap and a monthly timeline" loading="lazy"><span><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-maximize" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M4 8v-2a2 2 0 0 1 2 -2h2" /> <path d="M4 16v2a2 2 0 0 0 2 2h2" /> <path d="M16 4h2a2 2 0 0 1 2 2v2" /> <path d="M16 20h2a2 2 0 0 0 2 -2v-2" /> </svg></span></button>
+<figcaption id="caption" aria-live="polite">The studio shows a fictional year. Select a month to change the character and the film.</figcaption></figure>
+</div>
+<p class="small">All screenshots and the film use fictional activity. The launch page features Piko. The studio’s sample year generates Boko.</p>
+</section>
+<section id="privacy">
+<div class="label">03 &nbsp;/&nbsp; Privacy</div>
+<h2>What stays on your device?</h2>
+<p class="lead">Keykin reads files you choose. It never uploads your Codex logs, asks for a ChatGPT login or saves your import to a database or browser storage.</p>
+<p>You can start with the sample without providing a name, email address, API key or account. The app includes no analytics or tracking pixels. The public site runs on GitHub Pages. Like other web hosts, it can log requests for pages and assets, including your IP address. Looking up a GitHub profile is a separate, optional action.</p>
+<div class="matrix">
+<div><strong>Choose a folder</strong><p>The page can see file names and relative paths in your selection. Logs may contain prompts, code and secrets. A worker scans matching files in memory and returns activity summaries, progress and errors. Raw lines and response IDs stay out of the recap.</p></div>
+<div><strong>Keep working</strong><p>The current tab holds the summary and may keep a folder handle for refresh. Returning to the home screen keeps the recap available. Use <b>Clear data</b> or close the tab to end the session. Your browser may remember a folder permission.</p></div>
+<div><strong>Add GitHub</strong><p>Only when you request it, a lookup sends a username, dates and filters to GitHub. GitHub sees your IP address. Adding a photo makes separate public profile and avatar requests. No token totals or session files accompany them.</p></div>
+<div><strong>Share a result</strong><p>Preview the image, movie and caption separately. Hiding Codex totals can leave GitHub credits visible. Remove them separately. Clearing the tab cannot erase downloads, clipboard copies or a post you’ve already shared.</p></div>
+</div>
+<details class="note"><summary>How can I verify local processing? <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary>
+<p>Serve the source on localhost. Open the browser’s Network panel, load the studio, then switch the browser offline. Import a synthetic report and export a portrait. Check for outgoing requests. Reconnect before trying GitHub and inspect which fields leave the browser.</p>
+<p>The main page receives your file selection before isolation. Use a build and device you trust. A sandbox cannot protect you from a modified parent page or a malicious extension. Revoke remembered file access in your browser settings.</p></details>
+<a class="deep" href="https://github.com/glaucia86/keykin/blob/main/docs/privacy.md">Read the privacy guide <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-up-right" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M17 7l-10 10" /> <path d="M8 7l9 0l0 9" /> </svg></a>
+</section>
+<section id="architecture">
+<div class="label">04 &nbsp;/&nbsp; Architecture</div>
+<h2>Two paths into one scene</h2>
+<p>Keykin is a static web app. A local import supplies the main character. An optional public GitHub lookup can add a teammate. The renderer works with a summary of the selected period, so it never needs the transcript.</p>
+<figure class="diagram">
+<div class="lanes">
+<div><span class="stripe">On this device</span><b>Selected files or report</b><small>Browser file picker or pasted JSON</small><i>↓</i><b>Isolated parser</b><small>Sandboxed frame + Web Worker<br><code>connect-src 'none'</code></small><i>↓</i><b>Monthly totals</b><small>Activity, coverage and mix</small></div>
+<div><span class="stripe">Optional network</span><b>Public GitHub search</b><small>Username and date range</small><i>↓</i><b>GitHub REST API</b><small>Public issues and PRs<br><code>credentials: 'omit'</code></small><i>↓</i><b>Public counts</b><small>Optional teammate and credits</small></div>
+</div>
+<svg class="join" viewBox="0 0 600 38" preserveAspectRatio="none" aria-hidden="true"><path d="M150 0 V9 Q150 19 160 19 H440 Q450 19 450 9 V0 M300 19 V38" stroke="currentColor" vector-effect="non-scaling-stroke" stroke-width="1.5" fill="none"/></svg>
+<div class="node"><b>Period snapshot &amp; character traits</b><small>Three.js scene &nbsp;+&nbsp; Canvas 2D composition</small></div>
+<div class="outputs"><span>Live studio</span><span>PNG portrait</span><span>MP4 film</span></div>
+<figcaption>Data flow for a local recap with an optional GitHub teammate. The GitHub request never passes through the file parser.</figcaption>
+</figure>
+<h3>Why this stack?</h3>
+<p>I started with JavaScript to test the animation and export loop directly in the browser. Three.js handles geometry and lighting. Canvas 2D gives the captions and charts a fixed coordinate system. Python assembles the static pages, so the deployed app runs without a server-side runtime.</p>
+<p>The main trade-off is that JavaScript doesn’t check the shape of the data between modules at compile time. The parser validates each input at runtime. TypeScript would add a second check for the worker messages and optional GitHub fields, including the distinction between zero and an unavailable count.</p>
+<h3>Where the boundary sits</h3>
+<p><a href="https://github.com/glaucia86/keykin/blob/main/src/import.js">The importer</a> filters the selection and passes matching files through a <code>MessageChannel</code> to a <a href="https://github.com/glaucia86/keykin/blob/main/src/isolate.html">sandboxed frame</a>. Its temporary worker has a content security policy that blocks network connections. It streams JSONL, handles Zstandard compression and skips lines larger than 96 KiB.</p>
+<p><a href="https://github.com/glaucia86/keykin/blob/main/src/reader.js">The worker</a> returns totals by month, active-day counts, relative activity bands, coverage warnings and an optional token breakdown. <a href="https://github.com/glaucia86/keykin/blob/main/src/film.js"><code>snapshot()</code></a> selects a month or the full year. <a href="https://github.com/glaucia86/keykin/blob/main/src/art.js"><code>traits()</code></a> maps that snapshot to a repeatable character for a given palette.</p>
+</section>
+<section id="counting">
+<div class="label">05 &nbsp;/&nbsp; Counting tokens</div>
+<h2>Counting the same tokens twice</h2>
+<p class="lead">A session log can repeat a running counter. Adding every number would inflate the recap.</p>
+<p>Imagine one session that starts at zero. These are three consecutive observations of its cumulative token count.</p>
+<table><thead><tr><th>Observation</th><th>Counter</th><th>New tokens</th></tr></thead><tbody><tr><td>First turn</td><td>100</td><td>+100</td></tr><tr><td>Repeated snapshot</td><td>100</td><td>+0</td></tr><tr><td>Next turn</td><td>145</td><td>+45</td></tr></tbody><tfoot><tr><th colspan="2">Counted for this session</th><td>145</td></tr></tfoot></table>
+<p>For each file the parser prefers individual usage records, deduplicating by response ID when available. Otherwise it uses changes in the running counter and falls back to per-turn counts if necessary. It flags uncertain resets. Without IDs, matching repeated events across files is an estimate.</p>
+<h3>How the numbers shape a Kin</h3>
+<ul><li><b>Keycap.</b> With at least two reported months, the busiest month chooses one of six symbols. Ties use the first matching month.</li>
+<li><b>Dance.</b> Average tokens per active day select one of four tempos. The mapping cycles, so higher usage doesn’t guarantee a faster dance.</li>
+<li><b>Chest lights.</b> The three lights show the relative order of uncached input, cached input and output. Cache hits are already included in input. Incomplete breakdowns get neutral lights.</li></ul>
+<p class="small">Counts cover 2026 by UTC day, up to the current date. A local session count means files that contributed usage. Cloud sessions, deleted logs, activity on other devices and sessions started in a different year may be missing. A shared folder may mix accounts. Treat the recap as a local estimate.</p>
+</section>
+<section id="film">
+<div class="label">06 &nbsp;/&nbsp; The rendering pipeline</div>
+<h2>How the film is made</h2>
+<p class="lead">The film is a small animated program. Give it a character, a few numbers and a time in seconds, and it can draw that moment from scratch.</p>
+<p>The browser runs the program locally. Generating the video requires no ChatGPT account, AI video service, screen recording or remote render job. Play the actual MP4 exported from the studio below.</p>
+<div id="player">
+<video controls playsinline preload="none" poster="assets/cover.jpg" aria-label="Boko’s fictional 2026 recap, with instrumental music and no speech" aria-describedby="transcript" data-source="assets/keykin-demo.mp4"></video>
+<div class="cuts">
+<div class="overline">Scene selector</div>
+<button data-time="0"><img src="assets/shot-1.6.jpg" alt="" loading="lazy"><strong>Wake up<small>00.0s · frame 000</small></strong><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-player-play" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 4v16a1 1 0 0 0 1.524 .852l13 -8a1 1 0 0 0 0 -1.704l-13 -8a1 1 0 0 0 -1.524 .852z" /> </svg></button><button data-time="2.5"><img src="assets/shot-5.6.jpg" alt="" loading="lazy"><strong>Token count<small>02.5s · frame 060</small></strong><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-player-play" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 4v16a1 1 0 0 0 1.524 .852l13 -8a1 1 0 0 0 0 -1.704l-13 -8a1 1 0 0 0 -1.524 .852z" /> </svg></button><button data-time="6"><img src="assets/shot-8.5.jpg" alt="" loading="lazy"><strong>Active days<small>06.0s · frame 144</small></strong><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-player-play" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 4v16a1 1 0 0 0 1.524 .852l13 -8a1 1 0 0 0 0 -1.704l-13 -8a1 1 0 0 0 -1.524 .852z" /> </svg></button><button data-time="9"><img src="assets/shot-10.8.jpg" alt="" loading="lazy"><strong>Session dance<small>09.0s · frame 216</small></strong><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-player-play" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 4v16a1 1 0 0 0 1.524 .852l13 -8a1 1 0 0 0 0 -1.704l-13 -8a1 1 0 0 0 -1.524 .852z" /> </svg></button><button data-time="12"><img src="assets/shot-13.8.jpg" alt="" loading="lazy"><strong>Peak month<small>12.0s · frame 288</small></strong><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-player-play" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 4v16a1 1 0 0 0 1.524 .852l13 -8a1 1 0 0 0 0 -1.704l-13 -8a1 1 0 0 0 -1.524 .852z" /> </svg></button><button data-time="14.5"><img src="assets/shot-16.5.jpg" alt="" loading="lazy"><strong>Meet Boko<small>14.5s · frame 348</small></strong><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-player-play" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 4v16a1 1 0 0 0 1.524 .852l13 -8a1 1 0 0 0 0 -1.704l-13 -8a1 1 0 0 0 -1.524 .852z" /> </svg></button>
+</div></div>
+<div id="filmStatus" role="status"></div><div class="filmmeta"><span>Fictional data · 18 s · 720 × 1280 · 24 fps</span><a href="assets/keykin-demo.mp4" download="keykin-sample-2026.mp4"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-download" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /> <path d="M7 11l5 5l5 -5" /> <path d="M12 4l0 12" /> </svg> Save MP4</a></div>
+<details class="note"><summary>Film description <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary>
+<p id="transcript">A blinking face wakes up to a keyboard click. The camera pulls back from a white keycap as a counter rises to one billion tokens. A yellow companion jumps in front of a gold disc for 270 active days. It dances against a blue grid for 450 sessions, then flies through an orange burst for October, the peak month. The final shot introduces Boko. A synthesized beat and key clicks accompany the action. There is no dialogue.</p></details>
+<h3>What happens when you select Save MP4?</h3>
+<ol class="steps">
+<li><b>Set the clock.</b> <a href="https://github.com/glaucia86/keykin/blob/main/src/film.js"><code>movieBytes()</code></a> samples <code>drawFilm()</code> at 24 frames per second. Frame 144 is always at six seconds. Exporting on a slow machine can take longer than 18 seconds without changing the length of the film.</li>
+<li><b>Animate the character.</b> <a href="https://github.com/glaucia86/keykin/blob/main/src/kin.js">Three.js</a> positions the camera, head, keycap, limbs and cable. A shader draws the face. Canvas 2D layers the rendered character over the background, then adds type, transitions and the chosen credits.</li>
+<li><b>Compress the picture.</b> WebCodecs wraps each canvas image in a <code>VideoFrame</code>. The browser encodes it as H.264, with a keyframe requested every 48 frames. Each frame is closed as soon as it’s submitted.</li>
+<li><b>Package the file.</b> With sound enabled, <code>mp4-muxer</code> combines the video with a prepared mono AAC track at 48 kHz. The browser makes the completed MP4 available for download or sharing.</li>
+</ol>
+<div class="formula"><span>18 seconds</span><i>×</i><span>24 fps</span><i>=</i><em>432 frames</em></div>
+<h3>Why render one frame at a time?</h3>
+<p>A single uncompressed 720 × 1280 RGBA frame takes about 3.52 MiB. Keeping all 432 would take about 1.48 GiB before encoder overhead. Keykin reuses one canvas and waits for the encoder to catch up when more than seven requests are queued. The compressed MP4 still occupies memory until export completes.</p>
+<details class="note"><summary>Why use HyperFrames if the browser exports MP4? <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary>
+<p>The two paths serve different jobs. The interactive player calls <code>drawFilm()</code> at the current playback time and plays <a href="https://github.com/glaucia86/keykin/blob/main/src/score.js">Little Switch</a>, the original score, through Web Audio. The browser export steps through every frame with the same drawing function.</p>
+<p>For a repeatable developer demo, <a href="https://github.com/glaucia86/keykin/blob/main/composition.py">composition.py</a> connects that function to a paused GSAP timeline. HyperFrames seeks the timeline in Chromium and renders the sample with a WAV soundtrack. Visitors need none of those developer tools. Font rasterization, GPU drivers and encoders can still change individual pixels or file bytes.</p></details>
+<p class="small">Rendering needs WebGL 2. Saving an MP4 also requires a secure context such as HTTPS or localhost, WebCodecs and an available H.264 encoder. If encoding is unavailable, try a PNG portrait on a WebGL-capable device.</p>
+<a class="deep" href="https://github.com/glaucia86/keykin/blob/main/docs/rendering.md">Open the rendering guide <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-up-right" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M17 7l-10 10" /> <path d="M8 7l9 0l0 9" /> </svg></a>
+</section>
+<section id="github">
+<div class="label">07 &nbsp;/&nbsp; GitHub duo</div>
+<h2>Two characters, two stories</h2>
+<div class="pair"><div><p>A public username can bring in a second character. The first represents Codex activity. The teammate reflects public work on GitHub. Keykin has no evidence that a particular pull request used Codex.</p>
+<p>You can also try the GitHub flow with a sample Kin, without importing any logs. The duo portrait has separate controls for the handle and counts.</p></div><button class="zoom" aria-label="Enlarge the GitHub duo portrait"><img loading="lazy" src="assets/duo-sample.png" alt="Fictional duo portrait of Piko and Yezu with sample public GitHub counts"><span><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-maximize" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M4 8v-2a2 2 0 0 1 2 -2h2" /> <path d="M4 16v2a2 2 0 0 0 2 2h2" /> <path d="M16 4h2a2 2 0 0 1 2 2v2" /> <path d="M16 20h2a2 2 0 0 0 2 -2v-2" /> </svg></span></button></div>
+<p><a href="https://github.com/glaucia86/keykin/blob/main/src/public.js">The GitHub client</a> queries <code>GET /search/issues</code> directly with <code>is:public</code>, without credentials or a referrer. It uses the count and checks completeness. GitHub may return a matching item in the response. Keykin discards the item details.</p>
+<ul><li><b>Merged PRs</b> use the merge date. Authored PRs and issues opened use their creation dates.</li><li><b>Reviewed PRs</b> count other authors’ non-draft public PRs opened in the period and reviewed by that account at any time. Several reviews on one PR count once.</li><li><b>Missing results</b> stay unknown. When a secondary query is rate-limited, the app can show the verified merge count and mark that secondary metric unavailable. A failed lookup leaves the local recap usable.</li></ul>
+<p class="small">A Kin Code carries appearance and rhythm, including traits that can reflect usage patterns. It omits exact totals, dates and account names. Codes can repeat. A Key Rush challenge adds your score.</p>
+</section>
+<section id="start">
+<div class="label">08 &nbsp;/&nbsp; Quick start</div>
+<h2>Run Keykin locally</h2>
+<p>To try the app without installing anything, open <a href="https://glaucia86.github.io/keykin/">Keykin on GitHub Pages</a> or go directly to <a href="https://glaucia86.github.io/keykin/studio/">the fictional recap</a>.</p>
+<p>To build from source, start with Git and Python 3. The repository includes a bundled renderer and score. No API key or application server is required.</p>
+<pre><code>git clone https://github.com/glaucia86/keykin.git
+cd keykin
+python3 src/build.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory src</code></pre>
+<p>Open <code>http://127.0.0.1:8000/studio.html</code> for the sample year or <code>/keykin.html</code> for the landing page. Visit <code>/design/</code> for the design system. Keep private files outside the served directory.</p>
+<h3>Try an import without real logs</h3>
+<p>In the studio, select <b>Make yours</b>, expand <b>Only use ChatGPT on the web?</b> and paste the fictional report below. Select <b>Use daily totals</b>. Expect 1,200 tokens on one active day. Open <b>Privacy</b> and use <b>Clear data</b> to restore the demo.</p>
+<pre><code>{
+  "dailyUsageBuckets": [
+    { "startDate": "2026-01-12", "tokens": 1200 }
+  ]
+}</code></pre>
+<p>For a personal recap, choose <code>~/.codex/sessions/2026</code> on macOS or Linux, or <code>%USERPROFILE%&#92;.codex&#92;sessions&#92;2026</code> on Windows. Select only the folder you intend to read. The importer recognizes <code>rollout-*.jsonl</code> and <code>.jsonl.zst</code> logs.</p>
+<p>Browsers require permission before reading a local directory. On mobile, use a Kin Code or a report containing only dates and counts if directory selection is unavailable. Keykin cannot fetch personal Codex history from a GitHub username.</p>
+</section>
+<section id="engineering">
+<div class="label">09 &nbsp;/&nbsp; Development</div>
+<h2>Build, test and contribute</h2>
+<p>Use Node.js 22.19 or newer, npm, Bash and Python 3 for the full toolchain. Edit the source modules and templates. Running the build replaces the generated pages.</p>
+<pre><code>npm ci
+npm run build
+npm test</code></pre>
+<p>The tests exercise 101 parser cases, six public GitHub client cases, solo and duo rendering calls, export privacy switches and score repeatability. The audio check writes <code>score.wav</code>. The canvas tests use a simulated context, so verify the actual film on a WebGL device as well.</p>
+<details class="note"><summary>Render a demo from the command line <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary>
+<p>Run these commands after the build and tests above. You’ll also need Chromium with WebGL support and FFmpeg, including <code>ffprobe</code>. The composition uses fictional activity.</p>
+<pre><code>python3 composition.py
+npx --no-install hyperframes render ./hf -o keykin.mp4 \
+  --fps 24 --quality looks --workers 1 \
+  --no-browser-gpu --no-low-memory-mode</code></pre>
+<p>Check the video duration, frame count and audio stream using the command below. To inspect a studio download, substitute its filename.</p>
+<pre><code>ffprobe -v error -show_entries \
+  stream=codec_name,width,height,nb_frames,r_frame_rate,duration,sample_rate \
+  -of json keykin.mp4</code></pre>
+</details>
+<details class="note"><summary>What gets published to GitHub Pages? <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary>
+<p>After a build, <code>python3 src/pages.py</code> creates the static site under <code>site/</code>. The <a href="https://github.com/glaucia86/keykin/tree/gh-pages">gh-pages branch</a> serves the landing page, the studio, the selected images and a file that disables Jekyll. This guide and its sample film live separately in <code>readme/</code> on that branch. A change on <code>main</code> needs a new build and a separate update to <code>gh-pages</code>.</p>
+<p>The <a href="https://github.com/glaucia86/keykin/blob/main/src/pages.py">packaging script</a> uses explicit paths. User files, personal exports and the developer render workspace stay outside the deployment.</p></details>
+<details class="note"><summary>Source map <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M6 9l6 6l6 -6" /> </svg></summary>
+<dl>
+<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/build.py">src/build.py</a> · <a href="https://github.com/glaucia86/keykin/blob/main/bundle.sh">bundle.sh</a></dt><dd>Bundle the model, assemble the templates and embed the assets.</dd>
+<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/import.js">import.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/isolate.html">isolate.html</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/reader.js">reader.js</a></dt><dd>Grant access, isolate the parser and summarize usage.</dd>
+<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/art.js">art.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/kin.js">kin.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/play.js">play.js</a></dt><dd>Choose traits, construct the model and handle movement.</dd>
+<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/film.js">film.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/player.js">player.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/score.js">score.js</a></dt><dd>Compose frames, control playback and synthesize the music.</dd>
+<dt><a href="https://github.com/glaucia86/keykin/blob/main/src/public.js">public.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/twins.js">twins.js</a> · <a href="https://github.com/glaucia86/keykin/blob/main/src/rush.js">rush.js</a></dt><dd>Read public counts, draw duo portraits and run Key Rush.</dd>
+</dl>
+</details>
+<h3>Contributions and licensing</h3>
+<p>To report a bug, include the browser, operating system, steps and expected result. Reproduce it with sample data. Keep personal logs, screenshots of private projects, access tokens and network captures out of public issues.</p>
+<p>Created by <a href="https://github.com/glaucia86">Glaucia Lemos</a>. The original Keykin code is available under the <a href="https://github.com/glaucia86/keykin/blob/main/LICENSE">MIT license</a>. Third-party libraries, fonts and artwork retain their own terms. See the <a href="https://github.com/glaucia86/keykin/tree/main/src/assets">bundled notices</a> and the <a href="https://gsap.com/standard-license/">GSAP license</a>.</p>
+<p class="small">Keykin is an independent project. It is unaffiliated with OpenAI and GitHub.</p>
+</section>
+</article></div>
+</main>
+<footer><div class="wrap"><span>Keykin &nbsp; / &nbsp; 2026</span><span>By Glaucia Lemos</span><a href="#top">Back to top ↑</a></div></footer>
+<dialog id="zoom" aria-label="Screenshot detail"><button aria-label="Close screenshot" id="close"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-x" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M18 6l-12 12" /> <path d="M6 6l12 12" /> </svg></button><img alt="" id="large"></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const video = document.querySelector('video');
+const shots = [...document.querySelectorAll('.cuts button')];
+const movie = video.dataset.source;
+let pending,playRequest=0;
+function prepareMovie(){
+  if (video.src) return Promise.resolve();
+  if (!pending) pending=fetch(movie, {referrerPolicy:'no-referrer'})
+    .then(r=>{ if (!r.ok) throw Error();return r.blob() })
+    .then(blob=>{ video.src=URL.createObjectURL(blob);video.preload='metadata' })
+    .catch(()=>{video.src=movie});
+  return pending;
+}
+if (location.protocol==='file:') {video.src=movie;video.preload='metadata'}
+else {
+ const nearFilm=new IntersectionObserver(entries=>{
+  if(entries[0].isIntersecting){prepareMovie();nearFilm.disconnect()}
+ },{rootMargin:'800px 0px'});
+ nearFilm.observe(video);
+}
+async function playAt(t) {
+  const id=++playRequest;
+  const message=$('filmStatus');
+  if (!video.src) {
+    message.textContent='Loading the sample film…';
+    await prepareMovie();
+  }
+  if (id!==playRequest) return;
+  message.textContent='';
+  video.currentTime=t;
+  video.play().catch(()=>{message.textContent='Press play on the video, or save the MP4 to watch it locally.';video.focus({preventScroll:true})});
+}
+video.onplay=()=>{$('filmStatus').textContent=''};
+$('playDemo').onclick = () => playAt(0);
+shots.forEach(btn => btn.onclick = () => playAt(+btn.dataset.time));
+function updateCuts() {
+  let i = shots.filter(el => +el.dataset.time <= video.currentTime).length-1;
+  shots.forEach((b,j) => {
+    b.classList.toggle('active',i===j);
+    if (i===j) b.setAttribute('aria-current','step');
+    else b.removeAttribute('aria-current');
+  });
+}
+video.ontimeupdate = updateCuts;
+video.onseeked = updateCuts;
+updateCuts();
+const toc = $('toc');
+const links = [...toc.querySelectorAll('a')];
+const compact = matchMedia('(max-width:900px)');
+function menu() {
+  toc.open = !compact.matches;
+  toc.querySelector('summary').tabIndex = compact.matches ? 0 : -1;
+}
+menu();compact.addEventListener('change',menu);
+function markSection(){
+  let current = links[0];
+  links.forEach(a => {if (document.querySelector(a.hash).getBoundingClientRect().top<139) current=a});
+  links.forEach(a => {
+    if(a===current) a.setAttribute('aria-current','location');
+    else a.removeAttribute('aria-current');
+  });
+}
+links.forEach(a=>a.onclick=()=>{if(compact.matches) toc.open=false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&compact.matches)toc.open=false});
+window.addEventListener('scroll', markSection, {passive:true});
+window.addEventListener('resize', markSection);
+markSection();
+const tabs=[...document.querySelectorAll('.tabs button')];
+tabs.forEach(b => b.onclick=()=>{
+  tabs.forEach(c=>c.setAttribute('aria-pressed',String(c===b)));
+  $('screen').src=b.dataset.file;
+  $('screen').alt=b.dataset.alt;
+  $('caption').textContent=b.dataset.caption;
+});
+document.querySelectorAll('.zoom').forEach(btn=>btn.onclick=()=>{
+  const im=btn.querySelector('img');
+  $('large').src=im.src;
+  $('large').alt=im.alt;
+  $('zoom').showModal();
+});
+$('close').onclick=()=>$('zoom').close();
+$('zoom').onclick=e=>{if(e.target===$('zoom'))$('zoom').close()};
+document.querySelectorAll('pre').forEach(pre=>{
+  const btn = document.createElement('button');
+  const original = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-copy" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /> <path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /> </svg>';
+  btn.className='copy';
+  btn.setAttribute('aria-label','Copy code');
+  btn.innerHTML=original;
+  pre.append(btn);
+  btn.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(pre.querySelector('code').textContent);
+      btn.innerHTML='<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-check" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M5 12l5 5l10 -10" /> </svg>';
+      btn.classList.add('done');
+      btn.setAttribute('aria-label','Copied');
+      setTimeout(()=>{btn.innerHTML=original;btn.classList.remove('done');btn.setAttribute('aria-label','Copy code')},1700)
+    }catch{
+      const r=document.createRange();r.selectNodeContents(pre.querySelector('code'));
+      getSelection().removeAllRanges();getSelection().addRange(r);
+    }
+  };
+});
+let opened=[];
+window.addEventListener('beforeprint',()=>{opened=[...document.querySelectorAll('.note:not([open])')];opened.forEach(el=>el.open=true)});
+// Open a scene shared from the GitHub README. Leave playback and audio to the viewer.
+async function showLinkedScene() {
+  const link = location.hash;
+  const scene = shots.find(b => '#frame-' + Math.round(+b.dataset.time * 24) === link);
+  if (!scene) return;
+  const player = $('player');
+  player.scrollIntoView({block:'start'});
+  const request = ++playRequest;
+  video.pause();
+  await prepareMovie();
+  const cue = () => {
+    if (link!==location.hash || request!==playRequest) return;
+    video.currentTime = +scene.dataset.time;
+    updateCuts();
+    player.scrollIntoView({block:'start'});
+  };
+  if (video.readyState >= 1) cue();
+  else video.addEventListener('loadedmetadata',cue,{once:true});
+}
+window.addEventListener('hashchange',showLinkedScene);
+window.addEventListener('load',showLinkedScene);
+window.addEventListener('afterprint',()=>opened.forEach(el=>el.open=false));
+
+</script>
+</body>
+</html>
