@@ -25,14 +25,14 @@ def build(footer='',nav='',landing=False):
              .replace('/*READER*/', read(BUILD / 'reader.js'))
              .replace('/*BRIDGE*/', read(BUILD / 'isolate.js')))
     private=read(BUILD/'import.js').replace("'KEYKIN_ISOLATED_HTML'",json.dumps(frame).replace('<',r'\u003c'))
-    parts={'ENGINE':read(BUILD/'engine.js').replace('</script','<\\/script'),'IMPORT':private,'FORM':read(ROOT/'import.html'),'TYPE':fonts,'CSS':''.join(read(ROOT/f) for f in ['style.css','direct.css','cinema.css','kin.css','home.css']),'MUX':read(MODULES/'mp4-muxer/build/mp4-muxer.js'),'MARK':petals,'NAV':nav,'FOOT':footer}
+    parts={'ENGINE':read(BUILD/'engine.js').replace('</script','<\\/script'),'IMPORT':private,'FORM':read(ROOT/'import.html'),'TYPE':fonts,'CSS':''.join(read(ROOT/f) for f in ['style.css','direct.css','cinema.css','kin.css','home.css','hardware.css','rushFx.css','impacts.css']),'MUX':read(MODULES/'mp4-muxer/build/mp4-muxer.js'),'MARK':petals,'NAV':nav,'FOOT':footer}
     parts.update({'HOME':'','TWINS':read(ROOT/'twins.html'),'TWINSJS':read(BUILD/'twins.js'),'HOMEJS':read(BUILD/'home.js')})
     if landing:
         brand=text.split('aria-label="Keykin home">')[1].split('</button>')[0]
         cast=''.join(f'<button aria-label="Meet {n}" aria-pressed="{str(i==0).lower()}"><img alt="" width="260" height="260" src="art/pal{i}.webp"><span>{n}</span></button>' for i,n in enumerate(['Piko','Numa','Mizu','Texi','Zuro','Lubi']))
         parts['HOME']=read(ROOT/'home.html').replace('/*BRAND*/',brand).replace('/*SOURCE*/',nav).replace('/*CAST*/',cast)
         text=text.replace('<body>','<body class="atHome">')
-    for k in ['public','app' ,'film','art','score','player','play','rush']:
+    for k in ['public','app' ,'film','art','score','player','play','rush','hardware','impacts','tactileSynth','loupe']:
         parts[k.upper()]=read(BUILD/(k+'.js'))
     parts['AAC']=base64.b64encode((ASSETS/'score.aac').read_bytes()).decode()
     for k,v in parts.items():

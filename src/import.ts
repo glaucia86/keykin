@@ -151,6 +151,7 @@ function endRead() {
     frame = null;
   }
   $('folderInput').value = '';
+  setScanning(false);
   $('busyPanel').hidden = true;
   $('choosePanel').hidden = false;
   $('reportInput').value = '';
@@ -163,6 +164,7 @@ function showImportHelp() {
 function startRead() {
   endRead();
   $('busyPanel').hidden = false;
+  setScanning(true);
   $('choosePanel').hidden = true;
   $('progress').removeAttribute('value');
   say('status', 'Looking for session files…');
@@ -179,6 +181,7 @@ function problem(reason: string) {
   showImportHelp();
 }
 function replaceData(data: StudioData) {
+  if (!landing()) resetLens();
   showDesk();
   $('kinInput').value = '';
   say('codeStatus', '');

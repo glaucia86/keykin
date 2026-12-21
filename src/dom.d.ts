@@ -4,6 +4,7 @@ interface TemplateTags {
   'about': 'dialog';
   'add': 'button';
   'addKin': 'button';
+  'airControl': 'template';
   'album': 'dialog';
   'albumLabel': 'div';
   'alternative': 'details';
@@ -26,6 +27,7 @@ interface TemplateTags {
   'cinemaTop': 'div';
   'clear': 'button';
   'clearData': 'button';
+  'clockKey': 'button';
   'codeStatus': 'p';
   'comparison': 'select';
   'copy': 'button';
@@ -87,6 +89,7 @@ interface TemplateTags {
   'importNav': 'div';
   'includeActivity': 'input';
   'includeLogin': 'input';
+  'instruments': 'div';
   'kinInput': 'input';
   'lastCode': 'button';
   'lastCreate': 'button';
@@ -97,6 +100,7 @@ interface TemplateTags {
   'lockerTitle': 'h2';
   'login': 'input';
   'lookup': 'form';
+  'loupe': 'canvas';
   'make': 'button';
   'message': 'p';
   'metric': 'span';
@@ -147,6 +151,7 @@ interface TemplateTags {
   'rushTitle': 'h2';
   'save': 'button';
   'saveAlbum': 'button';
+  'scanToy': 'canvas';
   'screen': 'canvas';
   'seek': 'input';
   'sendKin': 'button';
@@ -189,6 +194,7 @@ interface TemplateTags {
   'watchDuo': 'button';
   'watchSample': 'button';
   'watchText': 'b';
+  'xray': 'button';
   'yearbook': 'button';
   'yourCode': 'b';
 }

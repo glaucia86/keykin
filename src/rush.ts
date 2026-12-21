@@ -14,12 +14,97 @@ function setupRush() {
     duration = 0,
     elapsed = 0,
     raf = 0,
+    pausedAt = 0,
     poseTime = 0,
     pose = 0,
     last = 0,
     played = 0;
   const total = 12,
     goal = 8;
+  // Keep the impact on the stage. The target, hit test and saved sticker never shake.
+  const overlay = document.createElement('canvas');
+  overlay.width = overlay.height = cv.width;
+  overlay.className = 'rushFx';
+  overlay.setAttribute('aria-hidden', 'true');
+  const fx = canvasContext(overlay);
+  const size = overlay.width;
+  let shake: Animation | undefined,
+    fxFrame = 0,
+    sparkTime = -Infinity,
+    goldTime = -Infinity;
+  function clearEffects() {
+    cancelAnimationFrame(fxFrame);
+    shake?.cancel();
+    sparkTime = goldTime = -Infinity;
+    box.classList.remove('rushSheen');
+    fx.clearRect(0, 0, size, size);
+    overlay.remove();
+  }
+  function drawEffects(now: number) {
+    const gold = (now - goldTime) / 680,
+      spark = (now - sparkTime) / 340;
+    if (!box.open || reduceMotion.matches || (gold >= 1 && spark >= 1)) return clearEffects();
+    fx.clearRect(0, 0, size, size);
+    if (gold < 1) {
+      // Use the live alpha silhouette as a stencil, even during a jump.
+      fx.drawImage(cv, 0, 0);
+      fx.globalCompositeOperation = 'source-in';
+      const x = (gold * 1.9 - 0.65) * size;
+      const strip = fx.createLinearGradient(x, 0, x + 132, 41);
+      strip.addColorStop(0, '#ffac2000');
+      strip.addColorStop(0.3, '#ffbf37aa');
+      strip.addColorStop(0.44, '#fffdeaee');
+      strip.addColorStop(0.63, '#ffd253aa');
+      strip.addColorStop(0.7, '#ffffffaa');
+      strip.addColorStop(1, '#ffac2000');
+      fx.fillStyle = strip;
+      fx.fillRect(0, 0, size, size);
+      fx.globalCompositeOperation = 'source-over';
+    }
+    if (spark < 1) {
+      const fly = 1 - (1 - spark) ** 3;
+      for (let i = 0; i < 6; i++) {
+        const a = ((i % 3) - 1) * 0.7;
+        const side = i < 3 ? -1 : 1;
+        const r = 85 + 130 * fly;
+        fx.save();
+        fx.translate(240 + side * r * Math.cos(a), 245 + r * Math.sin(a) - 56 * fly + 65 * spark ** 2);
+        fx.rotate(side * (a * 0.5 + spark));
+        fx.globalAlpha = 1 - spark ** 3;
+        fx.beginPath();
+        fx.roundRect(-18, -19, 36, 38, 7);
+        fx.fillStyle = '#322545';
+        fx.fill();
+        fx.beginPath();
+        fx.roundRect(-16, -17, 32, 30, 5);
+        fx.fillStyle = i % 2 ? '#ffd248' : '#abffe4';
+        fx.fill();
+        fx.font = 'bold 22px monospace';
+        fx.fillStyle = '#191a23';
+        fx.fillText(['{', '+', '*', '}', '*', '+'][i], -7, 5);
+        fx.restore();
+      }
+    }
+    fxFrame = requestAnimationFrame(drawEffects);
+  }
+  function impact(hit: boolean, gold: boolean) {
+    if (reduceMotion.matches) return;
+    if (hit) {
+      sparkTime = performance.now();
+      shake = $('arena').animate(
+        ['0 0', '-3px 2px', '2px -2px', '-1px 1px', '0 0'].map((translate) => ({ translate })),
+        135,
+      );
+    }
+    if (gold) {
+      goldTime = performance.now();
+      box.classList.add('rushSheen');
+    }
+    if (!overlay.isConnected) {
+      cv.after(overlay);
+      fxFrame = requestAnimationFrame(drawEffects);
+    }
+  }
   function transfer(k: Kin) {
     selectedHandle = null;
     endRead();
@@ -81,7 +166,8 @@ function setupRush() {
   };
   function reset() {
     if (!fighter) return;
-    score = streak = best = played = 0;
+    clearEffects();
+    score = streak = best = played = pausedAt = 0;
     beats = [];
     pose = 0;
     last = 0;
@@ -115,6 +201,7 @@ function setupRush() {
   $('arcade').onclick = openRush;
   box.onclose = () => {
     cancelAnimationFrame(raf);
+    clearEffects();
     state = 'idle';
     fighter = null;
     changed = true;
@@ -140,13 +227,18 @@ function setupRush() {
     say('rCombo', win ? 'GOLD' : 'FINISH');
     avatar(1.51, win ? 4 : 1, 0.75);
     pose = win ? 4 : 1;
-    playBeep(fighter, win ? 3 : 1);
+    // Reprise on the prize pose unless this last catch just unlocked it.
+    if (win && !(score === goal && beats[total - 1])) {
+      impact(false, true);
+      tactileSynth.rush('gold', score);
+    }
   }
   function next(now: number) {
     duration = 1430 - 44 * beats.length;
     begin = now;
     elapsed = 0;
     played = 0;
+    tactileSynth.rush('beat', beats.length);
     placing(beats.length % 2 ? 1 : 0);
   }
   function hit(p: number) {
@@ -156,7 +248,8 @@ function setupRush() {
     if (ok) {
       score++;
       best = max(best, ++streak);
-      playBeep(fighter, 1);
+      impact(true, score === goal);
+      tactileSynth.rush(score === goal ? 'gold' : 'hit', score);
     } else streak = 0;
     pose = ok ? 1 : 0;
     poseTime = performance.now();
@@ -190,15 +283,25 @@ function setupRush() {
         if (elapsed >= 1) hit(elapsed);
       }
       if (beats.length === total) return;
-      if (now - last > 70 && !reduceMotion.matches) {
-        last = now;
-        avatar(now / 1000, pose, max(0, (now - poseTime) * 0.001));
+      const frame = motionClock(now / 1000);
+      if (!reduceMotion.matches && frame - last >= 0.015) {
+        last = frame;
+        avatar(frame, pose, motionClock(max(0, (now - poseTime) * 0.001)));
       }
     }
     raf = requestAnimationFrame(tick);
   }
   document.addEventListener('visibilitychange', () => {
-    if (state === 'run' && !document.hidden) begin = performance.now() - elapsed * duration;
+    if (!box.open) return;
+    if (document.hidden) {
+      clearEffects();
+      pausedAt = performance.now();
+    } else if (pausedAt) {
+      const pause = performance.now() - pausedAt;
+      begin += pause;
+      poseTime += pause;
+      pausedAt = 0;
+    }
   });
   function press() {
     const now = performance.now();
@@ -214,7 +317,6 @@ function setupRush() {
     say('tapper', 'TAP');
     say('rushTitle', 'Go!');
     say('rGuide', 'Tap the button or press Space');
-    playBeep(fighter, 2);
     raf = requestAnimationFrame(tick);
   }
   tap.onpointerdown = (e) => {

@@ -114,7 +114,13 @@ function setupTwins() {
     $('login').disabled = true;
     say('duoStatus', 'Looking up public activity…');
     try {
-      const data = await githubActivity($('login').value, period.start, period.cutoff, task.signal);
+      const data = await githubActivity(
+        $('login').value,
+        period.start,
+        period.cutoff,
+        task.signal,
+        githubFetch,
+      );
       if (fetchingDuo === task) showDuo(data);
     } catch (err) {
       if (fetchingDuo === task)

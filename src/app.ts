@@ -263,6 +263,7 @@ function setUp() {
   sync();
   setupRush();
   setupTwins();
+  setupHardware();
   initHome();
   requestAnimationFrame(animate);
 }
@@ -458,7 +459,7 @@ async function get(url: string, img = false): Promise<Blob | Record<string, unkn
   const a = new AbortController(),
     t = setTimeout(() => a.abort(), 18000);
   try {
-    const response = await fetch(url, {
+    const response = await githubFetch(url, {
       signal: a.signal,
       credentials: 'omit',
       cache: 'no-store',
@@ -524,7 +525,7 @@ async function addCredits() {
   fields.forEach((x) => (x.disabled = true));
   say('message', 'Counting public merges…');
   try {
-    const activity = await githubActivity(handle, s.start, s.cutoff),
+    const activity = await githubActivity(handle, s.start, s.cutoff, undefined, githubFetch),
       prs = activity.prs;
     const other =
       mode === 'solo'

@@ -25,7 +25,7 @@
     "compile": "npm run types:dom && tsc -p tsconfig.json && tsc -p tsconfig.worker.json",
     "build": "npm run compile && bash bundle.sh && python3 src/build.py",
     "build:pages": "npm run build && python3 src/pages.py",
-    "test": "npm run compile && tsc -p tsconfig.tests.json && node .build/checks/parser-test/checks.mjs && node .build/checks/test/public.mjs && node .build/checks/test/twin.mjs && node .build/checks/audio-test/generate.mjs",
+    "test": "npm run compile && tsc -p tsconfig.tests.json && node .build/checks/parser-test/checks.mjs && node .build/checks/test/public.mjs && node .build/checks/test/hardware.mjs && node .build/checks/test/twin.mjs && node .build/checks/audio-test/generate.mjs",
     "format": "prettier --write \"src/*.ts\" \"test/*.mts\" \"audio-test/*.mts\" \"parser-test/*.mts\""
   },
   "homepage": "https://glaucia86.github.io/keykin/",

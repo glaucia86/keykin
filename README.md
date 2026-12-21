@@ -56,6 +56,17 @@ Pick a month below the character to see how its appearance and film change. Drag
 | <img src="docs/images/studio-phone.jpg" width="255" alt="Boko in the mobile studio, with touch controls below the character"> | <img src="docs/images/rush-phone.jpg" width="255" alt="Key Rush showing the yellow timing target and a 12-beat round"> |
 | Choose **Pair up** in the studio, then enter the six-character Kin Code on another device. | Tap when the moving bar crosses the yellow zone. Eight hits in twelve beats unlock a gold pose. |
 
+### Try the controls
+
+| X-Ray | Local Air-Gap |
+| :---: | :---: |
+| <img src="docs/images/inspect.jpg" width="255" alt="A circular lens shows Piko’s wireframe, visor, key symbol, color and dance cadence"> | <img src="docs/images/airgap.jpg" width="255" alt="A frosted dome covers Piko while the switch blocks optional GitHub lookups"> |
+| Hold **Space** over the stage or toggle **X-Ray**. Move your pointer or drag the lens with a finger. | Choose **Local Air-Gap** to block GitHub lookups. The dome also closes automatically during imports. |
+
+Select **12fps** to switch to smooth motion and **60fps** to return to stop motion. You can still rotate the character between poses. Pause idle motion to keep the toy still. With motion enabled, leave the window focused for eight seconds to see who taps the glass.
+
+The speaker in the navigation bar turns on synthesized switch clicks, action sounds and Key Rush cues. Sound effects start muted. The player and MP4 soundtrack have their own controls.
+
 <details>
 <summary><strong>See the landing page and the monthly yearbook</strong></summary>
 
@@ -83,6 +94,8 @@ All screenshots and film scenes in this guide use fictional activity.
 | Add GitHub | A lookup sends the supplied public username, date range and filters to GitHub. GitHub sees your IP address. Opting into a photo adds profile and avatar requests. No Codex files or token totals go with them. |
 | Share a result | Check the film, portrait and caption separately. Hiding Codex numbers can leave GitHub credits visible. Use **Remove GitHub credits** to omit them. A yearbook can reveal inactive months. |
 | Clear the session | Open **Privacy → Clear data** or close the tab. Browser permissions, downloads, clipboard copies and posts can outlive the session. |
+
+The LCD’s **0 BYTES SENT** describes the session reader’s network policy. Its sandbox always enforces `connect-src 'none'`, even when the switch is off. The switch adds a separate block on optional GitHub lookups. If you choose to run a lookup, a second line counts public request attempts in this tab, including failures. That counter stores no handles or URLs.
 
 A Kin Code carries appearance and rhythm. Those traits can reflect usage patterns, but the code contains no username, dates or exact totals. Codes can repeat. A Key Rush challenge also includes the score.
 
@@ -120,6 +133,10 @@ I started with JavaScript to test the animation and export loop. As the project 
 [TypeScript 7.1.2](package.json) checks the browser, the worker and the Node.js tests in strict mode. The [shared contracts](src/types.d.ts) describe the messages that cross the sandbox boundary. A progress message can report how many files have been scanned. Only a successful result supplies the monthly summary. The UI must distinguish a genuine zero from a missing GitHub count.
 
 Types help catch mismatches during development. The parser still validates log entries and daily reports at runtime. The [worker configuration](tsconfig.worker.json) uses Web Worker APIs without the DOM. The [browser configuration](tsconfig.json) includes the DOM, and [the tests](tsconfig.tests.json) run under Node.js.
+
+The live stage samples the character clock at `Math.floor(seconds * 12) / 12` in stop motion. Camera drags and the loupe run on the display clock. The inspector reuses the rig and projection for a depth pass and a wireframe pass. A small Canvas 2D lens samples that cached view and draws its readout from the same traits used for the model. The beat clock runs at `120 × tempo` BPM and drives both the dance pose and its light and sound cues.
+
+The exported film keeps its own 24 fps timeline. The lens, dome, UI particles and live sound effects stay out of saved media.
 
 Three.js handles geometry and lighting. Canvas 2D puts text and charts in a fixed coordinate system. The build compiles the TypeScript to JavaScript and assembles static pages that run directly in a browser.
 
@@ -251,7 +268,7 @@ npm run build
 
 The [DOM type generator](src/dom-types.py) maps element IDs in the HTML templates to their native element types. It runs before compilation and type checking. Edit the templates to change these bindings.
 
-The checks cover [101 parser cases](parser-test/checks.mts), [six GitHub client cases](test/public.mts), [portrait and film rendering calls, including privacy controls](test/twin.mts), and [score repeatability](audio-test/generate.mts). The audio check writes `score.wav`. The canvas tests use a simulated context, so verify the actual film on a WebGL device too.
+The checks cover [101 parser cases](parser-test/checks.mts), [six GitHub client cases](test/public.mts), [motion, network isolation and audio controls](test/hardware.mts), [portrait and film rendering calls, including privacy controls](test/twin.mts), and [score repeatability](audio-test/generate.mts). The audio check writes `score.wav`. The canvas tests use a simulated context, so verify the actual film on a WebGL device too.
 
 <details>
 <summary><strong>Render the fictional year from the command line</strong></summary>
@@ -286,6 +303,8 @@ Expect 432 video frames at 24 fps, 720 × 1280 and about 18 seconds. A browser e
 | Bundle and assemble | [bundle.sh](bundle.sh), [build.py](src/build.py), [pages.py](src/pages.py) |
 | Import and summarize | [import.ts](src/import.ts), [isolate.html](src/isolate.html), [isolate.ts](src/isolate.ts), [reader.ts](src/reader.ts) |
 | Generate and animate | [art.ts](src/art.ts), [kin.ts](src/kin.ts), [play.ts](src/play.ts) |
+| Inspect the live rig | [blueprint.ts](src/blueprint.ts), [loupe.ts](src/loupe.ts), [dome.ts](src/dome.ts) |
+| Controls, impacts and sound effects | [hardware.ts](src/hardware.ts), [impacts.ts](src/impacts.ts), [tactileSynth.ts](src/tactileSynth.ts) |
 | Compose, play and score | [film.ts](src/film.ts), [player.ts](src/player.ts), [score.ts](src/score.ts) |
 | Public activity and games | [public.ts](src/public.ts), [twins.ts](src/twins.ts), [rush.ts](src/rush.ts) |
 

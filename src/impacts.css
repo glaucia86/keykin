@@ -1,0 +1,52 @@
+.kin-burst {
+  position:absolute;
+  pointer-events:none;
+  left:-12%;
+  top:-12%;
+  width:124%;
+  height:124%;
+  z-index:2;
+}
+#lead h1 span { display:inline-block }
+:is(#lead h1 span,#story h1).kin-pulse {
+  transform-origin:72% 85%;
+  animation:kin-kick 570ms ease-out;
+}
+@keyframes kin-kick {
+  0%,100% { transform:none }
+  14% { transform:translate(-.038em,-.105em) rotate(-2.2deg) scale(.97,1.06) }
+  36% { transform:translate(.015em,.032em) rotate(.9deg) scale(1.018,.965) }
+  58% { transform:translateY(-.03em) rotate(-.45deg) scale(.99,1.02) }
+  80% { transform:translateY(.008em) rotate(.1deg) }
+}
+:is(#pressD,#dance) { position:relative }
+:is(#pressD,#dance).kin-pulse::after {
+  content:"";
+  opacity:0;
+  position:absolute;
+  pointer-events:none;
+  inset:0;
+  border-radius:inherit;
+  box-shadow:0 0 0 2px var(--beat-ink),0 0 14px var(--beat-ink);
+  animation:kin-resonance 340ms ease-out both;
+}
+@keyframes kin-resonance {
+  from { transform:scale(.97); opacity:.72 }
+  to { transform:scale(1.15,1.35); opacity:0 }
+}
+:is(#halo,.orbit).kin-pulse::after {
+  content:"";
+  opacity:0;
+  pointer-events:none;
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:radial-gradient(var(--beat-ink) 1.3px,transparent 1.7px) 0 0/12px 12px;
+  mask-image:radial-gradient(transparent 20%,black 66%,transparent 96%);
+  animation:kin-grid 360ms ease-out both;
+}
+@keyframes kin-grid {
+  0% { transform:scale(.93); opacity:.04 }
+  25% { opacity:.33 }
+  100% { transform:scale(1.05); opacity:0 }
+}

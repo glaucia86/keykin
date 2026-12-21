@@ -1,0 +1,35 @@
+/* The transparent overlay shares the runner's square and flex alignment. */
+#arena .rushFx {
+  position: absolute;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+#rush.win {
+  border-color: #ffce56;
+  box-shadow: inset 0 0 0 3px #825017, inset 0 0 0 4px #ffdb80;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #rush.rushSheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 5px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(107deg, transparent 31%, #bd6705 40%, #ffdf6a 45%,
+      #fffefa 48%, #c5760c 52%, #ffe794 54%, transparent 69%) no-repeat;
+    background-size: 220% 100%;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    animation: rushChrome 680ms linear both;
+  }
+}
+
+@keyframes rushChrome {
+  from { background-position: 145% 0 }
+  to { background-position: -45% 0 }
+}

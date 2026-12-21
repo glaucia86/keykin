@@ -16,7 +16,11 @@ function openSetup(code = false) {
 }
 function showDesk() {
   if (!landing()) return;
+  resetLens();
+  crewSwap = null;
+  command = 0;
   document.body.classList.remove('atHome');
+  $('pause').before($('instruments'));
   $('exhibit').insertBefore(bg.canvas, $('artControls'));
   changed = true;
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -25,6 +29,8 @@ function showDesk() {
 function showHome() {
   if (!$('home')) return;
   document.body.classList.add('atHome');
+  resetLens();
+  $('stillness').before($('instruments'));
   $('demoToy').append(bg.canvas);
   since = -90;
   az = el = pointerX = pointerY = 0;
@@ -88,57 +94,29 @@ function initHome() {
   $('pressB').onclick = () => perform(1);
   $('pressS').onclick = () => perform(2);
   $('pressD').onclick = () => perform(3);
-  const syncMotion = () => {
-    $('stillness').innerHTML = frozen ? '[[filled/player-play]]' : '[[filled/player-pause]]';
-    $('stillness').ariaLabel = frozen ? 'Resume idle motion' : 'Pause idle motion';
-  };
-  $('stillness').onclick = () => {
-    $('pause').click();
-    syncMotion();
-  };
-  syncMotion();
+  $('stillness').onclick = () => $('pause').click();
   document.addEventListener('keydown', (e) => {
-    if (
-      !landing() ||
-      e.ctrlKey ||
-      e.metaKey ||
-      e.altKey ||
-      e.repeat ||
-      document.querySelector('dialog[open]')
-    )
-      return;
-    if (e.key === 'Escape') {
-      closeNav();
-      return;
-    }
-    if (
-      !inView ||
-      (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))
-    )
-      return;
-    const keys = ['pressB', 'pressS', 'pressD'] as const;
-    const i = ['b', 's', 'd'].indexOf(e.key.toLowerCase()),
-      id = keys[i];
-    if (id) {
-      perform(i + 1);
-      if (!reduceMotion.matches)
-        $(id).animate([{ transform: 'translateY(4px)' }, { transform: 'translateY(0px)' }], {
-          duration: 230,
-        });
-    }
+    if (landing() && e.key === 'Escape') closeNav();
   });
   const all = Array.from($('castKeys').querySelectorAll('button'));
   all.forEach(
     (button, i) =>
       (button.onclick = () => {
+        tactileSynth.thock(i);
+        crewSwap = reduceMotion.matches ? null : { from: crew[pal], start: artTime };
         pal = i;
         az = el = 0;
         changed = true;
         since = -90;
         all.forEach((btn, j) => btn.setAttribute('aria-pressed', String(i === j)));
         bg.canvas.ariaLabel = crew[pal].name + '. Tap to say hello. Drag to turn.';
-        if (!reduceMotion.matches) perform(2);
-        $('stage').scrollIntoView({ behavior: reduceMotion.matches ? 'instant' : 'smooth', block: 'center' });
+        command = 0;
+        const stage = $('stage').getBoundingClientRect();
+        if (stage.top < 0 || stage.bottom > innerHeight)
+          $('stage').scrollIntoView({
+            behavior: reduceMotion.matches ? 'instant' : 'smooth',
+            block: 'center',
+          });
       }),
   );
   const observer = new IntersectionObserver((entries) => {

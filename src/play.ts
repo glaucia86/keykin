@@ -1,88 +1,169 @@
-// Pointer gestures are limited to the character canvas. No listeners read typed prompts.
+// Only normalized gaze targets leave the viewport handler. Gestures stay on the canvas.
 let command = 0,
   since = -99,
   pointerX = 0,
   pointerY = 0,
   pairTime = 0,
   friendPose = 0;
-let keySound: AudioContext | undefined;
+let crewSwap: { from: Kin; start: number } | null = null;
+let lastActivity = performance.now(),
+  idleTapped = false,
+  lastBeat = -1;
+let lastPose = -1;
+let targetX = 0,
+  targetY = 0;
 let guest: Kin | null = null;
 function kin(): Kin {
   return landing() ? crew[pal] : traits(s, light);
 }
-function playBeep(k: Kin, mode: number) {
-  try {
-    keySound ||= new (window.AudioContext || window.webkitAudioContext)();
-    const a = keySound;
-    a.resume().catch(() => {});
-    const notes = mode === 1 ? [0, 7, 12] : mode === 2 ? [4, 7, 12, 16] : [0, 12, 7, 9, 12, 16, 7, 12];
-    notes.forEach((half, i) => {
-      const start = a.currentTime + 0.012 + (i * 0.092) / k.tempo,
-        q = a.createOscillator(),
-        gain = a.createGain();
-      q.type = 'triangle';
-      const hz = 310 * Math.pow(2, (half + (k.nameId % 9)) / 12);
-      q.frequency.value = hz;
-      q.frequency.exponentialRampToValueAtTime(hz * 1.14, start + 0.095);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.091, start + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.173);
-      q.connect(gain).connect(a.destination);
-      q.start(start);
-      q.stop(start + 0.19);
-    });
-  } catch {}
+function impact(kind: KinImpact['kind'], beat = 0, x = 0.5, y = 0.44) {
+  bg.canvas.dispatchEvent(
+    new CustomEvent<KinImpact>('kin:impact', {
+      bubbles: true,
+      detail: { kind, beat, x, y },
+    }),
+  );
 }
+
+function activity() {
+  lastActivity = performance.now();
+  idleTapped = false;
+}
+
 function perform(mode: number) {
+  activity();
+  crewSwap = null;
   command = mode;
-  since = performance.now() * 0.001;
+  lastBeat = -1;
+  since = artTime;
   changed = true;
-  playBeep(kin(), mode);
+  tactileSynth.action(kin(), mode);
+  if (mode === 2) impact('spin');
 }
+
 function motion() {
-  $('pause').innerHTML = frozen ? '[[filled/player-play]]' : '[[filled/player-pause]]';
-  $('pause').ariaLabel = frozen ? 'Resume idle motion' : 'Pause idle motion';
+  const buttons = [$('pause')];
+  if ($('home')) buttons.push($('stillness'));
+  for (const button of buttons) {
+    button.innerHTML = frozen ? '[[filled/player-play]]' : '[[filled/player-pause]]';
+    button.ariaLabel = frozen ? 'Resume idle motion' : 'Pause idle motion';
+  }
+  changed = true;
 }
+
 function animate(now: number) {
   requestAnimationFrame(animate);
   if (noGpu || document.hidden || rendering) return;
-  if ($('pairing').open) {
-    if (now - pairTime > (reduceMotion.matches ? 220 : 63) && now * 0.001 - friendPose < 3.2) {
+  const modal = document.querySelector('dialog[open]');
+  if (modal || (landing() && !inView)) {
+    activity();
+    $('loupe').hidden = true;
+    if (
+      $('pairing').open &&
+      now - pairTime > (reduceMotion.matches ? 220 : 63) &&
+      now * 0.001 - friendPose < 3.2
+    ) {
       pairTime = now;
       paintPair($('duet'), now * 0.001 - friendPose);
     }
+    if (!scanning || modal !== $('setup')) return;
+  }
+
+  const dome = advanceDome(now);
+  const elapsed = max(0, now - lastDraw);
+  lastDraw = now;
+  if (!frozen || command || crewSwap) artTime += min(200, elapsed) * 0.001;
+
+  // A single exposure drives all the joints, including an action that
+  // began between two frames. Orbit, the lens and the dome are continuous.
+  const t = motionClock(artTime);
+  const age = max(0, t - motionClock(since));
+  const swap = crewSwap ? max(0, t - motionClock(crewSwap.start)) : undefined;
+  if (command && age >= 3.15) command = 0;
+  const newPose = lastPose !== t;
+  const next = changed || newPose;
+  if (!next && (!inspecting() || scanning || (!lensDirty && !$('loupe').hidden))) return;
+  const context = scanning ? canvasContext($('scanToy')) : bg,
+    f = context.canvas,
+    box = f.getBoundingClientRect();
+  const size = scanning ? 420 : min(1050, Math.round(box.width * min(devicePixelRatio || 1, 1.8)));
+  if (size < 4) return;
+  const k = crewSwap && swap !== undefined && swap < 0.33 ? crewSwap.from : kin();
+  if (!next) {
+    drawLoupe(k, box);
     return;
   }
-  if (document.querySelector('dialog[open]') || (landing() && !inView && !changed)) return;
-  const age = now * 0.001 - since;
-  if (!changed && ((frozen && age > 3.15) || now - lastDraw < 35)) return;
-  if (!frozen || age < 3.15) artTime += min(130, now - lastDraw) * 0.001;
-  const f = bg.canvas,
-    box = f.getBoundingClientRect();
-  const size = min(1050, Math.round(box.width * min(devicePixelRatio || 1, 1.8)));
-  if (size < 4) return;
   if (f.width !== size || f.height !== size) {
     f.width = size;
     f.height = size;
   }
+  if (newPose) {
+    const easing = stepped ? 0.48 : 0.14;
+    pointerX += (targetX - pointerX) * easing;
+    pointerY += (targetY - pointerY) * easing;
+  }
+  const quiet = (now - lastActivity) / 1000 - 8;
+  const tapAge =
+    !frozen &&
+    !reduceMotion.matches &&
+    !scanning &&
+    !drag &&
+    document.hasFocus() &&
+    box.bottom > 0 &&
+    box.top < innerHeight &&
+    quiet >= 0 &&
+    quiet <= 1.65
+      ? motionClock(quiet)
+      : undefined;
+  const contact = tapAge !== undefined && tapAge >= 2 / 3 && !idleTapped;
   try {
-    const out = kinView(kin(), {
+    const out = kinView(k, {
       w: size,
       h: size,
-      t: artTime,
+      t,
       launch: landing(),
+      live: true,
+      dome,
+      swap,
+      tapAge,
       yaw: az,
       pitch: el,
       mode: command,
       age,
       look: pointerX,
       tilt: pointerY,
+      inspect: !scanning && inspecting() ? blueprint : undefined,
+      contactPoint: contact
+        ? (x, y) => {
+            idleTapped = true;
+            impact('tap', 0, x, y);
+            tactileSynth.tap();
+          }
+        : undefined,
     });
-    bg.clearRect(0, 0, size, size);
-    bg.drawImage(out, 0, 0);
+    context.clearRect(0, 0, size, size);
+    context.drawImage(out, 0, 0);
+    if (!scanning && inspecting()) {
+      lensDirty = true;
+      drawLoupe(k, box);
+    }
+    if (!scanning && command === 1 && age >= 0.25 && lastBeat < 0) {
+      lastBeat = 0;
+      impact('boop');
+    } else if (!scanning && command === 3 && age < 3) {
+      const beat = Math.floor(age * 2 * k.tempo + 1e-8);
+      if (beat !== lastBeat) {
+        lastBeat = beat;
+        impact('dance', beat);
+        if (beat) tactileSynth.dance(k, beat);
+      }
+    }
+    if (swap !== undefined && swap >= 1.6) crewSwap = null;
     if (landing()) $('still').hidden = true;
   } catch {
     noGpu = true;
+    resetLens();
+    $('scanToy').hidden = true;
     $('duoOpen').hidden = true;
     if ($('home')) {
       for (const id of ['deck', 'playRush', 'homeBook', 'findTwin'] as const) $(id).hidden = true;
@@ -104,7 +185,7 @@ function animate(now: number) {
         true;
     $('save').disabled = $('watch').disabled = true;
   }
-  lastDraw = now;
+  lastPose = t;
   changed = false;
 }
 function artHandlers() {
@@ -112,38 +193,87 @@ function artHandlers() {
   new ResizeObserver(() => {
     changed = true;
   }).observe(f);
+  reduceMotion.addEventListener('change', (e) => {
+    frozen = e.matches;
+    targetX = targetY = pointerX = pointerY = 0;
+    crewSwap = null;
+    command = 0;
+    activity();
+    motion();
+  });
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      activity();
+      if (e.pointerType === 'touch' || frozen || reduceMotion.matches) return;
+      targetX = 2 * clamp01(e.clientX / innerWidth) - 1;
+      targetY = 1 - 2 * clamp01(e.clientY / innerHeight);
+    },
+    { passive: true },
+  );
+  for (const event of ['pointerdown', 'keydown', 'scroll', 'focus', 'blur'] as const)
+    window.addEventListener(event, activity, { passive: true });
+  document.addEventListener('visibilitychange', activity);
+  window.addEventListener('blur', () => {
+    drag = null;
+    targetX = targetY = 0;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (
+      noGpu ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      e.repeat ||
+      e.defaultPrevented ||
+      document.querySelector('dialog[open]') ||
+      (landing() && !inView) ||
+      (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))
+    )
+      return;
+    const i = ['b', 's', 'd'].indexOf(e.key.toLowerCase());
+    if (i < 0) return;
+    const id = (landing() ? (['pressB', 'pressS', 'pressD'] as const) : (['boop', 'spin', 'dance'] as const))[
+      i
+    ];
+    perform(i + 1);
+    tactileSynth.thock(i);
+    if (!reduceMotion.matches)
+      $(id).animate([{ transform: 'translateY(4px)' }, { transform: 'translateY(0px)' }], { duration: 230 });
+  });
   f.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
     f.setPointerCapture(e.pointerId);
+    if (inspecting()) {
+      positionLens(e);
+      return;
+    }
     drag = { x: e.clientX, y: e.clientY, az, el, moved: false };
   };
   f.onpointermove = (e) => {
-    const r = f.getBoundingClientRect();
-    pointerX = 2 * clamp01((e.clientX - r.left) / r.width) - 1;
-    pointerY = 1 - 2 * clamp01((e.clientY - r.top) / r.height);
-    if (drag) {
-      const dx = e.clientX - drag.x,
-        dy = e.clientY - drag.y;
-      if (Math.hypot(dx, dy) > 5) drag.moved = true;
-      az = drag.az + dx * 0.009;
-      el = min(0.47, max(-0.44, drag.el - dy * 0.005));
+    if (!drag || !e.isPrimary || inspecting()) return;
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 5) drag.moved = true;
+    az = drag.az + dx * 0.009;
+    el = min(0.47, max(-0.44, drag.el - dy * 0.005));
+    changed = true;
+  };
+  f.onpointerup = (e) => {
+    if (!e.isPrimary) return;
+    if (drag && !drag.moved && !inspecting()) {
+      tactileSynth.thock();
+      perform(1);
     }
-    changed = true;
-  };
-  f.onpointerleave = () => {
-    pointerX = pointerY = 0;
-    changed = true;
-  };
-  f.onpointerup = () => {
-    if (drag && !drag.moved) perform(1);
     drag = null;
   };
-  f.onpointercancel = () => {
+  f.onpointercancel = f.onlostpointercapture = () => {
     drag = null;
   };
   f.onkeydown = (e) => {
-    if (e.key === ' ' || e.key === 'Enter') {
+    if (e.key === 'Enter') {
       e.preventDefault();
-      perform(1);
+      if (!e.repeat) perform(1);
     }
     if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
       e.preventDefault();
@@ -153,7 +283,12 @@ function artHandlers() {
   };
   $('pause').onclick = () => {
     frozen = !frozen;
-    if (frozen) since = -90;
+    if (frozen) {
+      command = 0;
+      since = -90;
+      crewSwap = null;
+      targetX = targetY = 0;
+    }
     motion();
   };
   motion();
@@ -192,7 +327,7 @@ function artHandlers() {
   $('duet').onclick = () => {
     if (!guest) return;
     startPair('');
-    playBeep(guest, 1);
+    tactileSynth.action(guest, 1);
   };
   $('theirCode').onkeydown = (e) => {
     if (e.key === 'Enter') $('addKin').click();
@@ -205,7 +340,7 @@ function artHandlers() {
     }
     guest = candidate;
     startPair('Paired. Your duo poster includes the characters and their names.');
-    playBeep(guest, 3);
+    tactileSynth.action(guest, 3);
   };
   $('duetSave').onclick = () => {
     if (!guest) return;

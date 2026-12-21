@@ -1,5 +1,7 @@
 // Keykin • procedural toy and camera rig. All materials and motion are generated locally.
 import * as T from 'three';
+import { createDome } from './dome';
+import { createBlueprint } from './blueprint';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 declare global {
@@ -17,10 +19,18 @@ declare global {
     pose?: boolean;
     launch?: boolean;
     avatar?: boolean;
+    // Live controls are intentionally absent from film and portrait calls.
+    live?: boolean;
+    dome?: number;
+    inspect?: HTMLCanvasElement;
+    swap?: number;
+    tapAge?: number;
+    contactPoint?: (x: number, y: number) => void;
   }
   function kinView(spec: Kin, options?: KinViewOptions): HTMLCanvasElement;
   interface Window {
     kinView: typeof kinView;
+    kinSymbol: (key: number) => string;
   }
 }
 
@@ -47,7 +57,7 @@ void main(){
 }`;
 const pixel = `
 uniform vec3 paint;
-uniform float finish,gloss,kind,clockT,wake,blink,mood,style,look,happy,tilt;
+uniform float finish,gloss,kind,inspectFace,wake,blink,mood,style,look,happy,tilt;
 uniform vec3 lamp;
 varying vec3 N,P,V;varying vec2 U;
 float box(vec2 p,vec2 b,float r){
@@ -110,6 +120,16 @@ void main(){
    vec3 emit=m*mix(glow,vec3(1),.29)+glow*.28*exp(-11.*abs(l));
    emit+=vec3(1.,.244,.196)*(1.-smoothstep(-.01,.01,blush))*.87;
    rgb+=emit*(1.-grid*.12)+.013*(1.-grid);
+   if(inspectFace>0.){
+    // Reuse the signed distance to the actual expression. Both outlines
+    // follow the eyes through every look, wink and blink.
+    float edgeWidth=max(.006, fwidth(l));
+    float outline=1.-smoothstep(.006,.006+edgeWidth,abs(l));
+    float halo=1.-smoothstep(.003,.003+edgeWidth,abs(l-.063));
+    rgb=vec3(.04,.16,.39)+vec3(.05,.62,.79)*(m*(1.-grid*.48)+halo*.63);
+    rgb+=outline*vec3(.87,1.,.96);
+    rgb+=vec3(.92,.54,.03)*(1.-smoothstep(.004,.016,abs(blush)));
+   }
   }
  }
  if(kind==2.){
@@ -139,7 +159,7 @@ function mat(color: string, f = 0.42, n = 32, kind = 0) {
     kind: { value: kind },
     lamp: { value: vec('#8ffcff') },
     blink: { value: 0 },
-    clockT: { value: 0 },
+    inspectFace: { value: 0 },
     mood: { value: 0 },
     wake: { value: 0 },
     look: { value: 0 },
@@ -338,12 +358,13 @@ function buildToy(spec: Kin) {
   const cn = cap.geometry.attributes.normal;
   for (let i = 0; i < a.count; i++)
     cn.setY(i, cn.getY(i) + 0.28 * (a.getX(i) * cn.getX(i) + a.getZ(i) * cn.getZ(i)));
-  const symbol = ['>_', '{ }', '/ /', '+ +', '< >', '*'][spec.key];
+  const symbol = window.kinSymbol(spec.key);
   print(key, symbol, 0, 0.265, 0.533, 0.84, 0.292, ink, -0.144);
   print(key, symbol, 0, 0.464, 0, 1.02, 0.68, ink, -PI / 2);
   const arms: T.Group[] = [],
     legs: T.Group[] = [],
-    ears: T.Group[] = [];
+    ears: T.Group[] = [],
+    gloves: T.Group[] = [];
   for (const side of [-1, 1]) {
     const ear = group(helmet, side * 1.405, 0.034, -0.16);
     ears.push(ear);
@@ -388,6 +409,7 @@ function buildToy(spec: Kin) {
     disc(wrist, steel, 0, -0.08, 0, 0.2, 0.094, 'y');
     disc(wrist, accent, 0, -0.146, 0, 0.235, 0.102, 'y');
     const glove = group(wrist, 0, -0.355, 0.01);
+    gloves.push(glove);
     sphere(glove, white, 0, 0, 0, 0.249, 0.247, 0.231);
     for (let j = -1; j < 2; j++) {
       const digit = block(glove, white, 0, -0.18 + 0.04 * abs(j), j * 0.137, 0.325, 0.34, 0.163, 0.081, 3);
@@ -415,7 +437,7 @@ function buildToy(spec: Kin) {
   block(plug, steel, 0, 0.412, 0, 0.245, 0.234, 0.158, 0.038);
   block(plug, dark, 0, 0.511, 0, 0.154, 0.069, 0.079, 0.027);
   print(plug, '+', 0, 0.135, 0.144, 0.429, 0.219, cream);
-  return { root, torso, head, key, legs, arms, ears, tail, face, pieces };
+  return { root, torso, head, key, legs, arms, ears, gloves, tail, face, pieces };
 }
 function createStudio() {
   const gl = new T.WebGLRenderer({
@@ -428,6 +450,9 @@ function createStudio() {
   gl.setPixelRatio(1);
   const world = new T.Scene(),
     camera = new T.PerspectiveCamera(35, 1, 0.034, 100);
+  const rig = new T.Scene();
+  world.add(rig);
+  let cover: T.Group | undefined, blueprint: ReturnType<typeof createBlueprint> | undefined;
   const shadowTex = document.createElement('canvas');
   shadowTex.width = shadowTex.height = 192;
   const b = context2d(shadowTex),
@@ -478,7 +503,7 @@ function createStudio() {
       '_',
     );
     if (!actor || identity !== key) {
-      if (actor) world.remove(actor.root);
+      if (actor) rig.remove(actor.root);
       if (!resident.has(key) && resident.size >= 2) {
         // A duo alternates between two cached models. Evict the oldest on a miss.
         for (const [id, model] of resident) {
@@ -493,7 +518,7 @@ function createStudio() {
       }
       actor = resident.get(key) ?? buildToy(spec);
       resident.set(key, actor);
-      world.add(actor.root);
+      rig.add(actor.root);
       identity = key;
     }
     const { root, torso, head, key: top, legs, arms, ears, tail, face } = actor;
@@ -522,6 +547,9 @@ function createStudio() {
       lens = 35,
       offsetY = 0,
       bank = 0;
+    let stretch = 1,
+      reach = 0,
+      knock = 0;
     if (film || pose) {
       if (t < 2.5) {
         const pending = 1 - smooth(t / 2.49);
@@ -632,7 +660,14 @@ function createStudio() {
         burst = age;
       }
       if (mode === 2 && age < 1.62) {
-        spin += TAU * pop(age / 1.45);
+        if (opt.live) {
+          // Anticipation, fast rotation, then a soft brake at exactly one turn.
+          spin += TAU * smooth((age - 0.1) / 0.95);
+          stretch +=
+            0.19 * sin(PI * smooth((age - 0.1) / 0.95)) -
+            0.12 * sin(PI * clamp(age / 0.23)) -
+            0.09 * sin(PI * clamp((age - 0.9) / 0.33));
+        } else spin += TAU * pop(age / 1.45);
         waveL = 1.42;
         wave = 1.42;
         jump += 0.37 * sin((PI * age) / 1.62);
@@ -665,6 +700,7 @@ function createStudio() {
         nod = 0.12;
       }
       if (mode === 3 && age < 3) {
+        if (opt.live) phase = age * TAU * 2 * rhythm;
         stride = 0.82 * sin(phase);
         waveL = 1.65 + 0.58 * cos(phase);
         wave = 1.65 - 0.58 * cos(phase);
@@ -674,6 +710,57 @@ function createStudio() {
         burst = age;
       }
     }
+    if (opt.live) {
+      // Pose time is stepped by the caller. The orbit stays on the display clock.
+      roll -= 0.085 * look;
+      nod -= 0.075 * tilt;
+      if (opt.tapAge !== undefined) {
+        const a = opt.tapAge;
+        reach = smooth(a / 0.5) * (1 - smooth((a - 0.92) / 0.64));
+        knock = Math.exp(-((a - 0.67) ** 2) / 0.011);
+        bow += 0.12 * reach;
+        nod -= 0.16 * reach;
+        roll -= 0.1 * reach;
+        stride *= 1 - reach;
+      }
+      if (opt.swap !== undefined) {
+        // The two rigs exchange offscreen. Release the spring, fall under
+        // constant acceleration, then dissipate energy at the contact patch.
+        const a = opt.swap,
+          land = a - 0.75;
+        if (a < 0.33) {
+          const squeeze = sin(PI * clamp(a / 0.16));
+          const lift = clamp((a - 0.11) / 0.22);
+          stretch += 0.22 * lift - 0.21 * squeeze;
+          jump += 7 * lift * (1.25 - 0.25 * lift);
+        } else if (land < 0) {
+          const fall = clamp((a - 0.33) / 0.42);
+          jump += 7 * (1 - fall * fall);
+          stretch += 0.15 * fall;
+          roll += 0.24 * (1 - fall);
+        } else {
+          const decay = Math.exp(-6 * land);
+          stretch -= 0.24 * decay * cos(22 * land);
+          jump += 0.42 * decay * abs(sin(12 * land));
+        }
+      }
+      // Leave room above the key in both live framings.
+      distance = Math.max(distance, opt.launch ? 9.54 : 9.1);
+      if (opt.dome) {
+        const k = opt.dome;
+        distance += (10.6 - distance) * k;
+        aim += (2 - aim) * k;
+        up += (1.2 - up) * k;
+      }
+    }
+    if (opt.dome) {
+      if (!cover) {
+        cover = createDome();
+        world.add(cover);
+      }
+      cover.visible = true;
+      cover.position.y = 6.8 * (1 - opt.dome);
+    } else if (cover) cover.visible = false;
     const blink = 1 - 0.935 * pow(max(0, cos(t * 2.17 + 2.19)), 128);
     const uniforms = face.uniforms;
     uniforms.mood.value = mood;
@@ -682,7 +769,9 @@ function createStudio() {
     uniforms.happy.value = smile;
     uniforms.look.value = film ? 0.58 * sin(t * 3) : look;
     uniforms.tilt.value = tilt;
-    root.position.set(0, jump, 0);
+    const width = 1 / Math.sqrt(stretch);
+    root.scale.set(width, stretch, width);
+    root.position.set(0, jump, reach * 0.37);
     root.rotation.set(bow, spin, roll * 0.24, 'YXZ');
     torso.rotation.set(0.036 * sin(t * 2.28), 0.03 * sin(phase * 0.24), roll * 0.53);
     torso.position.y = 1.172 + 0.024 * sin(phase * 0.17) - 0.056 * press;
@@ -701,6 +790,11 @@ function createStudio() {
         -0.22 * sign,
         sign * (0.34 + (j === 1 ? wave : waveL)),
       );
+      if (j === 1 && reach) {
+        // Lift the glove in front of the visor. The wrist kicks out on contact.
+        arms[j].rotation.x += (-1.85 - 0.28 * knock - arms[j].rotation.x) * reach;
+        arms[j].rotation.z += (0.58 - arms[j].rotation.z) * reach;
+      }
       ears[j].rotation.x = 0.05 * cos(t * 2.64 + j);
       const sh = contact[j + 1],
         xx = sign * 0.53;
@@ -709,8 +803,8 @@ function createStudio() {
       sh.material.opacity = 0.39 * (1 - clamp(jump * 1.69)) * (1 - 0.52 * abs(stride));
     }
     contact[0].position.set(0.17, -0.112, -0.13);
-    contact[0].scale.set(5.19, 2.8, 1);
-    contact[0].material.opacity = 0.31 - 0.13 * jump;
+    contact[0].scale.set(5.19 * width, 2.8 * width, 1);
+    contact[0].material.opacity = max(0, 0.31 - 0.13 * jump + 0.4 * (width - 1));
     for (let i = 0; i < debris.length; i++) {
       const o = debris[i],
         k = burst - (0.22 * ((i * 123) % 17)) / 17;
@@ -736,10 +830,24 @@ function createStudio() {
     camera.clearViewOffset();
     if (offsetY) camera.setViewOffset(w, h, 0, offsetY * h, w, h);
     camera.updateProjectionMatrix();
+    if (opt.inspect) {
+      blueprint ??= createBlueprint(gl);
+      uniforms.inspectFace.value = 1;
+      try {
+        blueprint(rig, camera, opt.inspect, face);
+      } finally {
+        uniforms.inspectFace.value = 0;
+      }
+    }
     gl.render(world, camera);
+    if (opt.contactPoint) {
+      const p = actor.gloves[1].getWorldPosition(new T.Vector3()).project(camera);
+      opt.contactPoint((p.x + 1) / 2, (1 - p.y) / 2);
+    }
     return gl.domElement;
   };
 }
+window.kinSymbol = (key) => ['>_', '{ }', '/ /', '+ +', '< >', '*'][key];
 let studio: ReturnType<typeof createStudio> | undefined;
 window.kinView = (spec, options) => {
   if (!studio) studio = createStudio();

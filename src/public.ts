@@ -10,6 +10,7 @@ async function githubActivity(
   start: string,
   end: string,
   signal?: AbortSignal,
+  request: typeof fetch = fetch,
 ): Promise<PublicActivity> {
   const login = typeof handle === 'string' ? handle.trim().replace(/^@/, '') : '';
   if (!/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(login) || login.includes('--')) {
@@ -44,7 +45,7 @@ async function githubActivity(
     url.searchParams.set('q', 'is:public ' + filters);
     url.searchParams.set('per_page', '1');
     try {
-      const res = await fetch(url.href, {
+      const res = await request(url.href, {
         method: 'GET',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
