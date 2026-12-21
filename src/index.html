@@ -18,6 +18,8 @@
   </button>
   <div class="readout" role="status"><span>SANDBOX: connect-src 'none' • 0 BYTES SENT</span><span class="traffic" hidden></span></div>
 </template>
+<div id="gpuStatus" role="status" hidden>3D paused · Waiting for graphics to recover</div>
+<div id="soundHint" role="status" hidden>Sound off · Tap for tactile clicks</div>
 <canvas id="loupe" width="360" height="360" aria-hidden="true" hidden></canvas>
 /*HOME*/
 /*TWINS*/
@@ -29,7 +31,7 @@
 <div id="hero">
 <section id="story">
 <div class="eyebrow"><i></i><span id="edition">2026 &nbsp; / &nbsp; CODEX RECAP</span></div>
-<h1>Meet <br><span id="first"></span><span class="period">.</span></h1>
+<h1>Meet <br><span id="first">Piko</span><span class="period">.</span></h1>
 <p id="storyText"></p>
 <div class="actions"><button class="solid" id="watch">[[filled/player-play]] <b id="watchText">Play film</b></button><button id="arcade" title="Play Key Rush"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" style="stroke-width:2"><path d="M4 8c1-4 4-3 8-3s7-1 8 3l2 9q-1 5-7-1H9q-6 6-7 1zM6 10.5h5m-2.5-2.5v5m7-2h.1m2.3-2h.1"/></svg>Key Rush</button><button class="outline" id="save" aria-label="Save and share" title="Save and share">[[download]]<span>Save &amp; share</span></button></div>
 <div class="smallRow"><button id="pair">[[terminal-2]] Pair up</button><button id="yearbook">My yearbook</button><button id="duoOpen">[[brand-github]] GitHub duo</button><button id="settings">[[adjustments-horizontal]] Film settings</button><button id="startAgain" hidden>[[x]] Clear data</button></div>
@@ -39,17 +41,35 @@
 <p id="gpuNote" hidden>Try a browser with WebGL 2 for the interactive character.</p><div id="sourceDetails" hidden><div id="importNav" hidden><span id="sourceLabel"></span><button id="refresh" hidden>[[refresh]] Refresh</button></div><span id="fileNotice"></span></div>
 </section>
 <section id="exhibit" aria-label="Play with your character">
+<div id="benchTools" role="group" aria-label="Stage settings">
+  <div id="benchLight" class="rocker" role="group" aria-label="Bench lighting">
+    <button id="daylight" title="Daylight" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>Daylight</button>
+    <button id="night" title="3AM Deploy" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>3AM</button>
+  </div>
+  <button id="explode" aria-pressed="false" aria-keyshortcuts="E" title="Exploded View · Press E"><kbd>E</kbd>Exploded View</button>
+</div>
+<div id="workbench">
 <div class="orbit" aria-hidden="true"></div><div class="deco" aria-hidden="true">
 <svg viewBox="0 0 620 500" fill="none"><path d="M60 121Q86 119 88 79Q92 119 118 121Q92 123 88 161Q86 123 60 121Z" fill="#ffb512"/>
 <path d="M502 295Q526 292 528 262Q530 292 554 295Q530 298 528 328Q526 298 502 295Z" fill="#354cff"/>
 <path d="M56 335q5-25 14-44m11 34 13-13" stroke="#ff6946" stroke-width="8" stroke-linecap="round"/>
 <path d="M473 87q43 3 58-35m-25 40q20 5 54-12" stroke="#ffb612" stroke-width="7" stroke-linecap="round"/></svg></div>
 <canvas id="figure3d" width="840" height="840" tabindex="0" role="button" aria-label="Tap to say hello. Drag to turn, or use the arrow keys."></canvas>
+<canvas id="callouts" aria-label="How your Keykin fits together" role="img" hidden></canvas>
+</div>
 <div id="artControls" role="group" aria-label="Play with your character">
+<div class="playKeys">
 <button id="boop" aria-keyshortcuts="B" title="Press B to boop"><kbd>B</kbd>Boop</button><button id="spin" aria-keyshortcuts="S" title="Press S to spin"><kbd>S</kbd>Spin</button><button id="dance" aria-keyshortcuts="D" title="Press D to dance"><kbd>D</kbd>Dance</button>
-<div id="instruments"><button id="clockKey" title="Switch to smooth motion" aria-label="12 fps stop motion" aria-pressed="true"><i></i><span>12fps</span></button>
-<button id="xray" aria-label="X-Ray" aria-pressed="false" aria-keyshortcuts="Space" title="X-Ray · Hold Space or toggle and drag">[[zoom-scan]] X-Ray</button></div>
-<button id="pause" aria-label="Pause motion">[[filled/player-pause]]</button><button id="dress" title="Switch colors" aria-label="Switch colors"><span></span></button></div>
+<button id="pause" aria-label="Pause motion">[[filled/player-pause]]</button><button id="dress" title="Switch colors" aria-label="Switch colors"><span></span></button>
+</div>
+<div id="instruments">
+  <div id="clockKey" class="rocker" role="group" aria-label="Animation speed">
+    <button id="fps12" title="12fps · Stop motion" aria-pressed="true"><i aria-hidden="true"></i>12fps</button>
+    <button id="fps60" title="60fps · Smooth motion" aria-pressed="false"><i aria-hidden="true"></i>60fps</button>
+  </div>
+  <button id="xray" aria-label="X-Ray" aria-pressed="false" aria-keyshortcuts="Space" title="X-Ray · Hold Space or toggle and drag">[[zoom-scan]]<span>X-Ray<small class="keyHint">Hold Space</small><small class="tapHint">Tap X-Ray</small></span></button>
+</div>
+</div>
 </section>
 </div>
 <section id="stats" aria-label="Activity highlights"></section>
@@ -79,7 +99,9 @@
 <dialog id="pairing"><button class="close" aria-label="Close">[[x]]</button>
 <div class="tag">PLAYDATE</div><h2>Two of a kind.</h2>
 <p>Send a friend your Kin Code. It recreates your character’s look and rhythm without sharing exact counts, dates or a username.</p>
-<button id="copyKin" aria-label="Copy my Kin Code"><span>Your code</span> <b id="yourCode"></b> [[copy]]</button>
+<div class="kinLinks"><button id="copyKin" aria-label="Copy my Kin Code"><span>Your code</span> <b id="yourCode"></b> [[copy]]</button>
+<button id="copyKinLink" aria-live="polite">Copy link</button></div>
+<small class="linkNotice">Opening a link lets the site host see the six-character code.</small>
 <button id="sendKin">[[share]] Send character to phone</button>
 <canvas id="duet" width="760" height="476" aria-label="Two Keykins on a shared stage"></canvas>
 <div id="cast"></div>
@@ -87,17 +109,50 @@
 <p id="pairStatus" role="status"></p><div class="inline"><button id="duetSave" class="outline">[[download]] Save together</button><button id="visitor">Try a guest</button></div>
 </dialog>
 /*FORM*/
-<dialog id="privacy"><button class="close" aria-label="Close">[[x]]</button>
-<div class="tag">PRIVACY</div><h2>Yours to keep.</h2>
-<div class="airPanel"></div>
-<p>The reader always blocks network connections. Switch on Local Air-Gap to block optional GitHub requests too. The zero-byte reading applies to the sandbox alone.</p>
-<p>Select a sessions folder to count local tokens. Session files can contain private messages, project paths and code. Only matching Codex log files are opened. Choose the sessions folder on a device you trust.</p>
-<p>The file reader runs in an isolated browser worker with network connections blocked. It inspects the logs locally, discards unrelated events and returns monthly totals, day counts, relative intensity levels and coverage information, plus available aggregate input, cache and output counts. You can disconnect from the internet before choosing a folder.</p>
-<p>Refresh uses your selected folder while this tab is open in a supported browser. Clear data to release the selection and remove results. Browser-managed permissions may be revoked from your site settings.</p>
-<p>Film settings lets you hide numbers. Your generated character and its code can still be recognizable. Check your export before posting.</p>
-<p>GitHub is optional. Only requesting a GitHub lookup sends the entered handle and selected dates to GitHub, along with your IP. An avatar is loaded only if you request it. No private repositories or GitHub credentials are used.</p>
-<p>This studio uses no analytics or browser storage. The web host may log visits. Closing this page leaves any downloaded files intact.</p>
-<button class="solid" id="clearData" hidden>Clear data</button> <button class="outline" id="reset">[[refresh]] Reset film settings</button>
+<dialog id="privacy" aria-label="Privacy">
+  <div class="modalHead">
+    <div class="tag">[[shield-lock]] Privacy</div>
+    <button class="close" aria-label="Close">[[x]]</button>
+  </div>
+  <h2>Yours to keep.</h2>
+  <ul class="localBadges" aria-label="Import privacy">
+    <li>[[shield-check]] 100% local worker</li>
+    <li>[[lock]] Zero storage</li>
+    <li>[[check]] Offline verifiable</li>
+  </ul>
+  <p>Keykin keeps your import in this tab’s memory. It never uploads your logs or saves them in browser storage.</p>
+  <div class="airPanel"></div>
+  <p class="muted">The zero-byte reading covers the offline reader only. Switch on <b>Local air-gap</b> to block optional GitHub requests too.</p>
+  <details>
+    <summary>What can Keykin read? [[chevron-down]]</summary>
+    <p>Use a trusted device and build. Logs can contain private messages, paths, code and secrets. Select <b>2026</b> or <b>sessions</b>, never the entire <b>.codex</b> folder.</p>
+    <p>The page can see filenames and relative paths in your selection. It passes only matching Codex rollout files to a temporary worker. The worker discards unrelated events.</p>
+    <p>The worker returns progress, errors, monthly totals, day and file counts, relative activity and coverage warnings. It includes uncached input, cached input and output totals when available.</p>
+  </details>
+  <details>
+    <summary>How can I verify it offline? [[chevron-down]]</summary>
+    <p>Load the page, disconnect from the internet and import a folder or paste daily totals. You can check the Network and Storage panels in your browser’s developer tools.</p>
+    <p>The reader runs in a sandboxed frame with <code>connect-src 'none'</code>. The frame exchanges data with the page through a private <code>MessageChannel</code>. The zero-byte display describes this policy. It does not measure all browser traffic.</p>
+  </details>
+  <details>
+    <summary>What goes online? [[chevron-down]]</summary>
+    <p>Keykin uses no analytics. The web host may log your IP address and requests, including a Kin Code in a shared link. Your browser may keep the link in its history.</p>
+    <p>If you request a public lookup, GitHub sees your IP, the usernames, filters and dates. A photo request also fetches a public account ID and avatar. Keykin sends no session files, token counts or credentials and accesses no private repositories.</p>
+  </details>
+  <details>
+    <summary>What do I share? [[chevron-down]]</summary>
+    <p>A Kin Code or link recreates appearance and rhythm without exact counts, dates or a username. Your character can still be recognizable. A Key Rush challenge also shows your score.</p>
+    <p>Review each export and caption before posting. You can hide Codex numbers in Film settings. Remove GitHub credits separately. Yearbook gaps can reveal inactive months.</p>
+  </details>
+  <details>
+    <summary>How do I clear my data? [[chevron-down]]</summary>
+    <p>Returning home keeps your recap in this tab. In supported browsers, <b>Refresh</b> rereads your selected folder on request.</p>
+    <p><b>Clear data</b> releases the folder and restores the demo. You can also close this tab and revoke folder permissions in browser settings. Downloads, clipboard copies, shares and prior GitHub requests remain outside Keykin’s control.</p>
+  </details>
+  <div class="privacyActions">
+    <button class="solid" id="clearData" hidden>Clear data</button>
+    <button class="outline" id="reset">[[refresh]] Reset film settings</button>
+  </div>
 </dialog>
 <dialog id="about"><button class="close" aria-label="Close">[[x]]</button>
 <div class="tag">KEYKIN &nbsp; / &nbsp; 2026</div><h2>From keys to kin.</h2>
@@ -123,19 +178,56 @@
 <p id="message" role="status"></p><p class="muted">GitHub’s author filter can include PRs opened by Copilot on your behalf. Changing the time period clears this scene.</p>
 <button id="done" class="solid">Done [[check]]</button>
 </dialog>
-<dialog id="export"><button class="close" aria-label="Close">[[x]]</button>
-<div class="tag">EXPORT</div><h2>Take it with you.</h2>
-<p id="exportNote"></p>
-<div id="preview"><canvas width="360" height="640" id="mini" aria-label="Poster preview"></canvas><div class="options">
-<button class="solid" id="movie">[[movie]] Save MP4</button>
-<button hidden class="outline" id="shareFilm">[[share]] Share film</button>
-<button class="outline" id="photo">[[photo]] Save PNG</button>
-<button class="outline" id="share">[[share]] Share poster</button>
-<button id="copy">[[copy]] Copy caption</button>
-</div></div>
-<label><input id="soundFile" type="checkbox" checked> Include soundtrack in MP4</label>
-<p id="result" role="status"></p>
-<p id="caption"></p><p class="muted">Use the downloaded file on Instagram, X or LinkedIn. Nothing is posted automatically.</p>
+<dialog id="export" aria-labelledby="exportTitle">
+<button class="close" aria-label="Close">[[x]]</button>
+<h2 id="exportTitle">Take it with you.</h2>
+<div id="preview">
+  <div class="printStudio">
+    <div class="printSwitch" role="group" aria-label="Preview format">
+      <button id="showPoster" aria-pressed="true" aria-controls="mini">[[photo]] Poster</button>
+      <button id="showHolo" aria-pressed="false" aria-controls="holoPreview"><i aria-hidden="true"></i> Holo Card</button>
+    </div>
+    <div class="printTray">
+      <canvas width="360" height="640" id="mini" aria-label="Poster preview"></canvas>
+      <div id="holoPreview" hidden>
+        <div id="holoCard" role="img" tabindex="0" aria-label="Holographic trading card" aria-describedby="tiltHint">
+          <div class="holoFace">
+            <canvas id="holoGrid" width="1" height="1"></canvas>
+            <canvas id="holoActor" width="1" height="1"></canvas>
+            <canvas id="holoBadge" width="1" height="1"></canvas>
+            <canvas id="holoCode" width="1" height="1"></canvas>
+          </div>
+        </div>
+        <div class="tiltBar">
+          <span id="tiltHint" role="status"></span>
+          <button id="enableTilt" aria-pressed="false" hidden>Enable tilt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="printActions">
+    <p id="exportNote"></p>
+    <p id="holoNote" hidden></p>
+    <div class="printRow">
+      <button class="solid" id="photo">[[download]] Save PNG</button>
+      <button class="outline" id="share">[[share]] <span id="shareLabel">Share poster</span></button>
+      <button id="exportKinLink">[[copy]] Copy Kin link</button>
+      <button id="exportRush" title="Play a round to earn a Key Rush sticker">Key Rush sticker [[arrow-up-right]]</button>
+    </div>
+    <p id="result" role="status"></p>
+    <div id="movieOptions" hidden>
+      <button class="outline" id="movie" disabled>[[movie]] Save MP4</button>
+      <label><input id="soundFile" type="checkbox" checked> Soundtrack</label>
+      <button hidden class="outline" id="shareFilm">[[share]] Share film</button>
+    </div>
+    <p id="mp4Hint" hidden>For local MP4 export, try desktop Chrome or Edge.</p>
+    <div class="printCaption">
+      <p id="caption"></p>
+      <button id="copy">Copy caption</button>
+    </div>
+  </div>
+</div>
+<p class="muted">[[lock]] Nothing is posted automatically.</p>
 </dialog>
 <dialog id="player" aria-label="Keykin cinema">
 <div id="picture">
@@ -167,5 +259,8 @@
 /*TWINSJS*/
 /*HOMEJS*/
 /*IMPORT*/
+/*BENCH*/
+/*KINLINK*/
+/*HOLO*/
 /*APP*/
 </script></body></html>

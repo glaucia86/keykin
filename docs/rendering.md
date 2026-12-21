@@ -7,6 +7,7 @@ Keykin draws the character in Three.js and composites the film on a 2D canvas. T
 | Play with a character | `src/keykin.html` | Live WebGL 2 scene and a character-only sample film |
 | Preview a recap | `src/studio.html` | Seekable 18-second film, initially using fictional activity |
 | Save from the studio | **Save PNG** or **Save MP4** | 1080 × 1920 portrait or 720 × 1280 video at 24 fps |
+| Save a Holo Card | **Save & share → Holo Card → Save PNG** | 1080 × 1512 still with a foil finish and Kin Code |
 | Save a GitHub duo | Duo portrait preview | 1080 × 1350 PNG with independent controls for the handle and counts |
 | Render a demo from the terminal | [`composition.py`](../composition.py) and HyperFrames | 720 × 1280 video of the fictional year |
 
@@ -29,6 +30,8 @@ The build runs TypeScript 7 in strict mode for the browser and isolated worker. 
 [`src/art.ts`](../src/art.ts) maps an activity snapshot to traits such as shell color, eye shape and tempo. Its seeded generator lets the same input and palette reproduce the same character. A Kin Code encodes visual and rhythm traits. It carries no activity log or exact token total.
 
 [`src/kin.ts`](../src/kin.ts) builds a jointed model with rounded geometry, a curved cable, procedural materials and a shader for the LED face. The camera, head, keycap, arms and legs move independently. [`src/play.ts`](../src/play.ts) passes drag angles, gaze, action and elapsed time into `kinView` for live interaction. The renderer reuses one WebGL canvas and caches two models. **Copy each result with `drawImage` before calling `kinView` again.** The duo scene relies on that order.
+
+The [live bench](../src/bench.ts) interpolates the exploded view and lighting separately from the pose clock. The renderer projects joints through the current camera onto a second, transparent 2D canvas. The labels, lighting and inspection tools stay out of exports. A [Holo Card](../src/holo.ts) reuses one character render over a printed grid. The browser moves four layers in perspective and adds a foil reflection. Saving composites them into a flat PNG.
 
 For the film, `drawFilm` draws the background, places the rendered toy and adds type, stickers and transitions in a 720 × 1280 coordinate system. The camera cuts in `src/kin.ts` follow the chapter boundaries in `src/film.ts`.
 

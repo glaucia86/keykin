@@ -6,6 +6,10 @@ from build import ROOT, build
 DEST = ROOT.parent / "site"
 URL = "https://glaucia86.github.io/keykin/"
 SOURCE = "https://github.com/glaucia86/keykin"
+CARD = "art/social.jpg"
+TITLE = "Keykin | Your year in Codex"
+DESCRIPTION = "Turn your Codex tokens into a 3D keyboard companion, a holo card and an 18-second film. Your session files stay on your device."
+ALT = "Keykin, your code in character. Piko, a yellow keyboard companion, jumps between floating keycaps."
 ART = ["hero", "book", "cap1", "cap2", "cap3"] + [f"pal{i}" for i in range(6)]
 
 
@@ -15,17 +19,26 @@ def main():
     for name in ART:
         asset = Path("art", name + ".webp")
         copyfile(ROOT / asset, DEST / asset)
+    copyfile(ROOT / CARD, DEST / CARD)
     source = f'<a href="{SOURCE}" rel="noopener noreferrer" target="_blank">[[brand-github]] Source</a>'
     page = build(landing=True, nav=source)
     # Only the generic landing page is indexable, never the studio route.
     metadata = f"""<link rel="canonical" href="{URL}">
 <meta property="og:url" content="{URL}">
-<meta property="og:title" content="Keykin | Your year in Codex">
+<meta property="og:site_name" content="Keykin">
+<meta property="og:title" content="{TITLE}">
 <meta property="og:type" content="website">
-<meta property="og:description" content="Meet a 3D keyboard companion shaped by your Codex activity. Make an 18-second film in your browser.">
-<meta property="og:image" content="{URL}art/hero.webp">
-<meta property="og:image:alt" content="Piko, a yellow keyboard companion with a USB tail">
-<meta name="twitter:card" content="summary">"""
+<meta property="og:description" content="{DESCRIPTION}">
+<meta property="og:image" content="{URL}{CARD}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{ALT}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{TITLE}">
+<meta name="twitter:description" content="{DESCRIPTION}">
+<meta name="twitter:image" content="{URL}{CARD}">
+<meta name="twitter:image:alt" content="{ALT}">"""
     page = page.replace('<meta name="robots" content="noindex,nofollow">', metadata)
     (DEST / "index.html").write_text(page, encoding="utf-8")
     (DEST / "studio/index.html").write_text(build(), encoding="utf-8")

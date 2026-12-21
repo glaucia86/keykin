@@ -2,9 +2,12 @@
 import * as T from 'three';
 import { createDome } from './dome';
 import { createBlueprint } from './blueprint';
+import { lighting, lightShader, setExposure, deskReflection } from './benchLight';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 declare global {
+  /** Part locations on the rendered image, normalized from its top left. */
+  type KinCallouts = Record<'key' | 'visor' | 'leds' | 'tail' | 'foot', { x: number; y: number }>;
   interface KinViewOptions {
     w?: number;
     h?: number;
@@ -22,6 +25,9 @@ declare global {
     // Live controls are intentionally absent from film and portrait calls.
     live?: boolean;
     dome?: number;
+    exploded?: number;
+    night?: number;
+    callouts?: (points: KinCallouts) => void;
     inspect?: HTMLCanvasElement;
     swap?: number;
     tapAge?: number;
@@ -56,6 +62,7 @@ void main(){
  gl_Position=projectionMatrix*v;
 }`;
 const pixel = `
+${lightShader}
 uniform vec3 paint;
 uniform float finish,gloss,kind,inspectFace,wake,blink,mood,style,look,happy,tilt;
 uniform vec3 lamp;
@@ -90,7 +97,7 @@ float shape(vec2 p){
 void main(){
  vec3 n=normalize(N),v=normalize(V);
  vec3 r=reflect(-v,n);
- float rim=pow(1.-abs(dot(n,v)),3.);
+ float rim=pow(max(0.,1.-abs(dot(n,v))),3.);
  vec3 key=normalize(vec3(-.6,.84,.56)),fill=normalize(vec3(.87,.41,-.23));
  float d=dot(n,key);
  float soft=smoothstep(-.58,1.,d);
@@ -110,6 +117,7 @@ void main(){
   rgb+=vec3(.43,.45,.47)*bounce*(.48+.5*smoothstep(.42,.68,r.y));
   rgb+=vec3(.22,.25,.29)*smoothstep(.85,.985,-r.x)*smoothstep(-.64,.46,r.y);
   rgb+=.29*top+.26*edge+.29*rim;
+  if(night>0.)rgb=lateLight(rgb,n,r,V,rim);
   if(P.z>.235){
    vec2 p=P.xy;
    float l=shape(p);
@@ -120,6 +128,7 @@ void main(){
    vec3 emit=m*mix(glow,vec3(1),.29)+glow*.28*exp(-11.*abs(l));
    emit+=vec3(1.,.244,.196)*(1.-smoothstep(-.01,.01,blush))*.87;
    rgb+=emit*(1.-grid*.12)+.013*(1.-grid);
+   rgb+=night*(glow*.34*exp(-6.*abs(l))+.11*m);
    if(inspectFace>0.){
     // Reuse the signed distance to the actual expression. Both outlines
     // follow the eyes through every look, wink and blink.
@@ -136,7 +145,8 @@ void main(){
   rgb=vec3(.25,.248,.27)+.4*(r.y+.25)+.38*top+.29*edge+rim*.3;
   rgb+=.45*smoothstep(.08,.12,-r.y)*(1.-smoothstep(.12,.55,-r.y));
  }
- if(kind==3.)rgb=paint;
+ if(kind==3.)rgb=paint+night*(.17*paint+.19);
+ else if(night>0. && kind!=1.)rgb=lateLight(rgb,n,r,V,rim);
  gl_FragColor=vec4(rgb,1.);
 }`;
 function vec(hex: string) {
@@ -153,6 +163,7 @@ const ink = '#242539',
   red = '#ff432e';
 function mat(color: string, f = 0.42, n = 32, kind = 0) {
   const uniforms = {
+    ...lighting,
     paint: { value: vec(color) },
     finish: { value: f },
     gloss: { value: n },
@@ -297,23 +308,16 @@ function buildToy(spec: Kin) {
   block(torso, navy, 0, 0.43, 0, 1.32, 0.22, 1.095, 0.1);
   block(torso, steel, 0, 0.58, 0, 1.1, 0.16, 0.96, 0.08);
   // Activity lamps on the chest are ornamental. The three widths encode input, cache and output.
-  block(torso, navy, 0, -0.052, 0.667, 0.82, 0.375, 0.086, 0.043);
+  const panel = group(torso, 0, -0.052, 0.667);
+  block(panel, navy, 0, 0, 0, 0.82, 0.375, 0.086, 0.043);
+  const leds = [];
   const mix = spec.mix || [0.48, 0.3, 0.22];
   let cursor = -0.326;
   for (let i = 0; i < 3; i++) {
     const w = 0.098 + 0.32 * mix[i];
-    block(
-      torso,
-      mat([mints[spec.led], cream, '#ff8151'][i], 0, 9, 3),
-      cursor + w / 2,
-      -0.052,
-      0.714,
-      w,
-      0.102,
-      0.015,
-      0.007,
-      1,
-    );
+    const diode = mat([mints[spec.led], cream, '#ff8151'][i], 0, 9, 3);
+    const lens = block(panel, diode, cursor + w / 2, 0, 0.047, w, 0.102, 0.015, 0.007, 1);
+    leds.push({ lens, tint: diode.uniforms.paint.value });
     cursor += w + 0.022;
   }
   // Head shell, compressed rubber seam and vaulted screen.
@@ -323,8 +327,9 @@ function buildToy(spec: Kin) {
   block(helmet, paint, 0, 0, -0.164, 2.94, 2.064, 1.78, 0.56, 7);
   block(helmet, navy, 0, 0, 0.039, 2.956, 2.076, 0.92, 0.444, 5);
   block(helmet, paint, 0, 0, 0.176, 2.992, 2.09, 1.48, 0.54, 7);
-  block(helmet, navy, 0, -0.012, 0.539, 2.735, 1.784, 0.956, 0.464, 6);
-  const visor = block(helmet, face, 0, -0.018, 0.631, 2.66, 1.697, 0.91, 0.446, 10);
+  const display = group(helmet, 0, 0, 0);
+  block(display, navy, 0, -0.012, 0.539, 2.735, 1.784, 0.956, 0.464, 6);
+  const visor = block(display, face, 0, -0.018, 0.631, 2.66, 1.697, 0.91, 0.446, 10);
   const pos = visor.geometry.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
@@ -437,7 +442,41 @@ function buildToy(spec: Kin) {
   block(plug, steel, 0, 0.412, 0, 0.245, 0.234, 0.158, 0.038);
   block(plug, dark, 0, 0.511, 0, 0.154, 0.069, 0.079, 0.027);
   print(plug, '+', 0, 0.135, 0.144, 0.429, 0.219, cream);
-  return { root, torso, head, key, legs, arms, ears, gloves, tail, face, pieces };
+  // Reveal the switch stem, screen backplane and LED socket as the lids lift.
+  // Leave these out of the closed model to preserve the original silhouette.
+  const sockets = group(helmet, 0, 0, 0);
+  const connector = group(torso, 0, -0.052, 0.668);
+  block(sockets, accent, 0, 1.31, -0.05, 0.45, 0.26, 0.37, 0.043, 2);
+  block(sockets, dark, 0, 0, 0.9, 2.22, 1.46, 0.087, 0.041, 2);
+  block(connector, dark, 0, 0, 0, 0.58, 0.22, 0.06, 0.03, 2);
+  const copper = mat('#ffb768', 0.62);
+  for (const side of [-1, 1]) {
+    disc(sockets, steel, side * 0.89, 0.49, 0.983, 0.077, 0.1);
+    disc(sockets, steel, side * 0.89, -0.49, 0.983, 0.077, 0.1);
+    for (let j = -2; j <= 2; j++)
+      block(sockets, copper, side * 0.79, j * 0.125, 0.95, 0.34, 0.058, 0.047, 0.013, 1);
+    disc(connector, copper, side * 0.14, 0, 0.09, 0.048, 0.19);
+  }
+  return {
+    root,
+    torso,
+    head,
+    key,
+    legs,
+    arms,
+    ears,
+    gloves,
+    tail,
+    face,
+    pieces,
+    panel,
+    leds,
+    visor,
+    display,
+    plug,
+    sockets,
+    connector,
+  };
 }
 function createStudio() {
   const gl = new T.WebGLRenderer({
@@ -447,11 +486,30 @@ function createStudio() {
     powerPreference: 'high-performance',
   });
   gl.setClearColor(0, 0);
+  // w and h are already backing-store pixels (capped by the live canvas).
+  // A second DPR multiplier would also change film and portrait dimensions.
   gl.setPixelRatio(1);
+  // Three installs its own recovery listeners in the renderer constructor.
+  // Notify the UI after its GPU state is rebuilt, reusing the same scene and
+  // canvas textures. Do not evict or allocate models while suspended.
+  let suspended = false;
+  gl.domElement.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    suspended = true;
+    window.dispatchEvent(new Event('kin:contextlost'));
+  });
+  gl.domElement.addEventListener('webglcontextrestored', () => {
+    suspended = false;
+    window.dispatchEvent(new Event('kin:contextrestored'));
+  });
+  // Keep the near plane far enough out for the thin LED lenses to resolve
+  // against their plate even on a 16-bit mobile depth buffer.
   const world = new T.Scene(),
-    camera = new T.PerspectiveCamera(35, 1, 0.034, 100);
+    camera = new T.PerspectiveCamera(35, 1, 0.5, 100);
   const rig = new T.Scene();
   world.add(rig);
+  const desk = deskReflection();
+  world.add(desk);
   let cover: T.Group | undefined, blueprint: ReturnType<typeof createBlueprint> | undefined;
   const shadowTex = document.createElement('canvas');
   shadowTex.width = shadowTex.height = 192;
@@ -486,6 +544,7 @@ function createStudio() {
   let actor: Toy | undefined, identity: string | undefined;
   const resident = new Map<string, Toy>();
   return function render(spec: Kin, opt: KinViewOptions = {}) {
+    if (suspended) return gl.domElement;
     const {
       w = 800,
       h = 800,
@@ -522,6 +581,9 @@ function createStudio() {
       identity = key;
     }
     const { root, torso, head, key: top, legs, arms, ears, tail, face } = actor;
+    const studioView = opt.live && !opt.launch && !film && !pose && !opt.avatar;
+    const split = studioView ? clamp(opt.exploded ?? 0) : 0;
+    const night = studioView ? clamp(opt.night ?? 0) : 0;
     if (gl.domElement.width !== w || gl.domElement.height !== h) gl.setSize(w, h, false);
     let rhythm = spec.tempo || 1,
       beat = t * TAU * 2,
@@ -759,6 +821,7 @@ function createStudio() {
         world.add(cover);
       }
       cover.visible = true;
+      cover.scale.setScalar(1 + split * 0.42);
       cover.position.y = 6.8 * (1 - opt.dome);
     } else if (cover) cover.visible = false;
     const blink = 1 - 0.935 * pow(max(0, cos(t * 2.17 + 2.19)), 128);
@@ -770,17 +833,33 @@ function createStudio() {
     uniforms.look.value = film ? 0.58 * sin(t * 3) : look;
     uniforms.tilt.value = tilt;
     const width = 1 / Math.sqrt(stretch);
+    // Pull the camera back and turn the local +Z rails into a three-quarter
+    // profile. Use absolute poses throughout; the cache also serves exports.
+    spin -= split * (0.31 + 0.09 * sin(1.58 * t));
+    distance += split * (14.1 + 4.2 * abs(pitch) + 5 * abs(stretch - 1) - distance);
+    up += 1.13 * split;
+    aim += split * (2.72 - aim);
+    roll *= 1 - 0.76 * split;
+    bow *= 1 - 0.32 * split;
     root.scale.set(width, stretch, width);
     root.position.set(0, jump, reach * 0.37);
     root.rotation.set(bow, spin, roll * 0.24, 'YXZ');
     torso.rotation.set(0.036 * sin(t * 2.28), 0.03 * sin(phase * 0.24), roll * 0.53);
     torso.position.y = 1.172 + 0.024 * sin(phase * 0.17) - 0.056 * press;
     head.rotation.set(
-      nod + 0.025 * sin(phase) + press * 0.077,
-      look * 0.125 + 0.057 * sin(t * 1.79),
+      (nod + 0.025 * sin(phase)) * (1 - 0.6 * split) + press * 0.077,
+      (look * 0.125 + 0.057 * sin(t * 1.79)) * (1 - 0.68 * split),
       roll * 0.6,
     );
-    top.position.y = -0.133 * press;
+    head.position.set(0.51 * split, 1.54 + 0.7 * split, 0);
+    top.position.y = 0.88 * split - 0.133 * press;
+    actor.display.position.set(-1.32 * split, -0.27 * split, 1.96 * split);
+    actor.display.rotation.y = 0.16 * split;
+    actor.panel.position.set(-0.59 * split, -0.052 + 0.12 * split, 0.667 + 1.78 * split);
+    actor.sockets.visible = actor.connector.visible = split > 0;
+    actor.sockets.scale.setScalar(smooth(split / 0.44));
+    actor.connector.scale.setScalar(smooth(split / 0.32));
+    tail.position.set(0.68 * split, -0.1 - 0.47 * split, -0.41 - 0.85 * split);
     tail.rotation.set(0.26 * cos(t * 1.4), 0.09 * sin(t * 1.3), 0.11 * sin(phase * 0.41));
     for (let j = 0; j < 2; j++) {
       const sign = j * 2 - 1;
@@ -830,6 +909,8 @@ function createStudio() {
     camera.clearViewOffset();
     if (offsetY) camera.setViewOffset(w, h, 0, offsetY * h, w, h);
     camera.updateProjectionMatrix();
+    desk.visible = night > 0;
+    setExposure(night, actor.visor, actor.leds, uniforms.lamp.value, mood > 2.5, blink, look, tilt);
     if (opt.inspect) {
       blueprint ??= createBlueprint(gl);
       uniforms.inspectFace.value = 1;
@@ -840,6 +921,19 @@ function createStudio() {
       }
     }
     gl.render(world, camera);
+    if (studioView && opt.callouts) {
+      const anchor = (part: T.Object3D, x: number, y: number, z: number) => {
+        const p = new T.Vector3(x, y, z).applyMatrix4(part.matrixWorld).project(camera);
+        return { x: (p.x + 1) / 2, y: (1 - p.y) / 2 };
+      };
+      opt.callouts({
+        key: anchor(top, -0.5, 0.3, 0.45),
+        visor: anchor(actor.visor, -0.48, 0.3, 0.52),
+        leds: anchor(actor.panel, -0.29, 0, 0.05),
+        tail: anchor(actor.plug, 0.11, 0.22, 0.1),
+        foot: anchor(legs[1], 0.28, -0.56, 0.48),
+      });
+    }
     if (opt.contactPoint) {
       const p = actor.gloves[1].getWorldPosition(new T.Vector3()).project(camera);
       opt.contactPoint((p.x + 1) / 2, (1 - p.y) / 2);

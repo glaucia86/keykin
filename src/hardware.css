@@ -13,7 +13,26 @@
   position:fixed;left:0;top:0;width:180px;height:180px;z-index:6;pointer-events:none;
   border-radius:50%;box-shadow:0 7px 12px #09153d4a,0 0 0 1px #ffffffa6;
 }
+#figure3d:is(.inspecting,.dragging) {touch-action:none}
 #demoToy #figure3d.inspecting,#exhibit #figure3d.inspecting {touch-action:none;cursor:none}
+#demoToy #figure3d.dragging,#exhibit #figure3d.dragging {touch-action:none;cursor:grabbing}
+#soundHint,#gpuStatus {
+  position:fixed;z-index:8;pointer-events:none;transform:translateX(-50%);
+  max-width:calc(100% - 24px);padding:9px 13px;border-radius:10px;
+  background:#1a2141;color:#fff;font:700 13px/1.4 DM,sans-serif;
+  box-shadow:0 4px 16px #171a3038;text-align:center;
+}
+#soundHint {
+  left:clamp(128px,var(--speaker-x),100% - 128px);
+  top:max(env(safe-area-inset-top) + 6px,var(--speaker-y) + 4px);
+  animation:soundTip 3s ease-out both;
+}
+body:has(#soundHint:not([hidden])) .soundKey {background:#dce5ff;color:var(--cobalt)}
+#gpuStatus {left:50%;bottom:calc(12px + env(safe-area-inset-bottom))}
+@keyframes soundTip {
+  0%,100% {opacity:0}
+  8%,90% {opacity:1}
+}
 #scanToy {
   display:block;width:min(30svh,235px);height:auto;margin:0 auto;
   background:radial-gradient(circle,#dcefee 56%,transparent 56.5%);
@@ -56,43 +75,99 @@
 #busyPanel .traffic {color:#11633b}
 dialog .airPanel {gap:0 12px;margin:12px 0 16px}
 #story .airPanel {margin-top:16px}
-#instruments {display:contents}
-#deck,#artControls {
+/* Both stages share the same physical controls, including switch state. */
+#deck,#artControls,#benchTools {
   --capDepth:4px;
-  background:linear-gradient(#eeeDE7,#d8d8d2);border:1px solid #c6c7bf;
+  background:linear-gradient(#eeede7,#d8d8d2);border:1px solid #c6c7bf;
   box-shadow:inset 0 1px 1px #fff,0 2px 0 #afafa8,0 4px 0 #ccccc6,0 8px 14px #13121b17;
-  border-radius:17px;display:flex;align-items:center;padding:6px 7px 10px;gap:6px;
-  backdrop-filter:none;
+  border-radius:17px;display:flex;align-items:center;padding:6px 7px 10px;gap:7px;
+  z-index:3;backdrop-filter:none;
 }
-#deck {bottom:-4%}
-#deck button,#artControls button,#artControls #pause,#artControls #dress {
+#deck {bottom:-5%}
+.playKeys,#instruments,.rocker {display:flex;align-items:center;gap:6px}
+:is(#deck,#artControls,#benchTools) button,#artControls #pause,#artControls #dress,#deck #stillness {
   --lid:#fffef8;--base:#b3b2ab;
-  height:41px;min-width:41px;gap:6px;padding:0 10px;border-radius:10px;
+  height:44px;min-width:44px;gap:6px;padding:0 10px;border-radius:10px;
   background:linear-gradient(#ffffff44,transparent 80%),var(--lid);
   font:700 13px DM,sans-serif;color:var(--ink);border:1px solid #26253630;
   box-shadow:inset 0 1px 0 #ffffffaa,0 var(--capDepth) var(--base),0 calc(var(--capDepth) + 1px) 2px #19192255;
   transition:transform .12s,box-shadow .12s;
 }
-#artControls #pause,#artControls #dress,#deck #stillness {padding:0;width:41px}
+:is(#deck,#artControls) .playKeys :is(#pause,#dress,#stillness) {width:44px;padding:0}
 #artControls #pause svg,#deck #stillness svg {width:14px;height:14px}
-#deck kbd,#artControls kbd {
+#deck kbd,#artControls kbd,#benchTools kbd {
   color:#3648cd;font:12px Type,monospace;border:0;background:#e4eaff;
   display:grid;box-shadow:inset 0 1px 1px #25253712;place-items:center;
   padding:0;width:20px;height:22px;border-radius:5px;
 }
-#instruments #clockKey {
-  --lid:#262837;--base:#10121e;background:var(--lid);color:white;
-  font:12px Type,monospace;gap:6px;
-}
-#clockKey i {width:6px;height:6px;border-radius:50%;background:#ffb135;box-shadow:0 0 6px #ffbd416e}
-#clockKey[aria-pressed=false] i {background:#85fbb4;box-shadow:0 0 6px #78fbb4b0}
-#instruments #xray {--lid:#cad4ff;--base:#8794d8;color:#182f9f}
-#xray svg {width:18px;height:18px;stroke-width:1.9}
-#instruments #xray[aria-pressed=true] {background:#273cc0;color:white;--base:#16277a}
-:is(#deck,#artControls) button:enabled:hover {border-color:#4357ce;transform:translateY(-1px)}
-#home #deck button:active,#artControls button:active,#instruments #xray[aria-pressed=true] {
+:is(#deck,#artControls,#benchTools) button:enabled:hover {border-color:#4357ce;transform:translateY(-1px)}
+#home #deck button:active,#artControls button:active,#benchTools button:active,
+#instruments #xray[aria-pressed=true],#benchTools #explode[aria-pressed=true] {
   --capDepth:1px;transform:translateY(3px);
 }
+:is(#instruments,#benchTools) .rocker {
+  background:#292b3c;box-shadow:inset 0 3px 4px #141428,0 1px #fff;
+  border-radius:11px;gap:2px;padding:0 1px 3px;margin-bottom:-3px;
+}
+:is(#instruments,#benchTools) .rocker button {
+  --lid:#45495c;--base:#191a26;color:#edf0fc;font:12px Type,monospace;padding:0 9px;
+}
+.rocker button:first-child {border-top-right-radius:3px!important;border-bottom-right-radius:3px!important}
+.rocker button:last-child {border-top-left-radius:3px!important;border-bottom-left-radius:3px!important}
+:is(#instruments,#benchTools) .rocker button[aria-pressed=true] {
+  transform:translateY(3px);background:#191c2c;color:#fff;
+  box-shadow:inset 0 3px 5px #10121e,0 1px 0 #5d6073;
+}
+#clockKey i {width:7px;height:7px;border-radius:50%;background:#161827;box-shadow:0 1px 0 #cacbdf59}
+#fps12[aria-pressed=true] i {background:#ffb135;box-shadow:0 0 7px #ffbd41bb}
+#fps60[aria-pressed=true] i {background:#85fbb4;box-shadow:0 0 7px #78fbb4b0}
+#benchLight #daylight[aria-pressed=true] {background:#ffda70;color:#282231;box-shadow:inset 0 2px 3px #84591d77}
+#benchLight #night[aria-pressed=true] {background:#202552;color:#a7f9ff}
+#benchLight svg {width:16px;height:16px}
+#instruments #xray,#benchTools #explode {--lid:#cad4ff;--base:#8794d8;color:#182f9f}
+#xray svg {width:18px;height:18px;stroke-width:1.9}
+#xray small {display:block;font:10px/1.2 DM,sans-serif}
+#xray .tapHint {display:none}
+@media(pointer:coarse),(hover:none) {
+  #xray .tapHint {display:block}
+  #xray .keyHint {display:none}
+}
+#instruments #xray[aria-pressed=true],#benchTools #explode[aria-pressed=true] {
+  background:#273cc0;color:white;--base:#16277a;
+}
+#hero #exhibit {flex-direction:column;gap:4px;min-width:0;padding:26px 0 32px}
+#benchTools,#artControls {position:relative;bottom:auto}
+#workbench {position:relative;isolation:isolate;width:min(100%,max(62dvh,465px),672px);aspect-ratio:1}
+#exhibit #figure3d,#callouts {
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  max-width:none;min-width:0;transform:none;
+}
+#callouts {pointer-events:none;z-index:2}
+#workbench :is(.orbit,.deco) {top:50%;transition:opacity .45s}
+#exhibit.exploded :is(.deco,.orbit),#exhibit.night :is(.deco,.orbit) {opacity:0}
+#workbench::before,#workbench::after {
+  content:"";position:absolute;inset:0;border-radius:24px;
+  pointer-events:none;opacity:0;transition:opacity .45s;
+}
+#workbench::before {background:radial-gradient(ellipse at 50% 70%,#253462,#111732 60%,#0c1126)}
+#workbench::after {
+  background-image:linear-gradient(#2c49ff1a 1px,transparent 1px),linear-gradient(90deg,#2c49ff1a 1px,transparent 1px);
+  background-size:5% 5%;border:1px solid #3657d842;
+}
+#exhibit.exploded #workbench::after {opacity:1}
+#exhibit.night #workbench::before {opacity:1}
+#exhibit.night #workbench::after {filter:brightness(2.8)}
+#exhibit.night :is(#artControls,#benchTools) {
+  background:linear-gradient(#343a52,#21233e);border-color:#363856;
+  box-shadow:inset 0 1px #656786,0 3px #161a32,0 8px 14px #13121b29;
+}
+#boop {--glow:#5bf3e1} #spin {--glow:#9fa8ff} #dance {--glow:#ff9bd1}
+#exhibit.night :is(#boop,#spin,#dance) {
+  background:#181d37;color:#fff;border-color:var(--glow);
+  box-shadow:inset 0 1px 6px color-mix(in srgb,var(--glow) 35%,transparent),
+    0 var(--capDepth) #0f1425,0 0 12px color-mix(in srgb,var(--glow) 44%,transparent);
+}
+#exhibit.night .playKeys kbd {background:var(--glow);color:#111831}
 .locker {background:#efeee8}
 #castKeys {
   position:relative;gap:clamp(9px,1vw,16px);padding:17px 21px 24px;border-radius:26px;
@@ -125,15 +200,14 @@ dialog .airPanel {gap:0 12px;margin:12px 0 16px}
   #castKeys button:hover {transform:perspective(400px) translateY(-2px) rotateX(5deg) rotateZ(-2deg)}
 }
 #home #castKeys button:active {--travel:1px;transform:translateY(7px);transition-duration:65ms}
-@media(max-width:1200px) {
+@media(max-width:1340px) {
   #deck kbd,#artControls kbd {display:none}
-  #deck button,#artControls button {padding:0 9px}
+  #deck button,#artControls button {padding-inline:8px}
+}
+@media(max-width:1200px) {
   #hero .airPanel {gap:0 10px}
-  #artControls {bottom:20px}
 }
 @media(min-width:901px) and (max-width:1100px) {
-  #deck button,#artControls button {padding:0 7px}
-  #deck {bottom:-8%}
   #home .mast #links {gap:16px}
   #castKeys {padding:13px 16px 21px}
   #castKeys button span {font-size:13px}
@@ -145,46 +219,4 @@ dialog .airPanel {gap:0 12px;margin:12px 0 16px}
   #castKeys {gap:19px 12px;padding-inline:17px}
   #castKeys::before {left:4px}
   #castKeys::after {right:4px}
-  #deck {bottom:-3%}
-  #deck button,#artControls button {height:44px;min-height:44px}
-  #artControls {bottom:0}
-  #artControls button,#artControls #dress,#artControls #pause {padding:0 6px}
-}
-@media(max-width:770px) {
-  #story .airPanel {justify-content:center;margin-top:10px}
-  header.wrap nav {gap:8px}
-  #hero #exhibit {margin-bottom:18px}
-  #home #lead>p {margin-top:14px}
-}
-@media(max-width:485px),(min-width:771px) and (max-width:970px) {
-  #instruments #xray svg {display:none}
-  #home #deck,#artControls {gap:4px;padding:4px 5px 8px;border-radius:14px}
-  #home #deck button,#artControls button {font-size:12px;padding:0 7px}
-  #artControls #dress,#artControls #pause,#deck #stillness {min-width:36px;width:36px}
-  #artControls #clockKey {padding-inline:6px}
-  #castKeys button span {font-size:15px}
-}
-@media(max-width:412px) {
-  #home #deck button,#artControls button {padding:0 6px}
-  #home #stage {margin-bottom:20px}
-  #artControls #boop,#artControls #spin,#artControls #dance {font-size:0;padding:0;gap:0;min-width:35px}
-  #artControls kbd {display:grid;font-size:14px}
-  .soundKey {width:38px}
-  .airPanel {justify-content:center}
-  #home .openDesk svg {display:none}
-}
-@media(max-width:355px) {
-  #home #deck :is(#pressB,#pressS,#pressD) {font-size:0;gap:0;min-width:39px}
-  #home #deck kbd {display:grid;font-size:14px}
-  header.wrap nav [data-open=privacy] {font-size:0;gap:0;width:28px}
-  header.wrap nav [data-open=privacy] svg {display:block;width:17px;height:17px}
-  #make {padding:8px}
-  .headEnd .soundKey {width:32px}
-  #home .openDesk {padding:0 8px}
-  #artControls #clockKey i {display:none}
-  #artControls button {padding:0 5px}
-  #artControls {gap:3px}
-}
-@media(max-width:770px) {
-  #hero h1 #first {margin-left:.08em}
 }

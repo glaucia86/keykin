@@ -1,0 +1,163 @@
+/* The preview, poster and movie share one set of export controls. */
+dialog#export {
+  --safe-y:max(10px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+  --safe-x:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));
+  width:min(752px,calc(100vw - 2 * var(--safe-x)));
+  max-height:calc(100dvh - 2 * var(--safe-y));
+  overflow:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y pinch-zoom;
+  background:var(--shell);
+  padding:26px 28px 18px;
+}
+#export h2 {font-size:clamp(29px,5.6vw,42px);padding-right:38px}
+#export button,#export label {min-height:44px;font-weight:700;font-size:14px;gap:7px}
+#export button {min-width:44px;white-space:normal;line-height:1.15}
+#export .close {top:14px;right:12px;border-radius:50%;outline-offset:0}
+#export .close svg {width:22px;height:22px}
+#export .close:hover {background:#e6ebff}
+#export :is(.solid,.outline) {height:auto;padding:6px;border-radius:14px}
+#export button:enabled:active {transform:translateY(2px)}
+#export p {font-size:14px;line-height:1.43;margin:0}
+#export .muted {margin:14px auto 0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px}
+#export #preview {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:26px;align-items:center}
+.printStudio {display:grid;gap:12px}
+.printSwitch {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  padding:4px;
+  background:#e8e7e0;
+  border-radius:16px;
+  box-shadow:inset 0 1.5px 2px #3034542e;
+}
+.printSwitch button {border-radius:12px;color:var(--ink2);outline-offset:1px}
+.printSwitch [aria-pressed=true] {
+  color:var(--ink);
+  background:white;
+  box-shadow:0 1px 3px #1520342a,0 1px 0 #c4c4c0;
+}
+.printSwitch button:enabled:hover {color:var(--cobalt)}
+.printSwitch i {
+  width:18px;
+  height:20px;
+  border-radius:4px;
+  transform:rotate(9deg);
+  border:1px solid #292457;
+  background:linear-gradient(125deg,#ccfffb,#7684fb 30%,#fda6fd 48%,#fff0a5 70%,#6cd8ff);
+  box-shadow:inset 0 0 0 1px #ffffff70;
+}
+.printTray {
+  background:radial-gradient(#70759a22 0.75px,transparent 1px) 0 0/9px 9px,#eaeefa;
+  border:1px solid #d4d8e6;
+  border-radius:18px;
+  display:grid;
+  place-items:center;
+  padding:18px 10px;
+}
+#export #mini {width:min(92%,24dvh,234px);box-shadow:0 6px 16px #16164729,0 1px 2px #17172d33}
+#export :is(#exportNote,#holoNote) {margin-bottom:16px;color:var(--ink2)}
+#export #removeExportCredits {margin-top:10px;padding:8px 12px}
+.printRow,#movieOptions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#exportKinLink,#exportRush,#enableTilt {
+  border:1px solid #21213428;
+  border-radius:14px;
+  background:#fff;
+}
+#export :is(#exportKinLink,#exportRush,#enableTilt):hover {border-color:var(--cobalt)}
+#export .manualKinLink {grid-column:1/-1;grid-row:3;min-width:0;width:100%;padding:10px}
+#export #result:not(:empty) {font-size:13px;margin-top:12px}
+#movieOptions {align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
+#movieOptions label {justify-content:center}
+#movieOptions input {margin:0}
+#shareFilm {grid-column:1/-1}
+#export #mp4Hint {font-size:13px;margin-top:15px;color:var(--ink2)}
+#export.holoMode :is(#movieOptions,#mp4Hint) {display:none}
+.printCaption {background:#eeeee9;border-radius:15px;padding:13px 16px 2px;margin-top:16px}
+#export #caption {font-size:13px;overflow-wrap:anywhere;color:var(--ink)}
+#export #copy {font-size:13px;color:var(--deep)}
+#export #copy:hover {text-decoration:underline}
+#holoPreview {width:100%;display:grid;justify-items:center;gap:12px;margin-bottom:-10px}
+#holoCard {
+  width:min(89%,27dvh,260px);
+  aspect-ratio:5/7;
+  position:relative;
+  touch-action:pan-y pinch-zoom;
+  perspective:950px;
+  user-select:none;
+  border-radius:7% / 5%;
+  cursor:grab;
+}
+#holoCard:focus-visible {outline:2px solid var(--cobalt);outline-offset:6px}
+#holoCard:active {cursor:grabbing}
+.holoFace {
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  box-shadow:0 2px #605e8a,0 4px 5px #12194130,0 12px 24px -5px #2f36635c;
+  transform-style:preserve-3d;
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  transition:transform .15s ease-out;
+  pointer-events:none;
+}
+.holoFace canvas {position:absolute;height:auto}
+#holoActor {transform:translateZ(23px)}
+#holoBadge {transform:translateZ(34px)}
+#holoCode {transform:translateZ(13px)}
+.holoFace::before,.holoFace::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background-position:var(--fx,50%) var(--fy,50%);
+  transition:background-position .15s ease-out;
+}
+.holoFace::before {
+  transform:translateZ(1px);
+  background-image:conic-gradient(from 12deg,#66ffff,#ff84af,#ffe7a2,#82e0ff,#7b77ff,#ffa1f1,#66ffff);
+  background-size:175% 158%;
+  mix-blend-mode:color-dodge;
+  opacity:.27;
+}
+.holoFace::after {
+  transform:translateZ(35px) scale(.96);
+  background-image:
+    radial-gradient(ellipse closest-side,#fff8ea70,transparent 86%),
+    repeating-linear-gradient(125deg,transparent 3%,#ffa5fa4d 8%,#8bdfff38 11%,#e2ffab55 12%,transparent 15%,transparent 22%);
+  background-size:181% 178%,220% 200%;
+  mix-blend-mode:color-dodge;
+  opacity:.46;
+}
+.tiltBar {display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;text-align:center}
+#tiltHint {color:var(--ink2);font-size:12px}
+#export #enableTilt {font-size:13px;flex:none;padding:0 11px}
+#export #enableTilt[aria-pressed=true] {background:var(--deep);color:white}
+@media(max-width:705px) {
+  dialog#export {width:min(440px,calc(100vw - 2 * var(--safe-x)));padding:18px 16px 14px}
+  #export .close {top:10px;right:8px}
+  #export #preview {grid-template-columns:minmax(0,1fr);gap:13px}
+  #export h2 {margin-bottom:13px}
+  .printStudio {gap:9px}
+  .printTray {padding:12px 10px}
+  #export #mini {width:min(18dvh,163px)}
+  #holoCard {width:min(78%,24dvh,225px)}
+  #holoPreview {gap:7px;margin-bottom:-6px}
+  #export :is(#exportNote,#holoNote) {font-size:13px;margin:0 0 12px}
+  #export #caption {font-size:13px}
+  #export #mp4Hint {text-align:center}
+  .printRow,#movieOptions {gap:10px 8px}
+  #export button,#export label {font-size:13px;gap:5px}
+}
+@media(max-width:355px) {
+  dialog#export {padding-inline:12px}
+  #export h2 {font-size:26px}
+  #export button,#export label {font-size:12px}
+  #export #exportRush svg {display:none}
+}
+@media(max-height:600px) {
+  #export #mini {width:114px}
+  #holoCard {width:min(82%,165px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  #holoCard,#holoCard:active {cursor:auto}
+  #holoCard .holoFace,#holoCard canvas {transform:none}
+}

@@ -2,11 +2,12 @@
 const tactileSynth = (() => {
   type Layer = 'key' | 'dome' | 'voice' | 'rush';
   let context: AudioContext | undefined;
+  let enabled = false;
   let noise: AudioBuffer | undefined;
   const layers = new Map<Layer, GainNode>();
 
   function cue(layer: Layer) {
-    if (context?.state !== 'running' || document.hidden) return;
+    if (!enabled || context?.state !== 'running' || document.hidden) return;
     const ctx = context;
     const now = ctx.currentTime;
     // Repeated presses replace the previous tail without cutting the other layers.
@@ -71,28 +72,43 @@ const tactileSynth = (() => {
     key.tone(1186 * size, 0.057, 0.034, 0.064);
   }
   const pitch = (kin: Kin) => 294 * 2 ** ((kin.nameId % 8) / 12);
+  // Start the context and ask Safari to resume in the initiating gesture.
+  // A canceled tap can prime the context, but only a completed click unmutes it.
+  function unlock() {
+    try {
+      context ??= new (window.AudioContext || window.webkitAudioContext)();
+      if (context.state !== 'running') return context.resume();
+    } catch {
+      // The browser may have disabled Web Audio.
+    }
+  }
+  function release() {
+    for (const bus of layers.values()) bus.disconnect();
+    layers.clear();
+    void context?.close().catch(() => {});
+    context = noise = undefined;
+  }
   return {
+    prime(unmuting: boolean) {
+      if (!enabled && !unmuting) return;
+      void unlock()?.catch(() => {});
+      if (!enabled)
+        window.setTimeout(() => {
+          if (!enabled) release();
+        }, 1500);
+    },
     setEnabled(value: boolean) {
-      if (!value) {
-        for (const bus of layers.values()) bus.disconnect();
-        layers.clear();
-        void context?.close().catch(() => {});
-        context = noise = undefined;
-        return;
-      }
-      if (context) return;
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        context = ctx;
-        void ctx
-          .resume()
+      enabled = value;
+      if (!enabled) return release();
+      const ready = unlock();
+      const ctx = context;
+      if (!ready) thock();
+      else
+        void ready
           .then(() => {
             if (context === ctx) thock();
           })
           .catch(() => {});
-      } catch {
-        // Audio may be disabled by browser policy. Play stays fully functional.
-      }
     },
     thock,
     hiss(down: boolean) {

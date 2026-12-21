@@ -253,9 +253,24 @@ function setUp() {
     sync();
   };
   $('movie').onclick = video;
-  $('photo').onclick = async () => download(await still(), fileName() + '.png');
+  $('photo').onclick = async () => {
+    const scene = s,
+      name = imageName();
+    try {
+      const image = await still();
+      if (scene === s && $('export').open && name === imageName()) download(image, name);
+    } catch {
+      say('result', 'Could not create the PNG. Please try again.');
+    }
+  };
   $('share').onclick = share;
   $('copy').onclick = () => copy('caption', 'copy', 'Copy caption');
+  $('exportKinLink').onclick = () => copyKinLink($('exportKinLink'));
+  $('exportRush').onclick = () => {
+    $('export').close();
+    $('arcade').click();
+  };
+  holo.setup();
   setupImports();
   say('fastPath', $('path').textContent);
   $('fastCopy').onclick = () => copy('path', 'fastPath', $('path').textContent);
@@ -319,8 +334,7 @@ function savePanel() {
         ? 'Who did your year bring to life? #Keykin'
         : 'Who did you meet this month? #Keykin',
   );
-  const text = lines.join(' ');
-  say('caption', text);
+  holo.prepare(lines.join(' '));
   say('result', '');
   say(
     'exportNote',
@@ -352,11 +366,14 @@ function savePanel() {
       sync();
       savePanel();
       say('result', 'GitHub credits removed. Previously saved files are unchanged.');
-      $('movie').focus({ preventScroll: true });
+      $('photo').focus({ preventScroll: true });
     };
     note.append(document.createElement('br'), summary, document.createElement('br'), remove);
   }
-  if (!$('export').open) $('export').showModal();
+  if (!$('export').open) {
+    $('export').showModal();
+    $('export').scrollTop = 0;
+  }
 }
 function fileName() {
   return (
@@ -377,26 +394,28 @@ function download(blob: Blob | null, name: string) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 45000);
 }
+function imageName() {
+  return fileName() + ($('holoPreview').hidden ? '.png' : '-holo.png');
+}
 function still() {
   const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1920;
-  drawFilm(canvas, s, -1, light, az, el, 1);
+  if ($('holoPreview').hidden) {
+    canvas.width = 1080;
+    canvas.height = 1920;
+    drawFilm(canvas, s, -1, light, az, el, 1);
+  } else holo.print(canvas);
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(Error('PNG export failed.'))), 'image/png'),
   );
 }
 async function video() {
-  if (rendering) return;
-  const remove = $('removeExportCredits');
-  const close = $('export').querySelector<HTMLButtonElement>('.close');
-  if (!close) throw new Error('Missing export close button.');
-  if (remove) remove.disabled = true;
+  if (rendering || $('movie').disabled || !$('holoPreview').hidden) return;
+  const controls = $('export').querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+    'button:enabled, input:enabled',
+  );
+  controls.forEach((control) => (control.disabled = true));
   forgetExport();
   rendering = true;
-  $('soundFile').disabled = true;
-  $('movie').disabled = true;
-  close.disabled = true;
   try {
     const bytes = await movieBytes(
       s,
@@ -416,11 +435,9 @@ async function video() {
   } catch (e) {
     say('result', (e instanceof Error && e.message) || 'MP4 export failed. Try a browser with H.264.');
   } finally {
-    if (remove) remove.disabled = false;
     rendering = false;
-    $('soundFile').disabled = false;
-    $('movie').disabled = false;
-    close.disabled = false;
+    controls.forEach((control) => (control.disabled = false));
+    if (noGpu) $('export').close();
   }
 }
 $('export').oncancel = (e) => {
@@ -441,15 +458,15 @@ async function copy(id: keyof TemplateTags, button: keyof TemplateTags, initial:
 }
 async function share() {
   try {
-    const scene = s;
-    const file = new File([await still()], fileName() + '.png', { type: 'image/png' });
-    if (scene !== s || !$('export').open) return;
+    const scene = s,
+      name = imageName();
+    const file = new File([await still()], name, { type: 'image/png' });
+    if (scene !== s || !$('export').open || name !== imageName()) return;
     if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] }))
       await navigator.share({ files: [file], title: 'Keykin', text: $('caption').textContent });
-    else say('result', 'Save the poster and copy the caption to share on this device.');
+    else say('result', 'Save the PNG and copy the caption to share on this device.');
   } catch (e) {
-    if (!(e instanceof Error) || e.name !== 'AbortError')
-      say('result', 'Save the poster to share it manually.');
+    if (!(e instanceof Error) || e.name !== 'AbortError') say('result', 'Save the PNG to share it manually.');
   }
 }
 const valid = (h: string) => /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(h) && !h.includes('--');
