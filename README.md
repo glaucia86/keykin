@@ -1,2 +1,301 @@
-# keykin
-A repo
+[![Inside Keykin. Turn a year of Codex activity into a 3D keyboard companion and an 18-second film in your browser.](docs/images/inside-keykin.jpg)](https://glaucia86.github.io/keykin/)
+
+<p align="center">
+  <strong><a href="https://glaucia86.github.io/keykin/">Create your Keykin</a></strong> ·
+  <a href="https://glaucia86.github.io/keykin/readme/#player">Watch the film</a> ·
+  <a href="https://glaucia86.github.io/keykin/studio/">Try the sample year</a> ·
+  <a href="https://glaucia86.github.io/keykin/readme/">Interactive guide</a>
+</p>
+
+# Keykin
+
+**Your 2026 Codex year in review.** Turn a year or a single month of activity into a keyboard companion you can play with, a portrait you can share and an 18-second film. Add a second character shaped by your public GitHub activity if you like.
+
+Start with [Boko’s fictional year](https://glaucia86.github.io/keykin/studio/) and select **Play demo**. You can explore the whole studio without signing in, installing anything or sharing a file.
+
+Built with **TypeScript 7** in strict mode, Three.js and WebCodecs. Created by [Glaucia Lemos](https://github.com/glaucia86) · [MIT license](LICENSE)
+
+## Contents
+
+1. [Why I built Keykin](#why-i-built-keykin)
+2. [From desktop to pocket](#from-desktop-to-pocket)
+3. [Privacy and data handling](#privacy-and-data-handling)
+4. [Architecture](#architecture)
+5. [Counting tokens](#counting-tokens)
+6. [How the film is made](#how-the-film-is-made)
+7. [GitHub duo](#github-duo)
+8. [Run Keykin locally](#run-keykin-locally)
+9. [Build, test and contribute](#build-test-and-contribute)
+
+## Why I built Keykin
+
+I wanted a way to share my year with Codex without having to share what I was working on.
+
+A token counter can tell me when I was active. It can’t tell me which fix mattered, whether an experiment worked or how much I learned. I wanted the recap to feel personal without turning token volume into a productivity score.
+
+So I used the numbers as material for a character. My busiest month can change the symbol on its head. The way I use tokens sets the rhythm of its dance. I can give a friend a code to meet that character and keep the exact numbers to myself.
+
+— [Glaucia Lemos](https://github.com/glaucia86), creator of Keykin
+
+## From desktop to pocket
+
+[![Boko in the desktop studio, with a fictional year of activity and a selectable monthly timeline](docs/images/studio.jpg)](https://glaucia86.github.io/keykin/studio/)
+
+Pick a month below the character to see how its appearance and film change. Drag to turn it, tap to say hello or try **B** for Boop, **S** for Spin and **D** for Dance.
+
+| On your phone | Key Rush |
+| :---: | :---: |
+| <img src="docs/images/studio-phone.jpg" width="255" alt="Boko in the mobile studio, with touch controls below the character"> | <img src="docs/images/rush-phone.jpg" width="255" alt="Key Rush showing the yellow timing target and a 12-beat round"> |
+| Choose **Pair up** in the studio, then enter the six-character Kin Code on another device. | Tap when the moving bar crosses the yellow zone. Eight hits in twelve beats unlock a gold pose. |
+
+<details>
+<summary><strong>See the landing page and the monthly yearbook</strong></summary>
+
+[![Piko and five other companions on the Keykin landing page](docs/images/keykin.jpg)](https://glaucia86.github.io/keykin/)
+
+The landing page introduces Piko. Choose **My yearbook** in the studio to see one companion for each active month.
+
+<p align="center">
+  <img src="docs/images/yearbook-sample.png" width="450" alt="Class of 2026 yearbook with a different sample companion for every month">
+</p>
+
+</details>
+
+All screenshots and film scenes in this guide use fictional activity.
+
+## Privacy and data handling
+
+**Keykin reads the files you select on your device. It never uploads your Codex logs or saves your import to a database or browser storage.** The app has no analytics or tracking pixels. It doesn’t ask for an email address, ChatGPT sign-in or API key.
+
+| Your action | What happens |
+| --- | --- |
+| Open the site | GitHub Pages serves the app. The host can log page and asset requests, including your IP address. |
+| Choose a folder | The page can see names and relative paths in your selection. Logs may contain prompts, code and secrets. An isolated worker scans matching files in memory and returns summaries, progress and errors. |
+| Stay in the tab | The tab holds the recap and may retain a folder handle for **Refresh**. Going back to the landing page keeps the recap available. |
+| Add GitHub | A lookup sends the supplied public username, date range and filters to GitHub. GitHub sees your IP address. Opting into a photo adds profile and avatar requests. No Codex files or token totals go with them. |
+| Share a result | Check the film, portrait and caption separately. Hiding Codex numbers can leave GitHub credits visible. Use **Remove GitHub credits** to omit them. A yearbook can reveal inactive months. |
+| Clear the session | Open **Privacy → Clear data** or close the tab. Browser permissions, downloads, clipboard copies and posts can outlive the session. |
+
+A Kin Code carries appearance and rhythm. Those traits can reflect usage patterns, but the code contains no username, dates or exact totals. Codes can repeat. A Key Rush challenge also includes the score.
+
+<details>
+<summary><strong>Verify local processing yourself</strong></summary>
+
+1. [Run the studio locally](#run-keykin-locally) and wait for it to load.
+2. In browser developer tools, open **Network**, clear the request log and switch to **Offline**.
+3. Import the [fictional daily report](#try-an-import-without-real-logs) and save a PNG. Inspect the requests and browser storage.
+4. Reconnect before trying a public GitHub lookup. Inspect the search parameters to see what leaves the device.
+
+The main page receives your selection before the parser is isolated. Use a build and device you trust. The sandbox cannot protect against a modified parent page or a malicious browser extension. Revoke remembered folder access in browser settings if needed.
+
+</details>
+
+[Read the privacy guide](docs/privacy.md)
+
+## Architecture
+
+Keykin is a static web app. A local import supplies the main character. An optional public GitHub search supplies a teammate. The renderer consumes a summary of the selected period, so it never needs the conversation transcript.
+
+![The isolated local parser returns monthly totals. Optional public GitHub searches return counts. A period snapshot drives the Three.js scene and Canvas 2D composition for the studio, portrait and film.](docs/images/architecture.png)
+
+### Where the boundary sits
+
+1. [The importer](src/import.ts) filters the file selection and passes matching files through a `MessageChannel` to a [sandboxed frame](src/isolate.html). Its temporary Web Worker runs with network connections blocked by `connect-src 'none'`.
+2. [The worker](src/reader.ts) streams JSONL, decompresses Zstandard files and skips lines larger than 96 KiB. It returns monthly totals, active-day counts, activity bands, coverage warnings and the available token breakdown. Raw messages, paths and response IDs stay out of the summary.
+3. [`snapshot()`](src/film.ts) selects a month or the year. [`traits()`](src/art.ts) uses a seeded generator so the same snapshot and palette reproduce the same character.
+4. [Three.js](src/kin.ts) draws the character. [Canvas 2D](src/film.ts) combines that rendering with backgrounds, captions and credits.
+
+### Why TypeScript 7?
+
+I started with JavaScript to test the animation and export loop. As the project grew, the most important design question became what each part of the app was allowed to know.
+
+[TypeScript 7.1.2](package.json) checks the browser, the worker and the Node.js tests in strict mode. The [shared contracts](src/types.d.ts) describe the messages that cross the sandbox boundary. A progress message can report how many files have been scanned. Only a successful result supplies the monthly summary. The UI must distinguish a genuine zero from a missing GitHub count.
+
+Types help catch mismatches during development. The parser still validates log entries and daily reports at runtime. The [worker configuration](tsconfig.worker.json) uses Web Worker APIs without the DOM. The [browser configuration](tsconfig.json) includes the DOM, and [the tests](tsconfig.tests.json) run under Node.js.
+
+Three.js handles geometry and lighting. Canvas 2D puts text and charts in a fixed coordinate system. The build compiles the TypeScript to JavaScript and assembles static pages that run directly in a browser.
+
+## Counting tokens
+
+A session log can repeat a running counter. Consider three observations from a session that starts at zero.
+
+| Observation | Running counter | New tokens |
+| --- | ---: | ---: |
+| First turn | 100 | +100 |
+| Repeated snapshot | 100 | +0 |
+| Next turn | 145 | +45 |
+| **Counted for the session** | | **145** |
+
+Adding all three readings would report 345 tokens. The [parser](src/reader.ts) prefers individual usage records within each file and deduplicates by response ID when available. Otherwise, it uses changes in the cumulative counter, falling back to per-turn counts when needed. Counter resets are flagged as uncertain. Without IDs, matching repeated events across files is an estimate.
+
+| Activity signal | Character trait |
+| --- | --- |
+| Busiest month | With at least two reported months, the peak selects one of six keycap symbols. Ties use the first matching month. |
+| Tokens per active day | The average selects one of four dance tempos. The mapping cycles, so higher usage doesn’t guarantee a faster dance. |
+| Token mix | Chest lights show the relative order of uncached input, cached input and output. Cached tokens are already part of input. Incomplete breakdowns get neutral lights. |
+
+**Coverage matters.** Imports count UTC days in 2026 through the current date. A local session is a file that contributed usage. Other devices, cloud activity, deleted logs and sessions started in a different year may be missing. Shared folders may mix accounts. Treat the result as a local estimate.
+
+## How the film is made
+
+The film is a small animated program. Give it a character, a few numbers and a time in seconds, and it can draw that moment from scratch. The browser generates the movie locally without recording the screen, calling an AI video service or sending a render job to a server.
+
+[**Watch the 18-second film**](https://glaucia86.github.io/keykin/readme/#player) · [Open the sample MP4](https://glaucia86.github.io/keykin/readme/assets/keykin-demo.mp4) · [Rendering guide](docs/rendering.md)
+
+Select a scene to open the player at its first frame. Press play when you’re ready.
+
+| Wake up | Token count | Active days |
+| :---: | :---: | :---: |
+| [![Boko wakes up with a blinking cursor](docs/images/scene-1.jpg)](https://glaucia86.github.io/keykin/readme/#frame-0) | [![The camera tilts over the white keycap as the token count climbs](docs/images/scene-2.jpg)](https://glaucia86.github.io/keykin/readme/#frame-60) | [![Boko jumps against a yellow disc for 270 active days](docs/images/scene-3.jpg)](https://glaucia86.github.io/keykin/readme/#frame-144) |
+| 0 s · frame 0 | 2.5 s · frame 60 | 6 s · frame 144 |
+| **Session dance** | **Peak month** | **Meet Boko** |
+| [![Boko dances for 450 sample sessions](docs/images/scene-4.jpg)](https://glaucia86.github.io/keykin/readme/#frame-216) | [![Boko takes off against an orange burst for October](docs/images/scene-5.jpg)](https://glaucia86.github.io/keykin/readme/#frame-288) | [![The final portrait introduces Boko and its Kin Code](docs/images/scene-6.jpg)](https://glaucia86.github.io/keykin/readme/#frame-348) |
+| 9 s · frame 216 | 12 s · frame 288 | 14.5 s · frame 348 |
+
+### What happens when you select Save MP4?
+
+1. **Set the clock.** [`movieBytes()`](src/film.ts) samples `drawFilm()` at `i / 24` seconds for frames 0 through 431. Frame 144 always lands at six seconds. A slower device can take longer to export without changing the movie’s duration.
+2. **Animate the character.** Three.js positions the camera, head, keycap, limbs and cable. A shader draws the face. Canvas 2D adds the background, type, transitions and chosen credits.
+3. **Encode the picture.** Each canvas image becomes a WebCodecs `VideoFrame`. The browser encodes H.264 at 720 × 1280, requesting a keyframe every 48 frames and closing each frame after submission.
+4. **Package the file.** With sound enabled, `mp4-muxer` combines the video with a prepared 48 kHz mono AAC track. The browser makes the finished MP4 available to save or share.
+
+### Why render one frame at a time?
+
+**18 seconds × 24 frames per second = 432 frames.** One uncompressed RGBA frame takes about 3.52 MiB. Keeping all 432 would take about 1.48 GiB before encoder overhead. Keykin reuses a canvas and waits for the encoder when more than seven requests are queued. The compressed MP4 still occupies memory during export.
+
+<details>
+<summary><strong>Where do Web Audio, GSAP and HyperFrames fit?</strong></summary>
+
+The [interactive player](src/player.ts) draws the current playback time and plays [*Little Switch*](src/score.ts), an original score with synthesized key clicks, through Web Audio. The browser export steps through every frame with the same drawing function. The player’s mute control and **Include soundtrack in MP4** are independent.
+
+For a repeatable developer demo, [`composition.py`](composition.py) connects the drawing function to a paused GSAP timeline. HyperFrames seeks that timeline in Chromium and renders the fictional year with a WAV soundtrack. Visitors don’t need the developer toolchain. GPU drivers, font rendering and encoders can still affect pixels and file bytes.
+
+</details>
+
+The interactive scene needs WebGL 2. MP4 export also needs HTTPS or localhost, WebCodecs and an available H.264 encoder. Try a recent Chrome or Edge. If encoding is unavailable, you can still save a PNG on a WebGL-capable device.
+
+## GitHub duo
+
+<p align="center">
+  <a href="https://glaucia86.github.io/keykin/#duo"><img src="docs/images/duo-sample.png" width="410" alt="Piko and Yezu in a fictional duo portrait showing public GitHub activity"></a>
+</p>
+
+[Try GitHub duo](https://glaucia86.github.io/keykin/#duo) with a sample companion or your local recap. The second character reflects public work. Matching date ranges can’t establish whether Codex helped with a particular pull request. You control whether the portrait includes a handle and counts.
+
+[The GitHub client](src/public.ts) calls `GET /search/issues` directly with `is:public`, omitting credentials and the referrer. It checks completeness, keeps counts and discards matching item details.
+
+| Metric | How the date range applies |
+| --- | --- |
+| PRs merged | The author’s public pull requests merged during the period. |
+| PRs and issues opened | The author’s public pull requests and issues created during the period. |
+| PRs reviewed | Other authors’ non-draft public PRs opened in the period and reviewed by the account at any time. Multiple reviews of one PR count once. |
+
+A verified zero and an unavailable count mean different things. If a secondary query hits a rate limit, Keykin can keep the verified merge count and mark the missing metric unavailable. A failed lookup leaves the local recap usable.
+
+## Run Keykin locally
+
+To build from source, use Git, Node.js 22.19 or newer, npm, Bash and Python 3. The lockfile pins the TypeScript compiler. No global TypeScript installation or API key is needed.
+
+```sh
+git clone https://github.com/glaucia86/keykin.git
+cd keykin
+npm ci
+npm run build
+python3 -m http.server 8000 --bind 127.0.0.1 --directory src
+```
+
+Open the [landing page](http://127.0.0.1:8000/keykin.html), [studio](http://127.0.0.1:8000/studio.html) or [design system](http://127.0.0.1:8000/design/). Keep private files outside the served directory.
+
+### Try an import without real logs
+
+In the studio, select **Make yours**, expand **Only use ChatGPT on the web?** and paste this fictional report.
+
+```json
+{
+  "dailyUsageBuckets": [
+    { "startDate": "2026-01-12", "tokens": 1200 }
+  ]
+}
+```
+
+Select **Use daily totals**. Expect 1,200 tokens on one active day. Open **Privacy → Clear data** to restore the demo.
+
+### Choose your own sessions
+
+| Platform | Suggested folder |
+| --- | --- |
+| macOS or Linux | `~/.codex/sessions/2026` |
+| Windows | `%USERPROFILE%\.codex\sessions\2026` |
+
+Grant access only to the folder you intend to read. Avoid selecting the entire `.codex` directory. The reader recognizes Codex rollout files ending in `.jsonl` or `.jsonl.zst`.
+
+Browsers require permission to read a local directory. If your phone doesn’t offer folder selection, use a Kin Code or a daily report containing only dates and counts. A GitHub username cannot retrieve personal Codex activity.
+
+## Build, test and contribute
+
+After the [local setup](#run-keykin-locally), edit the TypeScript sources and HTML templates. The build recreates the browser scripts under `.build/` and the generated pages under `src/`.
+
+```sh
+npm run typecheck
+npm test
+npm run build
+```
+
+The [DOM type generator](src/dom-types.py) maps element IDs in the HTML templates to their native element types. It runs before compilation and type checking. Edit the templates to change these bindings.
+
+The checks cover [101 parser cases](parser-test/checks.mts), [six GitHub client cases](test/public.mts), [portrait and film rendering calls, including privacy controls](test/twin.mts), and [score repeatability](audio-test/generate.mts). The audio check writes `score.wav`. The canvas tests use a simulated context, so verify the actual film on a WebGL device too.
+
+<details>
+<summary><strong>Render the fictional year from the command line</strong></summary>
+
+After the build and tests above, use Chromium with WebGL support and FFmpeg, including `ffprobe`.
+
+```sh
+python3 composition.py
+npx --no-install hyperframes render ./hf -o keykin.mp4 \
+  --fps 24 --quality looks --workers 1 \
+  --no-browser-gpu --no-low-memory-mode
+```
+
+Inspect the resulting file or substitute the name of a studio download.
+
+```sh
+ffprobe -v error -show_entries \
+  stream=codec_name,width,height,nb_frames,r_frame_rate,duration,sample_rate \
+  -of json keykin.mp4
+```
+
+Expect 432 video frames at 24 fps, 720 × 1280 and about 18 seconds. A browser export with sound includes one 48 kHz mono AAC track.
+
+</details>
+
+<details>
+<summary><strong>Find your way around the source</strong></summary>
+
+| Area | Files |
+| --- | --- |
+| Type contracts | [types.d.ts](src/types.d.ts), [studio.d.ts](src/studio.d.ts) |
+| Bundle and assemble | [bundle.sh](bundle.sh), [build.py](src/build.py), [pages.py](src/pages.py) |
+| Import and summarize | [import.ts](src/import.ts), [isolate.html](src/isolate.html), [isolate.ts](src/isolate.ts), [reader.ts](src/reader.ts) |
+| Generate and animate | [art.ts](src/art.ts), [kin.ts](src/kin.ts), [play.ts](src/play.ts) |
+| Compose, play and score | [film.ts](src/film.ts), [player.ts](src/player.ts), [score.ts](src/score.ts) |
+| Public activity and games | [public.ts](src/public.ts), [twins.ts](src/twins.ts), [rush.ts](src/rush.ts) |
+
+</details>
+
+<details>
+<summary><strong>Publish on GitHub Pages</strong></summary>
+
+Run `npm run build:pages` starting with a clean `site/` directory. The [packaging script](src/pages.py) selects the app, studio and artwork. Review the generated files before updating the root of the [gh-pages branch](https://github.com/glaucia86/keykin/tree/gh-pages). A change on `main` needs a separate Pages update.
+
+The [interactive guide and sample film](https://github.com/glaucia86/keykin/tree/gh-pages/readme) live in `readme/` on that branch. Preserve that directory when updating the app. Keep local logs, personal exports and developer render files out of deployments.
+
+</details>
+
+### Contributions and licensing
+
+To report a bug, include the browser, operating system, steps and expected result. Reproduce it with fictional data. Keep real logs, screenshots of private projects, credentials and network captures out of public issues.
+
+Created by [Glaucia Lemos](https://github.com/glaucia86). The original Keykin code is available under the [MIT license](LICENSE). Third-party libraries and fonts retain their own terms. See the [bundled notices](src/assets/) and the [GSAP license](https://gsap.com/standard-license/).
+
+Keykin is an independent project unaffiliated with OpenAI and GitHub.
