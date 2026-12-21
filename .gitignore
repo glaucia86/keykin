@@ -24,3 +24,4 @@ __pycache__/
 *.zip
 keykin-*.png
 .DS_Store
+/site/
