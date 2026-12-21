@@ -185,10 +185,7 @@ function replaceData(data: StudioData) {
   showDesk();
   $('kinInput').value = '';
   say('codeStatus', '');
-  if (location.hash.startsWith('#kin='))
-    try {
-      history.replaceState(null, '', location.pathname + location.search);
-    } catch {}
+  clearKinLink();
   since = -90;
   light = 0;
   az = 0;

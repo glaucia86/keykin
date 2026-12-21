@@ -35,6 +35,10 @@ interface FilmApi {
   gitTwin(input: TwinInput): Kin | null;
   traits(input: Snapshot): Kin;
   kinCode(kin: Kin): string;
+  kinLink(kin: Kin): string;
+  linkedKin(search: string, hash: string): Kin | undefined;
+  clearKinLink(): void;
+  canEncodeFilm(): Promise<boolean>;
   decodeKin(code: string): Kin | undefined;
   drawTwinPortrait(
     target: typeof canvas,
@@ -47,17 +51,71 @@ interface FilmApi {
   ): void;
   drawFilm(target: typeof canvas, input: Snapshot, time?: number): void;
 }
+const location = { href: 'https://example.test/preview/?keep=1&kin=ABRMSA#kin=ABC-DEF&play=1' };
+let encoderResponse: 'supported' | 'unsupported' | 'error' = 'supported';
+const browser = {
+  VideoFrame: class {},
+  VideoEncoder: class {
+    static async isConfigSupported(config: VideoEncoderConfig) {
+      if (encoderResponse === 'error') throw new Error('Encoder blocked');
+      return {
+        supported:
+          encoderResponse === 'supported' &&
+          config.codec === 'avc1.42001f' &&
+          config.width === 720 &&
+          config.height === 1280,
+      };
+    }
+  },
+};
 const context = createContext({
+  window: browser,
+  ...browser,
+  URL,
+  URLSearchParams,
+  location,
+  history: {
+    replaceState(_state: unknown, _title: string, url: URL) {
+      location.href = url.href;
+    },
+  },
   kinView(kin: Kin, options: ViewSize) {
     calls.push(options);
     return kin.name;
   },
 });
-for (const file of ['.build/art.js', '.build/film.js']) {
+for (const file of ['.build/art.js', '.build/film.js', '.build/kinLink.js']) {
   runInContext(readFileSync(file, 'utf8'), context, { filename: file });
 }
 const { snapshot, demo, gitTwin, drawTwinPortrait, traits, kinCode, decodeKin, drawFilm } =
   context as FilmApi;
+const { kinLink, linkedKin, clearKinLink, canEncodeFilm } = context as FilmApi;
+assert.equal(await canEncodeFilm(), true);
+encoderResponse = 'unsupported';
+assert.equal(await canEncodeFilm(), false);
+encoderResponse = 'error';
+assert.equal(await canEncodeFilm(), false);
+encoderResponse = 'supported';
+Reflect.deleteProperty(browser, 'VideoEncoder');
+assert.equal(await canEncodeFilm(), false);
+const piko = decodeKin('ABR-MSA');
+assert.ok(piko);
+assert.equal(kinLink(piko), 'https://glaucia86.github.io/keykin/?kin=ABRMSA');
+assert.deepEqual(linkedKin('?kin=abrmsa', '#kin=A4NMFB'), piko);
+assert.deepEqual(linkedKin('?kin=ABR-MSA', ''), piko);
+assert.deepEqual(linkedKin('', '#kin=ABR-MSA&play=1'), piko);
+for (const input of [
+  '?kin=',
+  '?kin=ABRMSA&kin=ABRMSA',
+  '?kin=ABR+MSA',
+  '?kin=999999',
+  '?kin=ABRMS0',
+  '?kin=ABRMSA.more',
+]) {
+  assert.equal(linkedKin(input, '#kin=ABRMSA'), undefined);
+}
+clearKinLink();
+assert.equal(location.href, 'https://example.test/preview/?keep=1#play=1');
 const reset = () => {
   calls.length = pictures.length = letters.length = 0;
 };
@@ -83,6 +141,9 @@ for (let i = 0; i <= 100; i++) {
   const k = gitTwin({ ...s, gh: { activity: { ...activity, prs: i } } });
   assert.ok(k);
   assert.deepEqual(decodeKin(kinCode(k)), k);
+  const link = new URL(kinLink(k));
+  assert.match(link.search, /^\?kin=[A-Z2-9]{6}$/);
+  assert.deepEqual(linkedKin(link.search, ''), k);
 }
 
 for (const reveal of [true, false])

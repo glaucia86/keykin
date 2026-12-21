@@ -54,7 +54,7 @@ Pick a month below the character to see how its appearance and film change. Drag
 | On your phone | Key Rush |
 | :---: | :---: |
 | <img src="docs/images/studio-phone.jpg" width="255" alt="Boko in the mobile studio, with touch controls below the character"> | <img src="docs/images/rush-phone.jpg" width="255" alt="Key Rush showing the yellow timing target and a 12-beat round"> |
-| Choose **Pair up** in the studio, then enter the six-character Kin Code on another device. | Tap when the moving bar crosses the yellow zone. Eight hits in twelve beats unlock a gold pose. |
+| Choose **Pair up → Copy link** to open this companion on another device. You can also enter a Kin Code by hand. | Tap when the moving bar crosses the yellow zone. Eight hits in twelve beats unlock a gold pose. |
 
 ### Try the controls
 
@@ -63,7 +63,16 @@ Pick a month below the character to see how its appearance and film change. Drag
 | <img src="docs/images/inspect.jpg" width="255" alt="A circular lens shows Piko’s wireframe, visor, key symbol, color and dance cadence"> | <img src="docs/images/airgap.jpg" width="255" alt="A frosted dome covers Piko while the switch blocks optional GitHub lookups"> |
 | Hold **Space** over the stage or toggle **X-Ray**. Move your pointer or drag the lens with a finger. | Choose **Local Air-Gap** to block GitHub lookups. The dome also closes automatically during imports. |
 
-Select **12fps** to switch to smooth motion and **60fps** to return to stop motion. You can still rotate the character between poses. Pause idle motion to keep the toy still. With motion enabled, leave the window focused for eight seconds to see who taps the glass.
+Choose **12fps** for stop motion or **60fps** for smooth motion. You can still rotate the character between poses. Pause idle motion to keep the toy still. With motion enabled, leave the window focused for eight seconds to see who taps the glass.
+
+From the landing page, **Try sample year** opens the studio with fictional activity. Try these two views with the same companion.
+
+| Exploded View under the 3AM lamp | Holo Card |
+| :---: | :---: |
+| <img src="docs/images/exploded-view.png" width="255" alt="Boko with the visor, keycap, lights and USB cable detached, with callouts for the sample year"> | <img src="docs/images/holo-card.png" width="255" alt="A metallic trading card with Boko, an October keycap and the sample Kin Code"> |
+| Press **E** or tap **Exploded View**, then choose **3AM**. Turn the toy to see the callouts follow its parts. | Select **Save & share → Holo Card**. Swipe, move the pointer or use the arrow keys. Choose **Enable tilt** to use device motion where available. |
+
+The [studio guide](docs/mobile-studio.md) maps each control to its implementation and explains how to test the mobile flows.
 
 The speaker in the navigation bar turns on synthesized switch clicks, action sounds and Key Rush cues. Sound effects start muted. The player and MP4 soundtrack have their own controls.
 
@@ -96,6 +105,8 @@ All screenshots and film scenes in this guide use fictional activity.
 | Clear the session | Open **Privacy → Clear data** or close the tab. Browser permissions, downloads, clipboard copies and posts can outlive the session. |
 
 The LCD’s **0 BYTES SENT** describes the session reader’s network policy. Its sandbox always enforces `connect-src 'none'`, even when the switch is off. The switch adds a separate block on optional GitHub lookups. If you choose to run a lookup, a second line counts public request attempts in this tab, including failures. That counter stores no handles or URLs.
+
+A **Copy link** action puts a public Keykin URL on the clipboard. Opening the URL sends the six-character code to the site host. Browsers and messaging apps can keep a copy. Share only the code by hand if you want to keep it out of the URL.
 
 A Kin Code carries appearance and rhythm. Those traits can reflect usage patterns, but the code contains no username, dates or exact totals. Codes can repeat. A Key Rush challenge also includes the score.
 
@@ -197,7 +208,7 @@ For a repeatable developer demo, [`composition.py`](composition.py) connects the
 
 </details>
 
-The interactive scene needs WebGL 2. MP4 export also needs HTTPS or localhost, WebCodecs and an available H.264 encoder. Try a recent Chrome or Edge. If encoding is unavailable, you can still save a PNG on a WebGL-capable device.
+The interactive scene needs WebGL 2. MP4 export also needs HTTPS or localhost, WebCodecs and an available H.264 encoder. Try a recent Chrome or Edge. Keykin checks the H.264 configuration before offering **Save MP4**. On a WebGL-capable device without that encoder you can still save the poster or Holo Card as a PNG, play for a Key Rush sticker, or copy a Kin link.
 
 ## GitHub duo
 

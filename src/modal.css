@@ -1,0 +1,179 @@
+/* Keep the import controls and privacy audit inside the safe, scrollable viewport. */
+:is(#setup,#privacy) {
+  --gutter:clamp(16px,4vw,28px);
+  --safe-y:max(10px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+  --safe-x:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));
+  width:min(536px,calc(100vw - 2 * var(--safe-x)));
+  max-width:none;
+  max-height:calc(100dvh - 2 * var(--safe-y));
+  padding:0 var(--gutter) 20px;
+  background:var(--shell);
+  overflow:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y pinch-zoom;
+  scroll-padding-block:64px 20px;
+}
+:is(#setup,#privacy) .modalHead {
+  position:sticky;
+  top:0;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding-top:8px;
+  background:var(--shell);
+}
+:is(#setup,#privacy) .tag {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin:0;
+  font-size:11px;
+  letter-spacing:1px;
+}
+.modalHead .tag svg {width:17px;height:17px}
+:is(#setup,#privacy) .close {
+  position:static;
+  width:44px;
+  height:44px;
+  flex-shrink:0;
+  margin-right:-8px;
+  border-radius:50%;
+  outline-offset:0;
+}
+:is(#setup,#privacy) .close:hover {background:#e6ebff}
+:is(#setup,#privacy) h2 {font-size:clamp(28px,8.8vw,42px);margin-bottom:14px}
+.localBadges {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  list-style:none;
+  margin:0 0 18px;
+  padding:0;
+  color:#18573e;
+  font:700 12px/1.35 DM,sans-serif;
+}
+.localBadges li {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 10px;
+  border-radius:20px;
+  background:#e1f3e9;
+}
+.localBadges svg {width:14px;height:14px;stroke-width:2}
+:is(#setup,#privacy) p {font-size:14px;color:var(--ink2);margin:0 0 12px}
+:is(#setup,#privacy) b {color:var(--ink)}
+:is(#setup,#privacy) details {border-top:1px solid var(--edge);padding:0;margin:0}
+:is(#setup,#privacy) summary {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:10px 0;
+  min-height:46px;
+  font:700 15px/1.35 DM,sans-serif;
+  list-style:none;
+}
+:is(#setup,#privacy) summary::-webkit-details-marker {display:none}
+:is(#setup,#privacy) summary svg {color:var(--cobalt);width:18px;height:18px;stroke-width:2}
+:is(#setup,#privacy) details[open] summary {color:var(--deep)}
+:is(#setup,#privacy) details[open] summary svg {transform:rotate(180deg)}
+:is(#setup,#privacy) button {min-height:44px}
+:is(#setup,#privacy) :is(.solid,.outline) {font-size:14px;padding:0 16px;height:46px}
+#setup #choosePanel #createHint {margin:5px 0 12px}
+#setup #choosePanel .muted,#privacy .muted {font-size:13px;line-height:1.45;color:var(--ink2)}
+#choosePanel {reading-flow:flex-visual}
+#localChoice {margin-bottom:18px}
+.folderZone {
+  border:1.5px dashed #7885d6;
+  border-radius:16px;
+  background:#edf0ff;
+  padding:12px;
+}
+#setup.dropActive .folderZone {border-color:var(--cobalt);background:#dce3ff}
+#setup .pathBar {
+  margin:0;
+  padding:2px 2px 2px 12px;
+  background:white;
+  border-color:#ccd1f0;
+}
+#choosePanel #copyPath {
+  width:auto;
+  min-width:44px;
+  max-width:34%;
+  height:auto;
+  padding:3px;
+  white-space:normal;
+  font:700 12px/1.2 DM,sans-serif;
+  border:0;
+  background:#eef1ff;
+  color:var(--cobalt);
+  outline-offset:1px;
+}
+#copyPath svg {width:18px;height:18px}
+#setup #choosePanel #tip {margin:6px 0}
+.folderActions {display:flex;gap:12px;align-items:center;margin:12px 0 4px}
+#setup #chooseFolder {width:auto}
+#setup #backupPicker {height:auto;padding:8px;white-space:normal}
+.folderActions span {color:var(--ink2);font-size:14px}
+#setup #choosePanel #phonePath {
+  order:0;
+  margin:0 0 16px;
+  padding:0;
+  border:0;
+}
+#setup #choosePanel:is(.code,.phone) #phonePath {order:-1}
+#phonePath h3 label {font:inherit}
+#setup #phonePath .inline {margin:9px 0 8px;gap:10px}
+#setup #kinInput {height:46px;background:white;letter-spacing:1px}
+#setup #phonePath .muted {margin:0}
+#setup #codeStatus {margin:10px 0 4px;color:#972535}
+#setup #loadKin {
+  flex-shrink:0;
+  background:#e1e6ff;
+  color:var(--deep);
+  box-shadow:0 3px 0 #b2bded;
+  font-size:14px;
+}
+#setup #loadKin:hover {background:#cdd6ff}
+#setup #importError:not(:empty) {color:#972535;border-color:currentColor}
+#setup #query {margin:0;max-height:none}
+#setup #copyQuery {margin:0 0 4px;font-weight:700}
+#setup textarea#reportInput {display:block;background:white;margin:0 0 12px}
+#setup #useReport {margin-bottom:20px}
+#setup #fromPhone {
+  align-self:flex-start;
+  font-size:14px;
+  margin-top:2px;
+  white-space:normal;
+}
+#setup #scanToy {max-width:100%}
+#setup .privateRead {color:var(--deep)}
+#privacy .airPanel {margin:0 0 8px;justify-content:flex-start}
+#privacy .muted {margin-bottom:16px}
+#privacy code {color:var(--deep);overflow-wrap:anywhere}
+.privacyActions {display:flex;flex-wrap:wrap;gap:12px;margin:12px 0 6px}
+#privacy .privacyActions button {margin:0;flex-grow:1}
+@media(max-width:500px) {
+  .localBadges {font-size:clamp(10.5px,2.95vw,12px);gap:4px;margin-bottom:14px}
+  .localBadges li {padding:5px 7px}
+  .localBadges svg {display:none}
+  .folderZone {padding:10px}
+  #choosePanel #path {font-size:12px}
+  #setup #chooseFolder,#setup #loadKin {padding-inline:13px;gap:7px}
+  .folderActions {gap:10px}
+  .folderActions span {font-size:13px}
+  #setup #phonePath h3,#setup #localChoice h3 {font-size:17px}
+}
+@media(max-width:355px) {
+  .localBadges {font-size:10px;gap:3px}
+  .localBadges li {padding-inline:4px}
+  .folderActions {flex-wrap:wrap}
+  #setup #chooseFolder,#setup #loadKin {padding-inline:10px;font-size:13px}
+  #setup #kinInput {padding-inline:8px}
+}
+@media(max-height:510px) {
+  :is(#setup,#privacy) .modalHead {position:static;padding-top:0}
+  #setup #scanToy {display:none}
+}

@@ -20,8 +20,8 @@ function showDesk() {
   crewSwap = null;
   command = 0;
   document.body.classList.remove('atHome');
-  $('pause').before($('instruments'));
-  $('exhibit').insertBefore(bg.canvas, $('artControls'));
+  $('artControls').append($('instruments'));
+  $('callouts').before(bg.canvas);
   changed = true;
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -30,7 +30,7 @@ function showHome() {
   if (!$('home')) return;
   document.body.classList.add('atHome');
   resetLens();
-  $('stillness').before($('instruments'));
+  $('deck').append($('instruments'));
   $('demoToy').append(bg.canvas);
   since = -90;
   az = el = pointerX = pointerY = 0;
@@ -73,7 +73,11 @@ function initHome() {
     const label = $('demoDesk').firstChild;
     if (label) label.nodeValue = stored() ? 'My studio ' : 'Open studio ';
   };
+  $('trySample').onclick = () => {
+    if (!stored()) replaceData(demo());
+  };
   $('brand').onclick = () => {
+    $('trySample').hidden = stored();
     studioLabel();
     showHome();
   };
@@ -102,6 +106,7 @@ function initHome() {
   all.forEach(
     (button, i) =>
       (button.onclick = () => {
+        if (i !== pal) offerSound();
         tactileSynth.thock(i);
         crewSwap = reduceMotion.matches ? null : { from: crew[pal], start: artTime };
         pal = i;

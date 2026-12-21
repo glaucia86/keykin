@@ -32,6 +32,9 @@ The worker validates the format but cannot verify accuracy or completeness. Requ
 
 - Review the film, portrait and caption separately. Hiding Codex numbers leaves GitHub credits visible. Use **Remove GitHub credits** to omit them. Yearbook gaps may reveal inactive months.
 - A Kin Code encodes appearance and rhythm, which can reflect usage patterns. It contains no username or exact totals. Key Rush challenges also include your score.
+- **Copy link** uses the public Keykin address and only the code in a `?kin=` parameter. Opening it lets GitHub Pages see that value. The app removes a valid code from the address bar where the browser permits. This cannot erase host logs, a message preview or a clipboard copy. To avoid sending a code to the host, enter it manually in **Private import**.
+- A Holo Card shows your character and Kin Code. If totals are enabled and a peak month exists, the badge names that month. The card omits GitHub credits and exact totals.
+- **Enable tilt** asks for motion permission on browsers that require it. The preview uses orientation events in memory and detaches the listener when you leave the card. Motion data is never included in a PNG or link.
 - **Refresh** rereads the folder on request in supported browsers. Returning home keeps your recap in the tab. **Clear data** releases the folder handle and restores the demo.
 - Keykin does not persist imports in browser storage. Close the tab when finished. Revoke folder permissions in browser settings if needed. Clearing cannot undo GitHub requests, downloads, clipboard copies or shares.
 

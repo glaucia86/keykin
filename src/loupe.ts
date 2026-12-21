@@ -83,7 +83,9 @@ function setupLoupe() {
     },
     { passive: true },
   );
-  f.addEventListener('pointermove', positionLens);
+  f.addEventListener('pointermove', (event) => {
+    if (event.isPrimary && (inspecting() || event.pointerType !== 'touch')) positionLens(event);
+  });
 }
 
 // Text follows the bezel. No dates, usernames or session totals on this layer.

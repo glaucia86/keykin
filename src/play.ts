@@ -72,6 +72,9 @@ function animate(now: number) {
   const dome = advanceDome(now);
   const elapsed = max(0, now - lastDraw);
   lastDraw = now;
+  const studio = !landing() && !scanning;
+  const exploded = studio ? explodedView.advance(elapsed) : 0;
+  const night = studio ? benchLamp.advance(elapsed) : 0;
   if (!frozen || command || crewSwap) artTime += min(200, elapsed) * 0.001;
 
   // A single exposure drives all the joints, including an action that
@@ -86,7 +89,7 @@ function animate(now: number) {
   const context = scanning ? canvasContext($('scanToy')) : bg,
     f = context.canvas,
     box = f.getBoundingClientRect();
-  const size = scanning ? 420 : min(1050, Math.round(box.width * min(devicePixelRatio || 1, 1.8)));
+  const size = scanning ? 420 : min(1050, Math.round(box.width * Math.min(window.devicePixelRatio || 1, 2)));
   if (size < 4) return;
   const k = crewSwap && swap !== undefined && swap < 0.33 ? crewSwap.from : kin();
   if (!next) {
@@ -107,6 +110,7 @@ function animate(now: number) {
     !frozen &&
     !reduceMotion.matches &&
     !scanning &&
+    !exploded &&
     !drag &&
     document.hasFocus() &&
     box.bottom > 0 &&
@@ -117,6 +121,8 @@ function animate(now: number) {
       : undefined;
   const contact = tapAge !== undefined && tapAge >= 2 / 3 && !idleTapped;
   try {
+    const annotate = exploded > 0.5;
+    if (!annotate) $('callouts').hidden = true;
     const out = kinView(k, {
       w: size,
       h: size,
@@ -124,6 +130,9 @@ function animate(now: number) {
       launch: landing(),
       live: true,
       dome,
+      exploded,
+      night,
+      callouts: annotate ? (points) => drawCallouts(k, points, box.width, exploded) : undefined,
       swap,
       tapAge,
       yaw: az,
@@ -161,7 +170,9 @@ function animate(now: number) {
     if (swap !== undefined && swap >= 1.6) crewSwap = null;
     if (landing()) $('still').hidden = true;
   } catch {
+    if (noGpu) return;
     noGpu = true;
+    $('callouts').hidden = $('benchTools').hidden = true;
     resetLens();
     $('scanToy').hidden = true;
     $('duoOpen').hidden = true;
@@ -189,7 +200,34 @@ function animate(now: number) {
   changed = false;
 }
 function artHandlers() {
+  setupBench();
   const f = $('figure3d');
+  const releaseDrag = () => {
+    drag = null;
+    f.classList.remove('dragging');
+  };
+  function suspendStage(lost: boolean) {
+    noGpu = lost;
+    $('gpuStatus').hidden = !lost;
+    for (const element of document.querySelectorAll<HTMLElement>(
+      '#deck,#castKeys,#playRush,#homeBook,#findTwin,#watchSample,#exhibit,#fromPhone,#arcade,#yearbook,#pair,#watch,#save,#duoOpen',
+    ))
+      element.inert = lost;
+    if (lost) {
+      releaseDrag();
+      resetLens();
+      // Stop the separate RAF loops and discard any incomplete previews.
+      for (const id of ['rush', 'player', 'album', 'twins', 'pairing'] as const) $(id).close();
+      if (!rendering) $('export').close();
+      edition++;
+    } else {
+      changed = true;
+      if (!landing()) sync();
+      activity();
+    }
+  }
+  window.addEventListener('kin:contextlost', () => suspendStage(true));
+  window.addEventListener('kin:contextrestored', () => suspendStage(false));
   new ResizeObserver(() => {
     changed = true;
   }).observe(f);
@@ -215,7 +253,7 @@ function artHandlers() {
     window.addEventListener(event, activity, { passive: true });
   document.addEventListener('visibilitychange', activity);
   window.addEventListener('blur', () => {
-    drag = null;
+    releaseDrag();
     targetX = targetY = 0;
   });
   document.addEventListener('keydown', (e) => {
@@ -231,11 +269,17 @@ function artHandlers() {
       (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))
     )
       return;
+    if (!landing() && e.key.toLowerCase() === 'e') {
+      $('explode').click();
+      tactileSynth.thock();
+      return;
+    }
     const i = ['b', 's', 'd'].indexOf(e.key.toLowerCase());
     if (i < 0) return;
     const id = (landing() ? (['pressB', 'pressS', 'pressD'] as const) : (['boop', 'spin', 'dance'] as const))[
       i
     ];
+    offerSound();
     perform(i + 1);
     tactileSynth.thock(i);
     if (!reduceMotion.matches)
@@ -254,7 +298,11 @@ function artHandlers() {
     if (!drag || !e.isPrimary || inspecting()) return;
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
-    if (Math.hypot(dx, dy) > 5) drag.moved = true;
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) <= 5) return;
+      drag.moved = true;
+      f.classList.add('dragging');
+    }
     az = drag.az + dx * 0.009;
     el = min(0.47, max(-0.44, drag.el - dy * 0.005));
     changed = true;
@@ -265,10 +313,10 @@ function artHandlers() {
       tactileSynth.thock();
       perform(1);
     }
-    drag = null;
+    releaseDrag();
   };
-  f.onpointercancel = f.onlostpointercapture = () => {
-    drag = null;
+  f.onpointercancel = f.onlostpointercapture = (e) => {
+    if (e.isPrimary) releaseDrag();
   };
   f.onkeydown = (e) => {
     if (e.key === 'Enter') {

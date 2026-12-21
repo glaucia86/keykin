@@ -40,6 +40,7 @@ function setupRush() {
     fx.clearRect(0, 0, size, size);
     overlay.remove();
   }
+  reduceMotion.addEventListener('change', clearEffects);
   function drawEffects(now: number) {
     const gold = (now - goldTime) / 680,
       spark = (now - sparkTime) / 340;
@@ -372,9 +373,9 @@ function setupRush() {
       if (b) download(b, 'key-rush-' + score + '.png');
     }, 'image/png');
   };
-  const params = new URLSearchParams(location.hash.slice(1)),
-    code = params.get('kin');
-  const fromLink = code && decodeKin(code);
+  $('copyKinLink').onclick = () => copyKinLink($('copyKinLink'));
+  const params = new URLSearchParams(location.hash.slice(1));
+  const fromLink = linkedKin(location.search, location.hash);
   if (fromLink) transfer(fromLink);
   if (location.hash === '#rush' || params.get('play') === '1') requestAnimationFrame(openRush);
 }

@@ -1,36 +1,68 @@
 <div id="dropKeykin" role="status" hidden>
   <div><span>[[folder]]</span><strong>Drop your sessions folder</strong><p>Token counts stay on this device.</p></div>
 </div>
-<dialog id="setup" aria-labelledby="createTitle"><button class="close" aria-label="Close">[[x]]</button>
-<div class="tag">2026 &nbsp; / &nbsp; PRIVATE IMPORT</div>
-<h2 id="createTitle">Meet your Keykin.</h2>
-<p id="importError" role="alert"></p>
-<section id="choosePanel">
-<div id="phonePath">
-<h3>Already have a Kin Code?</h3>
-<p>On your computer, open Pair up and copy your code. It brings your character here without your usage totals.</p>
-<div class="inline"><input type="text" id="kinInput" placeholder="ABC-DEF" maxlength="10" autocomplete="off" autocapitalize="characters" aria-label="Your Kin Code"><button class="solid" id="loadKin">Bring to life</button></div>
-<p role="status" id="codeStatus"></p>
-<button class="plainLink" id="fromPhone">Try a public GitHub username [[arrow-right]]</button></div>
-<div id="localChoice"><h3>Use local Codex sessions</h3>
-<p id="createHint">Choose the <b>2026</b> folder inside your Codex sessions or drop it here. Your browser counts tokens on this device.</p>
-<div class="pathBar"><code id="path">~/.codex/sessions</code><button id="copyPath" aria-label="Copy folder path" title="Copy folder path">[[copy]]</button></div>
-<p id="tip" class="muted"></p>
-<button id="chooseFolder" class="solid">[[folder]] Choose folder</button>
-<input id="folderInput" type="file" webkitdirectory multiple hidden>
-<button id="backupPicker" class="outline" hidden>Use the browser folder picker</button>
-<div class="assurance">[[shield-check]]<div><b>On this device only</b><p>Session logs may contain private conversations and code. The counter runs offline in your browser. It returns usage summaries only. Choose <b>2026</b> or <b>sessions</b>. Never select the entire <b>.codex</b> folder.</p></div></div>
-<details><summary>What will be included?</summary>
-<p>The sessions folder may include files from several years and accounts. Only 2026 events count. Choosing just the 2026 folder can miss sessions started earlier. Cloud work, other devices and deleted sessions may be missing. The numbers can differ from your account profile.</p>
-<p>If your browser asks to “upload” a folder, that is its file picker wording. Keykin processes the selected files locally. You can disconnect from the internet before choosing.</p></details>
-</div><details id="alternative"><summary>Only use ChatGPT on the web?</summary>
-<p>ChatGPT sign-in cannot supply your usage history here. If your workspace already offers Personal Analytics, you can request a daily report and paste the result below. Availability and dates vary.</p>
-<p class="sample" id="query">@personal-analytics Return my available Codex token totals for each day of 2026 in JSON only, in this format {"dailyUsageBuckets":[{"startDate":"YYYY-MM-DD","tokens":123}]}. Include only verified dates and counts. Exclude Work, projects, names and messages. Never estimate. If unavailable, say so.</p>
-<button id="copyQuery" class="textButton">Copy prompt</button>
-<textarea id="reportInput" spellcheck="false" autocomplete="off" maxlength="100000" aria-label="Daily token totals in JSON" placeholder="Paste the daily totals JSON only"></textarea>
-<button class="outline" id="useReport">Use daily totals</button>
-<p class="muted">Check reports for errors before sharing. Never paste an account export, access token or conversation.</p>
-</details>
-</section>
-<section id="busyPanel" hidden><canvas id="scanToy" width="420" height="420" aria-hidden="true"></canvas><div class="airPanel"></div><p class="privateRead">[[shield-check]] Counting on this device</p><p id="status" role="status" aria-live="polite"></p><progress id="progress" max="1"></progress><button class="outline" id="abortRead">Cancel</button></section>
+<dialog id="setup" aria-labelledby="createTitle">
+  <div class="modalHead">
+    <div class="tag">[[shield-lock]] Private import &nbsp; / &nbsp; 2026</div>
+    <button class="close" aria-label="Close">[[x]]</button>
+  </div>
+  <h2 id="createTitle">Meet your Keykin.</h2>
+  <ul class="localBadges" aria-label="Import privacy">
+    <li>[[shield-check]] 100% local worker</li>
+    <li>[[lock]] Zero storage</li>
+    <li>[[check]] Offline verifiable</li>
+  </ul>
+  <p id="importError" role="alert"></p>
+  <section id="choosePanel">
+    <div id="localChoice">
+      <h3>Use local Codex sessions</h3>
+      <p id="createHint">Logs can contain private messages and code. Choose <b>2026</b> or <b>sessions</b>. Never select the entire <b>.codex</b> folder.</p>
+      <div class="folderZone">
+        <div class="pathBar">
+          <code id="path">~/.codex/sessions</code>
+          <button id="copyPath" aria-label="Copy folder path" title="Copy folder path">[[copy]]</button>
+        </div>
+        <p id="tip" class="muted"></p>
+        <div class="folderActions">
+          <button id="chooseFolder" class="solid" aria-describedby="createHint">[[folder]] Choose folder</button>
+          <span>or drop it here</span>
+        </div>
+        <input id="folderInput" type="file" webkitdirectory multiple hidden>
+        <button id="backupPicker" class="outline" aria-describedby="createHint" hidden>Use the browser folder picker</button>
+      </div>
+    </div>
+    <div id="phonePath">
+      <h3><label for="kinInput">Already have a Kin Code?</label></h3>
+      <div class="inline">
+        <input type="text" id="kinInput" placeholder="ABC-DEF" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Your Kin Code" aria-describedby="codeStatus">
+        <button class="solid" id="loadKin">Bring to life</button>
+      </div>
+      <p role="status" id="codeStatus"></p>
+      <p class="muted">Find your code in <b>Pair up</b>. It brings your character without your totals.</p>
+    </div>
+    <details>
+      <summary>What will be included? [[chevron-down]]</summary>
+      <p>Keykin counts 2026 token activity by UTC day. The <b>2026</b> folder can miss sessions started earlier. The <b>sessions</b> folder can include several years and accounts.</p>
+      <p>Deleted logs, cloud work or activity on other devices may be missing. Treat your totals as estimates.</p>
+      <p>Some browsers call this an “upload.” Keykin reads matching logs locally and keeps summaries in this tab’s memory. You can disconnect before choosing a folder.</p>
+    </details>
+    <details id="alternative">
+      <summary>Only use ChatGPT on the web? [[chevron-down]]</summary>
+      <p>Signing in to ChatGPT won’t give Keykin your history. If your workspace offers Personal Analytics, ask for a daily report there. Available dates vary.</p>
+      <p class="sample" id="query">@personal-analytics Return my available Codex token totals for each day of 2026 in JSON only, in this format {"dailyUsageBuckets":[{"startDate":"YYYY-MM-DD","tokens":123}]}. Include only verified dates and counts. Exclude Work, projects, names and messages. Never estimate. If unavailable, say so.</p>
+      <button id="copyQuery" class="textButton">Copy prompt</button>
+      <p>Paste only dates and counts. <b>Never paste account exports, access tokens or conversations.</b> Check the totals before sharing.</p>
+      <textarea id="reportInput" spellcheck="false" autocomplete="off" maxlength="100000" aria-label="Daily token totals in JSON" placeholder="Paste the daily totals JSON only"></textarea>
+      <button class="outline" id="useReport">Use daily totals</button>
+    </details>
+    <button class="plainLink" id="fromPhone">Try a public GitHub username [[arrow-right]]</button>
+  </section>
+  <section id="busyPanel" hidden>
+    <canvas id="scanToy" width="420" height="420" aria-hidden="true"></canvas>
+    <div class="airPanel"></div>
+    <p class="privateRead">[[shield-check]] Counting on this device</p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <progress id="progress" max="1" aria-label="Reading session files"></progress>
+    <button class="outline" id="abortRead">Cancel</button>
+  </section>
 </dialog>

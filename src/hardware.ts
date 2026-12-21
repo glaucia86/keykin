@@ -66,13 +66,40 @@ function advanceDome(now: number) {
   return domePosition * domePosition * (3 - 2 * domePosition);
 }
 
+// Deliberately held in memory, like all of the studio's other preferences.
+let soundOffered = false;
+function offerSound() {
+  if (soundOffered) return;
+  const speaker = document.querySelector<HTMLButtonElement>(
+    landing() ? '#home .soundKey' : 'header.wrap .soundKey',
+  );
+  if (!speaker || speaker.getAttribute('aria-pressed') === 'true') return;
+  soundOffered = true;
+  const hint = $('soundHint');
+  const rect = speaker.getBoundingClientRect();
+  hint.style.setProperty('--speaker-x', rect.left + rect.width / 2 + 'px');
+  hint.style.setProperty('--speaker-y', rect.bottom + 'px');
+  hint.hidden = false;
+  window.setTimeout(() => (hint.hidden = true), 3000);
+}
+
 function setupHardware() {
   setupImpacts();
   setupLoupe();
   const soundKeys = document.querySelectorAll<HTMLButtonElement>('.soundKey');
+  const prime = (event: Event) => {
+    if (!(event.target instanceof Element)) return;
+    const control = event.target.closest(
+      '.soundKey, #deck button, #artControls button, #benchTools button, #castKeys button, .airSwitch, #tapper, #figure3d',
+    );
+    if (control) tactileSynth.prime(control.matches('.soundKey'));
+  };
+  document.addEventListener('pointerdown', prime, { capture: true, passive: true });
+  document.addEventListener('touchend', prime, { capture: true, passive: true });
   for (const key of soundKeys)
     key.onclick = () => {
       const enabled = key.getAttribute('aria-pressed') !== 'true';
+      $('soundHint').hidden = true;
       tactileSynth.setEnabled(enabled);
       for (const btn of soundKeys) {
         btn.setAttribute('aria-pressed', String(enabled));
@@ -92,21 +119,21 @@ function setupHardware() {
       };
   }
   displayAir();
-  const key = $('clockKey');
-  key.onclick = () => {
-    stepped = !stepped;
-    key.setAttribute('aria-pressed', String(stepped));
-    key.title = stepped ? 'Switch to smooth motion' : 'Switch to stop motion';
-    const label = key.querySelector('span');
-    if (label) label.textContent = stepped ? '12fps' : '60fps';
+  const speed = (stopMotion: boolean) => {
+    stepped = stopMotion;
+    $('fps12').setAttribute('aria-pressed', String(stepped));
+    $('fps60').setAttribute('aria-pressed', String(!stepped));
     changed = true;
   };
+  $('fps12').onclick = () => speed(true);
+  $('fps60').onclick = () => speed(false);
   document.addEventListener('click', (e) => {
     if (
       e.isTrusted &&
       e.target instanceof Element &&
-      e.target.closest('#deck button, #artControls button, .airSwitch')
+      e.target.closest('#deck button, #artControls button, #benchTools button, .airSwitch')
     ) {
+      if (e.target.closest('#pressB,#pressS,#pressD,#boop,#spin,#dance')) offerSound();
       tactileSynth.thock();
     }
   });

@@ -18,14 +18,17 @@ function fixture() {
       querySelector: () => null,
     };
   };
-  const clockKey = button(),
+  const fps12 = button(),
+    fps60 = button(),
     air = button(),
     sound = button();
   const traffic = { textContent: '', hidden: true };
   const controls = {
     airControl: { content: { cloneNode() {} } },
     scanToy: { getContext: () => null },
-    clockKey,
+    fps12,
+    fps60,
+    soundHint: { hidden: true },
   };
   const panels: Record<string, object[]> = {
     '.soundKey': [sound],
@@ -74,17 +77,22 @@ function fixture() {
     };
   `,
   )(document, { AudioContext }, (id: keyof typeof controls) => controls[id], fetch);
-  return { ...api, clockKey, air, sound, traffic, audio, attempts: () => attempts };
+  return { ...api, fps12, fps60, air, sound, traffic, audio, attempts: () => attempts };
 }
 
 test('12 fps holds poses between boundaries and smooth mode preserves elapsed time', () => {
-  const { clockKey, motionClock } = fixture();
+  const { fps12, fps60, motionClock } = fixture();
   assert.equal(motionClock(0.082), 0);
   assert.equal(motionClock(1 / 12), 1 / 12);
   assert.equal(motionClock(1.49), 17 / 12);
-  clockKey.onclick();
+  fps60.onclick();
+  fps60.onclick();
+  assert.equal(fps60.getAttribute('aria-pressed'), 'true');
+  assert.equal(fps12.getAttribute('aria-pressed'), 'false');
   assert.equal(motionClock(1.49), 1.49);
-  clockKey.onclick();
+  fps12.onclick();
+  assert.equal(fps12.getAttribute('aria-pressed'), 'true');
+  assert.equal(fps60.getAttribute('aria-pressed'), 'false');
   assert.equal(motionClock(1.49), 17 / 12);
 });
 

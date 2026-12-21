@@ -575,6 +575,30 @@ function addSoundtrack(mux: import('mp4-muxer').Muxer<import('mp4-muxer').ArrayB
     off += len;
   }
 }
+// Probe the exact encoder settings used by the film. Some browsers expose
+// WebCodecs but lack H.264 encoding, or reject the capability check.
+const filmConfig = {
+  codec: 'avc1.42001f',
+  width: 720,
+  height: 1280,
+  framerate: 24,
+  bitrate: 7600000,
+  latencyMode: 'realtime',
+  avc: { format: 'avc' },
+} satisfies VideoEncoderConfig;
+
+async function canEncodeFilm(): Promise<boolean> {
+  try {
+    return (
+      typeof window.VideoEncoder === 'function' &&
+      typeof window.VideoFrame === 'function' &&
+      (await VideoEncoder.isConfigSupported(filmConfig)).supported === true
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function movieBytes(
   d: Snapshot,
   palette: number,
@@ -583,22 +607,11 @@ async function movieBytes(
   progress: (percent: number) => void = () => {},
   sound = true,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  if (!window.VideoEncoder || !window.VideoFrame)
-    throw Error('Use a recent Chrome or Edge over HTTPS to create an MP4. You can still save an image.');
-  const width = 720,
-    height = 1280,
-    fps = 24;
-  const config: VideoEncoderConfig = {
-    codec: 'avc1.42001f',
-    width,
-    height,
-    framerate: fps,
-    bitrate: 7600000,
-    latencyMode: 'realtime',
-    avc: { format: 'avc' },
-  };
-  if (!(await VideoEncoder.isConfigSupported(config)).supported)
-    throw Error('H.264 encoding is unavailable. Try a recent version of Chrome or Edge.');
+  if (!(await canEncodeFilm()))
+    throw Error(
+      'For local MP4 export, use recent desktop Chrome or Edge over HTTPS. PNG is still available.',
+    );
+  const { width, height, framerate: fps } = filmConfig;
   const target = new Mp4Muxer.ArrayBufferTarget(),
     mux = new Mp4Muxer.Muxer({
       target,
@@ -614,8 +627,13 @@ async function movieBytes(
     output: (part, meta) => mux.addVideoChunk(part, meta),
     error: (e) => (issue = e),
   });
+  const interrupt = () => {
+    issue = new DOMException('Graphics interrupted. Try saving the film again.');
+  };
+  window.addEventListener('kin:contextlost', interrupt);
   try {
-    encoder.configure(config);
+    if (noGpu) interrupt();
+    encoder.configure(filmConfig);
     for (let i = 0; i < fps * runTime; i++) {
       if (issue) throw issue;
       drawFilm(cv, d, i / fps, palette, angle, tilt, 0.75);
@@ -640,6 +658,7 @@ async function movieBytes(
     mux.finalize();
     return new Uint8Array(target.buffer);
   } finally {
+    window.removeEventListener('kin:contextlost', interrupt);
     if (encoder.state !== 'closed') encoder.close();
   }
 }
