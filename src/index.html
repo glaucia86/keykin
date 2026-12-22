@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'; worker-src 'self' blob:; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com https://avatars.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' /*READER_HASH*/; style-src 'self'; frame-src 'self'; worker-src 'self' blob:; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com https://avatars.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Turn your 2026 Codex token history into a 3D character, an 18-second film and a GitHub duo portrait. No account required.">
 <title>Keykin | Your year in Codex</title>
 <meta name="theme-color" content="#fbfaf5">
@@ -270,5 +270,5 @@
 <button id="take">[[download]] Save</button>
 <button id="expand" aria-label="Full screen" title="Full screen">[[maximize]]</button>
 </div></div></div></dialog>
-<iframe hidden id="readerFrame" title="Isolated token counter" sandbox="allow-scripts" referrerpolicy="no-referrer" src="/*ROOT*/static/isolate.html"></iframe>
+<iframe hidden id="readerFrame" title="Isolated token counter" sandbox="allow-scripts" referrerpolicy="no-referrer" src="/*ROOT*/static/isolate.html" srcdoc="/*READER_DOCUMENT*/"></iframe>
 </body></html>

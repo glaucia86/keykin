@@ -1,4 +1,6 @@
 """Check the generated Pages site as served from the /keykin/ project path."""
+import base64
+import hashlib
 import json
 import re
 import struct
@@ -8,6 +10,23 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 HOME = "https://glaucia86.github.io/keykin/"
+
+
+def reader_hash():
+    data = (SITE / "static/bridge.js").read_bytes()
+    return "'sha256-" + base64.b64encode(hashlib.sha256(data).digest()).decode() + "'"
+
+
+def check_reader_document(content):
+    # Only the bundled bridge may execute. Compare the unescaped document,
+    # including the full child policy, byte for byte with the expected input.
+    original = (SITE / "static/isolate.html").read_text(encoding="utf-8")
+    bridge = (SITE / "static/bridge.js").read_text(encoding="utf-8")
+    assert "</script" not in bridge.lower()
+    expected = original.replace("script-src 'self'", "script-src " + reader_hash())
+    expected = expected.replace('<script src="bridge.js"></script>', '<script>' + bridge + '</script>')
+    assert content == expected and "connect-src 'none'" in content
+    assert content.count('<script>') == 1
 
 
 def asset(base, reference):
@@ -56,7 +75,8 @@ class Page(HTMLParser):
             assert attrs.get("aria-label") or attrs.get("aria-labelledby"), attrs.get("id")
         if tag == "iframe":
             assert attrs["sandbox"].split() == ["allow-scripts"], self.url
-            assert "srcdoc" not in attrs and attrs["referrerpolicy"] == "no-referrer", self.url
+            assert attrs["referrerpolicy"] == "no-referrer", self.url
+            check_reader_document(attrs["srcdoc"])
             self.frames.append(asset(self.url, attrs["src"]))
         if tag == "meta":
             key = attrs.get("name") or attrs.get("property")
@@ -100,7 +120,10 @@ def check_policy(page, isolated=False):
             policy[name] = set(sources)
     for name in ("default-src", "base-uri", "form-action"):
         assert policy[name] == {"'none'"}, f"{page.url}: {name}"
-    assert policy["script-src"] == {"'self'"}, page.url
+    allowed = {"'self'"} if isolated else {"'self'", reader_hash().lower()}
+    assert policy["script-src"] == allowed, page.url
+    if not isolated:
+        assert reader_hash() in page.csp
     assert page.scripts, f"{page.url}: no external scripts"
     assert policy["worker-src"] == ({"blob:"} if isolated else {"blob:", "'self'"}), page.url
     if isolated:

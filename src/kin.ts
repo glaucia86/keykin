@@ -22,6 +22,7 @@ declare global {
     actAge?: number;
     variant?: number;
     actWeight?: number;
+    handoffSwing?: number;
     touch?: { x: number; y: number };
     near?: number;
     balance?: number;

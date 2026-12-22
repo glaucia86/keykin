@@ -406,7 +406,8 @@ function liveFrame(k: Kin): KinViewOptions {
     act,
     actAge,
     variant,
-    actWeight: ['hello', 'reunion', 'pet', 'tickle'].includes(act)
+    handoffSwing: act === 'recover' ? handoffSwing : undefined,
+    actWeight: ['hello', 'reunion', 'pet', 'tickle', 'dizzy', 'recover'].includes(act)
       ? smooth(a / 0.16) * smooth((scene.span - a) / 0.38)
       : undefined,
     touch: act === 'pet' ? { x: petSide, y: 0 } : (glassTouch ?? lastKnock),

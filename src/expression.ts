@@ -320,42 +320,45 @@ export function expression(k: Kin, opt: KinViewOptions, t: number, phase: number
       p.stretch = -0.18 * cos(21 * a) * exp(-5 * a);
       p.y = 0.28 * abs(sin(a * 13)) * exp(-5 * a);
       break;
-    case 'dizzy':
-      p.look = sin(14 * a);
-      p.tilt = cos(14 * a);
-      p.roll = 0.26 * sin(9 * a);
-      p.mouth = 4;
+    case 'dizzy': {
+      const shake = pulse(a, 0, 1.34, 0.24);
+      p.look += shake * sin(14 * a);
+      p.tilt += shake * cos(14 * a);
+      p.roll += shake * 0.26 * sin(9 * a);
+      if (shake > 0.28) p.mouth = 4;
       break;
+    }
     case 'invert':
     case 'recover': {
       const falling = opt.act === 'invert';
       const drop = clamp((a - (v ? 0.29 : 0.12)) / 0.42);
       const catchTime = v ? 0.71 : 0.54;
-      const swing = max(0, a - catchTime);
+      const swing = falling ? max(0, a - catchTime) : (opt.handoffSwing ?? 0) + a;
       const hanging = falling ? ease((a - (v ? 0.07 : 0.24)) / 0.3) : 1 - ease(a / 0.29);
       p.hang = hanging;
       p.y = falling
         ? 0.6 * sin(PI * drop) + 0.3 * exp(-3 * swing) * abs(sin(10 * swing))
         : 0.17 * abs(sin(a * 11)) * hanging;
-      p.spin = 0.3;
-      p.roll = 0.18 * sin(5 * swing) * hanging;
-      p.stride = 0.99 * sin(swing * 8) * hanging;
+      const settle = falling ? 1 : ease((2.76 - a) / 0.36);
+      p.spin += (0.3 - p.spin) * settle;
+      p.roll += (0.18 * sin(5 * swing) * hanging - p.roll) * settle;
+      p.stride += (0.99 * sin(swing * 8) * hanging - p.stride) * settle;
       p.x = 0.31 * sin(5 * swing) * hanging;
-      p.mouth = 1;
-      p.stretch =
-        (v && falling ? -0.18 * pulse(a, 0, 0.34, 0.13) : 0) + 0.079 * sin(14 * swing) * exp(-3 * swing);
+      if (settle > 0.35) p.mouth = 1;
+      p.stretch +=
+        settle *
+        ((v && falling ? -0.18 * pulse(a, 0, 0.34, 0.13) : 0) + 0.079 * sin(14 * swing) * exp(-3 * swing));
       for (const hand of [-1, 1]) point(hand, 0.5 + hand * 0.32, 0.049, 1.31, hanging, true);
       if (!falling) {
         p.sit = ease(a / 0.34) * (1 - ease((a - 0.84) / 0.61));
         p.stretch -= 0.2 * exp(-6 * abs(a - 0.34)) * cos(19 * (a - 0.34));
-        p.cap = -0.35 * (1 - ease((a - 1.64) / 0.37));
+        p.cap += -0.35 * ease(a / 0.28) * (1 - ease((a - 1.64) / 0.37));
         point(1, 0.75, 4.07, 1.28, pulse(a, 1.29, 2.17));
-        if (a > 1) {
-          p.mouth = 3;
-          p.eyes = 0.62;
-          p.look = -0.61;
-          p.roll = -0.16;
-        }
+        const glare = pulse(a, 0.93, 2.76, 0.28);
+        if (glare > 0.38) p.mouth = 3;
+        p.eyes += (0.62 - p.eyes) * glare;
+        p.look += (-0.61 - p.look) * glare;
+        p.roll += (-0.16 - p.roll) * glare;
       }
       break;
     }

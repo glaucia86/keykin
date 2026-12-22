@@ -394,10 +394,20 @@ function artHandlers() {
   const { signal } = pageLife;
   const f = $('figure3d');
   let heldTouch = false;
-  const releaseDrag = () => {
+  let captured: number | undefined;
+  const releaseDrag = (released = false) => {
     heldTouch = false;
     clearTimeout(longPress);
-    if (carried) dropKin();
+    if (captured !== undefined && f.hasPointerCapture(captured)) f.releasePointerCapture(captured);
+    captured = undefined;
+    if (carried) {
+      if (released) dropKin();
+      else {
+        carried = fallFrom = null;
+        endAct();
+        tactileSynth.silence('voice');
+      }
+    }
     glassTouch = undefined;
     drag = null;
     f.classList.remove('dragging');
@@ -520,6 +530,7 @@ function artHandlers() {
   f.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     f.setPointerCapture(e.pointerId);
+    captured = e.pointerId;
     if (inspecting()) {
       positionLens(e);
       return;
@@ -592,7 +603,7 @@ function artHandlers() {
         perform(1);
       }
     }
-    releaseDrag();
+    releaseDrag(true);
   };
   f.onpointercancel = f.onlostpointercapture = (e) => {
     if (e.isPrimary) releaseDrag();

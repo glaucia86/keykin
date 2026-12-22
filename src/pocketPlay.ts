@@ -1,3 +1,4 @@
+let handoffSwing = 0;
 let inverted = false,
   longPress = 0;
 function vibrateKin() {
@@ -16,6 +17,9 @@ function pocketAction(act: string, point?: Spot) {
   }
   if (airLocked || inspecting() || noGpu) return;
   if (act === 'invert' && inverted) act = 'recover';
+  if (act === 'recover' && scene.act === 'invert') {
+    handoffSwing = max(0, artTime - scene.start - (scene.variant ? 0.71 : 0.54));
+  }
   stopPerformance();
   inverted = act === 'invert';
   const attempt = countKin(act);
@@ -42,7 +46,7 @@ function pocketAction(act: string, point?: Spot) {
     }, 1850);
     activateStage();
   }
-  if (act === 'balance') {
+  if (act === 'balance' && !frozen && !reduceMotion.matches) {
     balance = 0.88;
     window.setTimeout(() => {
       balance = 0;
@@ -120,11 +124,19 @@ function setupPocketPlay() {
   const opt = $('motionOpt');
   let events: AbortController | undefined;
   let lastShake = -Infinity,
-    flipped = false;
+    pendingFlip = -Infinity,
+    lastTilt = -Infinity;
+  let physicalDown = false,
+    permissionAttempt = 0;
+  let sensorPose: typeof scene | undefined;
+  let gravity: { x: number; y: number; z: number; at: number } | undefined;
   function active() {
     return (
+      !!events &&
       inView &&
+      !noGpu &&
       !frozen &&
+      !reduceMotion.matches &&
       !airLocked &&
       !inspecting() &&
       !document.hidden &&
@@ -132,39 +144,112 @@ function setupPocketPlay() {
       !drag
     );
   }
+  function suspend() {
+    lastShake = pendingFlip = lastTilt = -Infinity;
+    gravity = undefined;
+    balance = 0;
+    if (sensorPose === scene && scene.act === 'invert') {
+      inverted = false;
+      endAct();
+    }
+    sensorPose = undefined;
+    physicalDown = false;
+  }
   function orient(e: DeviceOrientationEvent) {
     if (!active()) return;
-    // Gravity along the portrait axis changes sign when the top edge
-    // points down. A face-down device (beta near ±180°) is horizontal.
-    const upright = e.beta === null ? null : sin((e.beta * tau) / 360);
-    balance = 2 * clamp01(0.5 + (e.gamma ?? 0) / 72) - 1;
-    if (upright !== null && upright < -0.72 && !flipped) {
-      flipped = true;
-      pocketAction('invert');
-    } else if (upright !== null && upright > -0.28 && flipped) {
-      flipped = false;
-      if (inverted) pocketAction('recover');
+    const beta = e.beta,
+      gamma = e.gamma;
+    if (
+      beta === null ||
+      !Number.isFinite(beta) ||
+      abs(beta) > 180 ||
+      (gamma != null && (!Number.isFinite(gamma) || abs(gamma) > 90))
+    ) {
+      pendingFlip = -Infinity;
+      return;
+    }
+    const now = performance.now();
+    const rad = tau / 360;
+    // Project gravity into the display plane, including landscape. Face down
+    // (beta near 180 degrees) leaves the vertical component near zero.
+    const angle = (screen.orientation?.angle ?? window.orientation ?? 0) * rad;
+    const x = sin((gamma ?? 0) * rad) * cos(beta * rad),
+      y = sin(beta * rad);
+    const vertical = y * cos(angle) - x * sin(angle);
+    const horizontal = x * cos(angle) + y * sin(angle);
+    const target = abs(horizontal) < 0.04 ? 0 : 2 * clamp01(0.5 + horizontal * 0.86) - 1;
+    balance += (target - balance) * (1 - Math.exp(-min(92, now - lastTilt) / 95));
+    lastTilt = now;
+    // Require sustained readings with hysteresis at the two edges. A
+    // manually triggered inversion belongs to the person, not this sensor.
+    const switching = physicalDown ? vertical > -0.28 : vertical < -0.72;
+    if (!switching) pendingFlip = -Infinity;
+    else if (now - pendingFlip > 450) pendingFlip = now;
+    else if (now - pendingFlip >= 60) {
+      pendingFlip = -Infinity;
+      physicalDown = !physicalDown;
+      if (physicalDown && !inverted) {
+        pocketAction('invert');
+        sensorPose = scene;
+      } else if (!physicalDown) {
+        if (sensorPose === scene && inverted && scene.act === 'invert') pocketAction('recover');
+        sensorPose = undefined;
+      }
     }
     changed = true;
   }
   function shake(e: DeviceMotionEvent) {
-    if (!active() || flipped || !e.acceleration || performance.now() - lastShake < 2700) return;
-    const { x, y, z } = e.acceleration;
-    if (Math.hypot(x ?? 0, y ?? 0, z ?? 0) > 7.8) {
-      lastShake = performance.now();
+    if (!active() || physicalDown || inverted || performance.now() - lastShake < 2700) return;
+    const now = performance.now();
+    const direct = e.acceleration;
+    let strength = 0;
+    if (direct && [direct.x, direct.y, direct.z].some(Number.isFinite)) {
+      strength = Math.hypot(direct.x ?? 0, direct.y ?? 0, direct.z ?? 0);
+      gravity = undefined;
+    } else {
+      // Some phones expose only the sensor including gravity. Remove the
+      // slow component and ignore the first reading after a gap or pause.
+      const sample = e.accelerationIncludingGravity;
+      if (!sample) return;
+      const { x, y, z } = sample;
+      if (x == null || y == null || z == null || ![x, y, z].every(Number.isFinite)) return;
+      if (!gravity || now - gravity.at > 280) {
+        gravity = { x, y, z, at: now };
+        return;
+      }
+      const dx = x - gravity.x,
+        dy = y - gravity.y,
+        dz = z - gravity.z;
+      const gain = 1 - Math.exp(-(now - gravity.at) / 130);
+      gravity = { x: gravity.x + gain * dx, y: gravity.y + gain * dy, z: gravity.z + gain * dz, at: now };
+      // Rotating the phone can move gravity between axes at constant norm.
+      if (Math.abs(Math.hypot(x, y, z) - 9.81) < 1.6) return;
+      strength = Math.hypot(dx, dy, dz);
+    }
+    if (Number.isFinite(strength) && strength > 7.8) {
+      lastShake = now;
+      gravity = undefined;
       pocketAction('dizzy');
     }
   }
   function disable() {
     events?.abort();
     events = undefined;
-    balance = 0;
-    flipped = false;
+    suspend();
+    changed = true;
     opt.setAttribute('aria-pressed', 'false');
     opt.textContent = 'Enable motion sensors';
-    if (inverted) pocketAction('recover');
     say('sensorStatus', 'Sensors off. Use the gesture keys instead.');
   }
+  f.addEventListener('kin:pause', suspend, { signal });
+  $('playroom').addEventListener(
+    'close',
+    () => {
+      permissionAttempt++;
+      opt.disabled = false;
+    },
+    { signal },
+  );
   opt.onclick = async () => {
     if (events) {
       disable();
@@ -175,6 +260,7 @@ function setupPocketPlay() {
       say('sensorStatus', 'No motion sensors available. Try the gesture keys below.');
       return;
     }
+    const request = ++permissionAttempt;
     opt.disabled = true;
     try {
       const permissions = await Promise.all(
@@ -184,7 +270,7 @@ function setupPocketPlay() {
             'granted',
         ),
       );
-      if (signal.aborted || !$('playroom').open) return;
+      if (request !== permissionAttempt || signal.aborted || !$('playroom').open) return;
       if (permissions.some((p) => p !== 'granted')) throw Error();
       events = new AbortController();
       window.addEventListener('deviceorientation', orient, { signal: events.signal });
@@ -196,12 +282,22 @@ function setupPocketPlay() {
         'Listening while the toy is visible. If your device sends no readings, use the gesture keys.',
       );
     } catch {
+      if (request !== permissionAttempt || signal.aborted) return;
       say('sensorStatus', 'Access denied. All gestures are available below.');
     } finally {
-      opt.disabled = false;
+      if (request === permissionAttempt) opt.disabled = false;
     }
   };
-  signal.addEventListener('abort', () => events?.abort(), { once: true });
+  signal.addEventListener(
+    'abort',
+    () => {
+      events?.abort();
+      suspend();
+      clearTimeout(replyTimeout);
+      clearTimeout(longPress);
+    },
+    { once: true },
+  );
 }
 function setupOffline() {
   const { signal } = pageLife;

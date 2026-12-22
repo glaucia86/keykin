@@ -27,7 +27,7 @@ try {
   const send = async (type, dy = 0, dx = 0) =>
     client.send('Input.dispatchTouchEvent', {
       type: 'touch' + type,
-      touchPoints: type === 'End' ? [] : [{ x: x + dx, y: y + dy }],
+      touchPoints: type === 'End' || type === 'Cancel' ? [] : [{ x: x + dx, y: y + dy }],
     });
   const out = {};
   for (const [name, fy] of [
@@ -50,6 +50,13 @@ try {
   assert.equal(out.move, 'lift');
   assert.equal(out.dragScroll, 0);
   assert.equal(out.drop, 'land');
+  await send('Start');
+  await advance(150);
+  assert.equal(await advance(160), 'lift');
+  await send('Cancel');
+  await advance(130);
+  out.cancel = await p.evaluate(() => ({ act: scene.act, drag, carried, fallFrom }));
+  assert.deepEqual(out.cancel, { act: '', drag: null, carried: null, fallFrom: null });
   await p.locator('#xray').tap();
   await advance();
   await p.touchscreen.tap(x, y - 53);
@@ -78,7 +85,7 @@ try {
   await p.waitForFunction(() => scrollY > 0, null, { polling: 100, timeout: 8000 });
   out.pan = await p.evaluate(() => scrollY);
   out.lifts = await p.evaluate(() => countKin('lift'));
-  assert.equal(out.lifts, 1);
+  assert.equal(out.lifts, 2); // one intentional drop, one canceled hold, none during pan
   console.log(JSON.stringify(out, null, 2));
 } finally {
   await b.close();

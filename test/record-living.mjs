@@ -39,6 +39,11 @@ try {
     // Cutting a bus immediately would also erase all of its previous notes.
     // Live start() means "now". In the offline renderer its default would
     // incorrectly put the dance at sample zero, before the sound gesture.
+    const stop = AudioBufferSourceNode.prototype.stop;
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      if (this.context === offline && !args.length) return stop.call(this, window.userClock);
+      return stop.apply(this, args);
+    };
     const play = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       if (this.context === offline && !args.length) return play.call(this, window.userClock);

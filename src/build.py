@@ -1,5 +1,7 @@
 """Build the local pages and shared static assets from the compiled scripts."""
 import base64
+import hashlib
+import html
 import json
 import re
 import subprocess
@@ -134,6 +136,18 @@ def build(footer="", nav="", landing=False, root="./"):
         text = text.replace(f"/*{key}*/", value)
     text = text.replace("/*ROOT*/", root)
     text = re.sub(r"\[\[([a-z0-9/-]+)\]\]", icon, text)
+    # An opaque sandbox navigation can bypass the controlling service worker.
+    # Embed the exact same build-only reader, never a report or runtime string.
+    # Both CSPs must authorize these precise bytes for srcdoc to execute.
+    bridge = read(STATIC / "bridge.js")
+    if "</script" in bridge.lower():
+        raise ValueError("A reader script cannot contain an HTML end tag")
+    digest = base64.b64encode(hashlib.sha256(bridge.encode()).digest()).decode("ascii")
+    allowed = f"'sha256-{digest}'"
+    source = read(STATIC / "isolate.html").replace("script-src 'self'", "script-src " + allowed)
+    source = source.replace('<script src="bridge.js"></script>', '<script>' + bridge + '</script>')
+    text = text.replace("/*READER_HASH*/", allowed)
+    text = text.replace("/*READER_DOCUMENT*/", html.escape(source, quote=True))
     licenses = "\n".join(read(path) for path in sorted(ASSETS.glob("*.txt")))
     return text + "\n<!--\n" + licenses.replace("--", "- -") + "\n-->\n"
 

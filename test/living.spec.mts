@@ -154,8 +154,12 @@ for (const state of ['absent', 'denied', 'granted']) {
       expect(await page.evaluate(() => (window as unknown as Playing).countKin('invert'))).toBe(0);
       for (let i = 1; i <= 2; i++) {
         await rotate(-90);
+        await page.waitForTimeout(90);
+        await rotate(-90);
         await expect(page.locator('#stage')).toHaveAttribute('data-act', 'invert');
         expect(await page.evaluate(() => (window as unknown as Playing).countKin('invert'))).toBe(i);
+        await rotate(85);
+        await page.waitForTimeout(90);
         await rotate(85);
         await expect(page.locator('#stage')).toHaveAttribute('data-act', 'recover');
       }
