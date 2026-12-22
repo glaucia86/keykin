@@ -111,6 +111,12 @@ test('reimport, 2027 shelf, opt-in persistence and separate private/public files
   await second.goto('studio/');
   await expect(second.locator('#story .airSwitch')).toBeAttached();
   await expect.poll(async () => (await readEdition(second)).edition).toBe(2);
+  await expect(second.locator('#coverage')).toContainText('EDITION 2');
+  // Firefox without WebGL hides duo portraits. No GitHub lookup is submitted.
+  if (await second.locator('#duoOpen').isVisible()) {
+    await second.locator('#duoOpen').click();
+    await expect(second.locator('#duoDescription')).toContainText('2027');
+  }
   await second.close();
   const separate = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
   try {

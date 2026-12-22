@@ -421,10 +421,6 @@ function bindFolderDrop() {
 function updateImportUI() {
   const data = D;
   const own = data.kind === 'device' || data.kind === 'report';
-  if (data.kind === 'pocket' && data.editionId) {
-    say('edition', currentEdition().year + '  /  EDITION ' + data.editionId);
-    say('storyText', 'Welcome back. Your companion remembers you. Import activity to update your recap.');
-  }
   if (own && data.companion) {
     say('edition', s.scope + '  /  EDITION ' + latestEdition().edition);
     if (s.all && latestEdition().edition > 1)

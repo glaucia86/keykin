@@ -39,7 +39,9 @@ const bg = canvasContext($('figure3d'), { alpha: true }),
   grid = $('months');
 const pocket = () => D.kind === 'pocket';
 function redraw() {
-  if (D.kind === 'pocket')
+  if (D.kind === 'pocket') {
+    const edition = D.editionId ? collection.editions[D.editionId - 1] : undefined;
+    const year = edition?.year ?? 2026;
     s = {
       pocket: D.pocket,
       index: -1,
@@ -49,21 +51,21 @@ function redraw() {
       seed: 0,
       demoMode: false,
       partial: false,
-      scope: '2026',
-      badge: 'KIN CODE',
+      scope: String(year),
+      badge: edition ? 'EDITION ' + edition.edition : 'KIN CODE',
       showNumbers: false,
       all: true,
       peak: -1,
       total: 0,
       active: 0,
       days: 0,
-      ...publicPeriod(),
+      ...publicPeriod(year),
       gh,
       facts: gh
-        ? [[num(gh.prs), gh.prs === 1 ? 'public PR merged' : 'public PRs merged', 'GITHUB / 2026']]
+        ? [[num(gh.prs), gh.prs === 1 ? 'public PR merged' : 'public PRs merged', 'GITHUB / ' + year]]
         : [],
     };
-  else s = snapshot(D, section, $('numbers').checked, gh);
+  } else s = snapshot(D, section, $('numbers').checked, gh);
   changed = true;
 }
 function drawBands() {
