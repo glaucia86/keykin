@@ -40,3 +40,6 @@ O ponto óptico de cada peça é transformado pela matriz de mundo e pela câmer
 
 - `node test/rig.mts` exercita 24 amostras do contato do aro, posições de toque no espaço 3D, curvas de seis personalidades e sete arquétipos e as duas inversões.
 - `KEYKIN_EVIDENCE=1 npx playwright test --config=test/playwright.config.mts rig.spec.mts --project=desktop-chromium --project=android-chromium` registra os sete componentes nas duas telas, o giro e os seis segredos no desktop. As capturas usam a configuração de movimento reduzido. O aparelho Android é emulado.
+- `test/encounters.mjs` usa o Chromium em 1320 × 920 com movimento habilitado e relógio simulado em UTC. Recarrega a mesma aba às 01h30, 06h30, 09h30, 12h30, 15h30, 19h30 e 23h30. Registra a primeira visita, o retorno do café ao teclado e as seis travessuras acionadas pelo menu de brincadeiras. Verifica o estado da cena, o acesso ao botão de criação e erros de página. As 17 capturas e `observations.json` ficam em `test-results/encounters` por padrão.
+
+Para reproduzir as capturas de encontros, execute `npm run build:pages` e inicie o servidor local com `python3 test/serve_pages.py`. Em outro terminal execute `KEYKIN_URL=http://127.0.0.1:4173/keykin/ node test/encounters.mjs`.
