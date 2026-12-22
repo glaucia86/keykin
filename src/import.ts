@@ -218,6 +218,7 @@ function replaceData(data: StudioData, recordVisit = true) {
   }
   sync();
   if (recordVisit) visitKin();
+  switchPerformer();
 }
 function processInSandbox(
   payload: ReaderRequest,

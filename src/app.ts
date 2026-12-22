@@ -140,7 +140,17 @@ function sync() {
   $('timeline').hidden = pocket();
   $('settings').hidden = pocket();
   $('duoOpen').hidden = noGpu;
-  if (pocket()) {
+  if (D.kind === 'pocket' && D.editionId && ownedEdition()) {
+    const e = ownedEdition()!;
+    say('edition', e.serial + '  /  EDITION ' + String(e.edition).padStart(2, '0'));
+    say(
+      'storyText',
+      e.archetype +
+        ' · ' +
+        e.bpm +
+        ' BPM. Your companion remembers you. Open My collection to revisit the box or compare editions.',
+    );
+  } else if (pocket()) {
     say(
       'storyText',
       'Brought to life by a Kin Code. Tap ' + k.name + ' to say hello or play a round of Key Rush.',
@@ -155,7 +165,9 @@ function sync() {
   say(
     'details',
     'Only normalized traits are shared in the six-character Kin Code.' +
-      (s.showNumbers || own ? ' ' + num(s.total) + ' tokens counted across ' + num(s.days) + ' reported days.' : ''),
+      (s.showNumbers || own
+        ? ' ' + num(s.total) + ' tokens counted across ' + num(s.days) + ' reported days.'
+        : ''),
   );
   if (gh) $('details').append(' Hiding Codex numbers keeps your GitHub credits.');
   say('coverage', s.badge);
@@ -233,7 +245,7 @@ function setUp() {
   $('reset').onclick = () => {
     if (loading || rendering) return;
     $('privacy').close();
-    $('numbers').checked = true;
+    $('numbers').checked = isSample;
     $('user').value = $('friend').value = '';
     $('comparison').value = 'solo';
     $('duo').hidden = true;
@@ -353,7 +365,11 @@ function savePanel() {
       credit[0] +
         ' ' +
         credit[1] +
-        (gh.mode === 'previous' ? ' (' + (+year - 1) + ' to ' + year + ')' : gh.mode === 'friend' ? ' (me vs. a friend)' : '') +
+        (gh.mode === 'previous'
+          ? ' (' + (+year - 1) + ' to ' + year + ')'
+          : gh.mode === 'friend'
+            ? ' (me vs. a friend)'
+            : '') +
         '.',
     );
   lines.push(
@@ -406,7 +422,10 @@ function savePanel() {
 }
 function fileName() {
   return (
-    'keykin-' + (isSample ? 'sample-' : '') + s.start.slice(0,4) + (section < 0 ? '' : '-month-' + zero(section + 1))
+    'keykin-' +
+    (isSample ? 'sample-' : '') +
+    s.start.slice(0, 4) +
+    (section < 0 ? '' : '-month-' + zero(section + 1))
   );
 }
 function download(blob: Blob | null, name: string) {
@@ -591,7 +610,11 @@ async function addCredits() {
     const other =
       mode === 'solo'
         ? null
-        : await publicCount(mode === 'friend' ? friend : handle, Number(s.start.slice(0, 4)) - Number(mode === 'previous'), signal);
+        : await publicCount(
+            mode === 'friend' ? friend : handle,
+            Number(s.start.slice(0, 4)) - Number(mode === 'previous'),
+            signal,
+          );
     let avatar = null;
     if (identity) {
       const { id } = await get('https://api.github.com/users/' + handle, signal);

@@ -227,16 +227,18 @@ test('sound effects allocate audio only on opt-in and release it on mute', () =>
 
 test('closing the dome cancels a live public request before any animation, without retry', async () => {
   let inFlight: AbortSignal | undefined;
-  const {air,lookup,attempts}=fixture(true, async (signal) => {
-    inFlight=signal;
-    return new Promise<Response>((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
+  const { air, lookup, attempts } = fixture(true, async (signal) => {
+    inFlight = signal;
+    return new Promise<Response>((_, reject) =>
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+    );
   });
-  const result=lookup();
-  assert.equal(air.disabled,false);
+  const result = lookup();
+  assert.equal(air.disabled, false);
   air.onclick();
   assert.ok(inFlight?.aborted);
   await assert.rejects(result);
-  await assert.rejects(lookup(),/blocked/);
+  await assert.rejects(lookup(), /blocked/);
   air.onclick();
-  assert.equal(attempts(),1);
+  assert.equal(attempts(), 1);
 });

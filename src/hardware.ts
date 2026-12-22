@@ -45,7 +45,7 @@ function updateConnectivity(online: boolean) {
 function setScanning(value: boolean) {
   if (value === scanning) return;
   scanning = value;
-  if(value) cancelPublic();
+  if (value) cancelPublic();
   if (!airLocked) tactileSynth.hiss(value);
   displayAir();
   if (!value) {
@@ -74,21 +74,27 @@ async function githubFetch(input: RequestInfo | URL, init?: RequestInit) {
   }
 }
 
-function cancelPublic(){
-  if(!publicConnection.signal.aborted){
+function cancelPublic() {
+  if (!publicConnection.signal.aborted) {
     publicConnection.abort(Error('GitHub is blocked by Local Air-Gap.'));
     publicConnection = new AbortController();
   }
 }
 function advanceDome(now: number) {
-  const held=glassMotion();
-  if(held!==undefined){domeTime=now;changed=true;domePosition=held;return held}
-  if(!scanning&&airLocked&&!frozen&&closedBefore>=2&&artTime-lockedAt>=1.85)domePosition=1;
+  const held = glassMotion();
+  if (held !== undefined) {
+    domeTime = now;
+    changed = true;
+    domePosition = held;
+    return held;
+  }
+  if (!scanning && airLocked && !frozen && closedBefore >= 2 && artTime - lockedAt >= 1.85) domePosition = 1;
   const target = airLocked || scanning ? 1 : 0;
   const delta = min(64, max(0, now - domeTime)) / 580;
   domeTime = now;
   if (domePosition !== target) {
-    domePosition = reduceMotion.matches || frozen ? target : clamp01(domePosition + (target ? delta : -delta));
+    domePosition =
+      reduceMotion.matches || frozen ? target : clamp01(domePosition + (target ? delta : -delta));
     changed = true;
   }
   return domePosition * domePosition * (3 - 2 * domePosition);
@@ -143,7 +149,7 @@ function setupHardware() {
       button.onclick = () => {
         if (scanning) return;
         airLocked = !airLocked;
-        if(airLocked)cancelPublic();
+        if (airLocked) cancelPublic();
         tactileSynth.hiss(airLocked);
         glassChanged();
         displayAir();
