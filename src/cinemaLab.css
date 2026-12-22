@@ -44,6 +44,7 @@
 .labActions button,#labCancel {min-height:44px;height:auto;padding:10px 15px;font-size:14px}
 #labDelivery,#labCancel {margin-top:14px}
 #birthControls h3 {font:clamp(26px,3vw,34px)/1.12 var(--font-display);letter-spacing:-.03em;margin:12px 0}
+#birthControls .soundKey {padding:0;width:44px;height:44px;border:1px solid var(--divider)}
 #cinemaLab #birthSub {font-size:16px;margin-bottom:20px}
 @media(max-width:695px){
   .labBody {grid-template-columns:100%}

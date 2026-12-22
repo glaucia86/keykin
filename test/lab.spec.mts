@@ -50,6 +50,12 @@ test('birth waits for the collector and can be replayed or skipped', async ({ pa
   await page.locator('#story [data-lab=Passport]').click();
   await page.locator('#labStyle').selectOption('Birth');
   await expect(page.locator('#birthPrompt')).toContainText('Assembling');
+  const speaker = page.getByRole('button', { name: 'Page sound' });
+  await expect(speaker).toHaveAttribute('aria-pressed', 'false');
+  await speaker.click();
+  await expect(speaker).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#labAudio')).not.toBeChecked();
+  await speaker.click();
   await page.locator('#labPlay').click();
   await page.clock.fastForward(8500);
   await expect(page.locator('#breakSeal')).toHaveText('Break the seal');
