@@ -563,7 +563,7 @@ function drawLoupe(k: Kin, rect: DOMRect) {
         : region === 'chest'
           ? ed.bpm + ' BPM · ' + ed.archetype
           : region === 'belly'
-            ? hues[k.tone] + ' · ' + ['Satin', 'Grain', 'Ribbed', 'Crosshatch'][k.texture ?? 0]
+            ? hues[k.tone] + ' · ' + ['Satin', 'Dotted', 'Ribbed', 'Woven'][k.texture ?? 0]
             : region === 'usb'
               ? 'Kin Code ' + kinCode(k)
               : region === 'legs'
