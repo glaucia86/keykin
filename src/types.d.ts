@@ -8,7 +8,18 @@ interface Month {
   mix?: TokenMix | null;
   expected?: number;
 }
+// Only coarse categories and distributions cross the opaque reader boundary.
+interface ActivitySignals {
+  period: number;
+  span: number;
+  cadence: number;
+  weekends: number;
+  cluster: boolean;
+  motif: number[];
+}
 interface UsageData {
+  signals?: ActivitySignals;
+  companion?: Kin;
   kind: 'device' | 'report' | 'demo';
   months: (Month | null)[];
   end: string;
@@ -17,8 +28,11 @@ interface UsageData {
   skipped?: number;
   uncertain?: boolean;
 }
-type StudioData = UsageData | { kind: 'pocket'; pocket: Kin };
-type ReaderRequest = { files: File[]; report?: never } | { report: string; files?: never };
+type StudioData = UsageData | { kind: 'pocket'; pocket: Kin; editionId?: number };
+type ReaderRequest = ({ files: File[]; report?: never } | { report: string; files?: never }) & {
+  year?: number;
+  through?: string;
+};
 type ReaderReply =
   | { step: number; all: number }
   | { result: UsageData }
@@ -32,6 +46,11 @@ interface PublicActivity {
   sample?: boolean;
 }
 interface Kin {
+  eyeColor?: string;
+  texture?: number;
+  antenna?: number;
+  archetype?: string;
+  badges?: number;
   tone: number;
   form: number;
   eye: number;

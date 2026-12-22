@@ -7,7 +7,19 @@ interface GitHubCredits {
   identity: boolean;
   avatar: ImageBitmap | null;
 }
+interface Edition {
+  kin: Kin;
+  serial: string;
+  born: string;
+  edition: number;
+  year: number;
+  archetype: string;
+  bpm: number;
+  melody: number[];
+  demo: boolean;
+}
 interface Snapshot {
+  companion?: Kin;
   scope: string;
   start: string;
   cutoff: string;

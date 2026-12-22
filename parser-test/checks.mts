@@ -372,3 +372,47 @@ function atRatio(extra: number): File {
 assert.equal((await success({ files: [good, atRatio(0)] })).skipped, 0);
 await limit([good, atRatio(1)]);
 console.log('Streaming, Zstandard and import limit checks passed.');
+
+// Cross-year selection is explicit. The worker reports categories, never
+// timestamps, response identifiers or individual session lengths.
+const hourEvents = (hour: number, offsets: number[]) =>
+  offsets.map((minute, i) => ({
+    ...split('2027-02-12', 'secret-clock-' + i, usage(51, 9, 4)),
+    timestamp: new Date(2027, 1, 12, hour, minute).toISOString(),
+  }));
+for (const [hour, period] of [
+  [8, 1],
+  [13, 2],
+  [18, 3],
+  [23, 4],
+]) {
+  const files = [fixtureFile(hourEvents(hour, [0, 20, 25, 47]), 0)];
+  const later = await success({ files, year: 2027, through: '2027-03-01' });
+  assert.equal(later.end, '2027-03-01');
+  assert.equal(later.signals?.period, period);
+  assert.equal(later.signals?.span, 3);
+  assert.equal(later.signals?.motif.length, 8);
+  assert(!JSON.stringify(later).includes('T00:'));
+  assert.deepEqual(await run({ files }), { failure: 'empty' });
+}
+const idleGap = await success({
+  year: 2027,
+  through: '2027-03-01',
+  files: [fixtureFile(hourEvents(8, [0, 90]), 0)],
+});
+assert.equal(idleGap.signals?.span, 0);
+assert.equal(report.signals?.period, 0);
+assert.equal(report.signals?.span, 0);
+const daily = JSON.stringify({
+  dailyUsageBuckets: [
+    { startDate: '2027-01-02', tokens: 12 },
+    { startDate: '2027-01-03', tokens: 42 },
+  ],
+});
+assert.deepEqual(await run({ report: daily, year: 2026, through: '2027-01-31' }), { failure: 'report' });
+const weekend = await success({ report: daily, year: 2027, through: '2027-01-31' });
+assert.equal(weekend.signals?.weekends, 100);
+assert.equal(weekend.signals?.cadence, 100);
+assert.equal(weekend.signals?.period, 0);
+assert.deepEqual(await run({ report: daily, year: 2027, through: '2027-01-02' }), { failure: 'report' });
+console.log('UTC year selection, local hour bins, active duration and neutral report traits passed.');
