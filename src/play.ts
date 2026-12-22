@@ -349,7 +349,9 @@ function artHandlers() {
   setupBench();
   const { signal } = pageLife;
   const f = $('figure3d');
+  let heldTouch = false;
   const releaseDrag = () => {
+    heldTouch = false;
     clearTimeout(longPress);
     if (carried) dropKin();
     glassTouch = undefined;
@@ -461,15 +463,32 @@ function artHandlers() {
       return;
     }
     drag = { x: e.clientX, y: e.clientY, az, el, moved: false };
-    if (!airLocked && !frozen && !reduceMotion.matches)
+    if (!frozen && !reduceMotion.matches)
       longPress = window.setTimeout(() => {
-        if (!drag || drag.moved || airLocked || inspecting()) return;
+        if (!drag || drag.moved || inspecting()) return;
+        heldTouch = e.pointerType === 'touch';
+        if (airLocked) {
+          glassTouch = canvasSpot(e);
+          drag.moved = true;
+          f.classList.add('dragging');
+          changed = true;
+          return;
+        }
         carried = { x: 0, y: -25 };
         drag.moved = true;
         f.classList.add('dragging');
         pocketAction('lift');
       }, 260);
   };
+  // A browser decides touch-action at pointerdown, before a long press can
+  // promote this gesture to a lift. Preserve normal page panning until then.
+  f.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.cancelable && e.touches.length === 1 && heldTouch && (carried || glassTouch)) e.preventDefault();
+    },
+    { passive: false, signal },
+  );
   f.onpointermove = (e) => {
     if (airLocked && !frozen && !inspecting() && e.pointerType !== 'touch') {
       const point = canvasSpot(e);

@@ -627,6 +627,8 @@ function setupLiving() {
         !airLocked &&
         !inspecting() &&
         !document.querySelector('dialog[open]') &&
+        !drag &&
+        !inverted &&
         !isRoaming() &&
         now - lastScroll < 150 &&
         abs(scrollY - lastY) > max(25, (now - lastScroll) * 1.9)
