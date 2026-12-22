@@ -18,7 +18,7 @@ function showDesk() {
   if (!landing()) return;
   resetLens();
   crewSwap = null;
-  command = 0;
+  stopPerformance();
   document.body.classList.remove('atHome');
   $('artControls').append($('instruments'));
   $('callouts').before(bg.canvas);
@@ -126,7 +126,7 @@ function initHome() {
         since = -90;
         all.forEach((btn, j) => btn.setAttribute('aria-pressed', String(i === j)));
         bg.canvas.ariaLabel = crew[pal].name + '. Tap to say hello. Drag to turn.';
-        command = 0;
+        stopPerformance();
         const stage = $('stage').getBoundingClientRect();
         if (stage.top < 0 || stage.bottom > innerHeight)
           $('stage').scrollIntoView({

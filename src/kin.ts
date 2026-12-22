@@ -26,6 +26,7 @@ declare global {
     near?: number;
     balance?: number;
     bpm?: number;
+    musicTime?: number;
     hour?: number;
     calm?: boolean;
     wake?: number;
@@ -773,7 +774,7 @@ function createStudio() {
     if (gl.domElement.width !== w || gl.domElement.height !== h) gl.setSize(w, h, false);
     let rhythm = opt.bpm ? opt.bpm / 120 : spec.tempo || 1,
       beat = t * TAU * 2,
-      phase = beat * rhythm;
+      phase = (opt.musicTime === undefined ? beat : opt.musicTime * TAU * 2) * rhythm;
     let spin = -0.33,
       y = 0,
       roll = 0.035,
@@ -1150,12 +1151,13 @@ function createStudio() {
         }
       }
     }
-    const cycle = phase / (2 * PI) + (opt.actAge ?? opt.scan?.age ?? 0) * p.heart;
+    const chest = opt.scan?.part === 'chest';
+    const cycle = chest ? opt.scan!.age * 2 * rhythm : phase / TAU;
     // The brief emotional pulse never changes the reference tempo.
     for (const [i, lamp] of actor.leds.entries()) {
-      const offset = spec.led * (i + 1) * 0.086;
+      const offset = chest || mode === 3 ? 0 : spec.led * (i + 1) * 0.086;
       const flash = Math.pow(max(0, cos((cycle - offset) * TAU)), 4);
-      lamp.tint.copy(lamp.base).multiplyScalar(0.58 + 0.58 * flash);
+      lamp.tint.copy(lamp.base).multiplyScalar(0.58 + (0.58 + p.heart) * flash);
     }
     desk.visible = night > 0;
     setExposure(night, actor.visor, actor.leds, uniforms.lamp.value, mood > 2.5, blink, look, tilt);

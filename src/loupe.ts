@@ -45,7 +45,10 @@ function scanOptions(): KinViewOptions {
     scan: {
       part: region,
       side: limb,
-      age: max(0, artTime - enteredAt),
+      age:
+        region === 'chest' && !frozen
+          ? (tactileSynth.heartbeat() ?? max(0, artTime - enteredAt))
+          : max(0, artTime - enteredAt),
       repeat: repeated,
       economy: quality >= 2 || slowFrames >= 6,
     },
@@ -67,6 +70,7 @@ function followJoint() {
 function chooseJoint(part?: BodyRegion, side = 0, audible = true) {
   if (region !== part || limb !== side) {
     changed = true;
+    if (region === 'chest') tactileSynth.silence('scan');
     enteredAt = artTime;
     if (part && audible)
       labSound('scan-' + part, 2 * (samples.find((p) => p.part === part && p.side === side)?.x ?? lensX) - 1);
@@ -101,6 +105,7 @@ function updateLens(immediate = false) {
   f.classList.toggle('inspecting', active);
   if (active !== scannerOn) {
     scannerOn = active;
+    if (active) stopPerformance();
     for (const a of glass.getAnimations()) a.cancel();
     labSound(active ? 'scan-on' : 'scan-off');
     if (active) {

@@ -298,7 +298,7 @@ function glassChanged() {
   cancelReply();
   endAct();
   glassNear = 0;
-  command = 0;
+  stopPerformance();
   heldStill();
   if (airLocked) {
     closedBefore = max(0, rememberKin('glass') - 1);
@@ -414,7 +414,7 @@ function liveFrame(k: Kin): KinViewOptions {
     balance,
     near: glassNear,
     hour: landing() ? roomHour : undefined,
-    bpm: Math.round(120 * k.tempo),
+    bpm: ownedEdition()?.bpm ?? Math.round(120 * k.tempo),
   };
 }
 function dressBench(opt: KinViewOptions, t: number, age: number, box: DOMRect) {
@@ -602,7 +602,8 @@ function setupLiving() {
       else if (button.matches('#useReport,#addKin,#loadKin,#done')) labSound('confirm');
       else if (button.matches('[data-open],[data-memory],#make,#create,#settings,#save')) labSound('select');
       else if (button.matches('.close')) labSound('cancel');
-      if (document.querySelector('dialog[open]')) tactileSynth.silence('ambient', 'music', 'voice');
+      if (!button.closest('#cinemaLab') && document.querySelector('dialog[open]'))
+        tactileSynth.silence('ambient', 'music', 'voice');
     },
     { signal },
   );
@@ -619,7 +620,7 @@ function setupLiving() {
       };
       announce(notes[key] ?? '');
       if (key === 'reunion' && arrival && !airLocked && !drag && !document.querySelector('dialog[open]')) {
-        command = 0;
+        stopPerformance();
         startAct('reunion', 3.2);
         labSound('reunion');
       }

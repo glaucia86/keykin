@@ -31,6 +31,12 @@ function activity() {
   idleTapped = false;
 }
 
+let danceClock: (() => number) | undefined;
+function stopPerformance() {
+  if (command === 3) tactileSynth.silence('music', 'voice');
+  command = 0;
+  danceClock = undefined;
+}
 function perform(mode: number, user = true) {
   endAct();
   heldStill();
@@ -41,7 +47,11 @@ function perform(mode: number, user = true) {
   lastBeat = -1;
   since = artTime;
   changed = true;
-  tactileSynth.action(kin(), mode);
+  danceClock = tactileSynth.action(kin(), mode);
+  if (mode === 3 && !danceClock) {
+    const origin = performance.now();
+    danceClock = () => (performance.now() - origin) / 1000;
+  }
   if (mode === 2) impact('spin');
 }
 
@@ -221,9 +231,9 @@ function animate(now: number, elapsed: number) {
   // A single exposure drives all the joints, including an action that
   // began between two frames. Orbit, the lens and the dome are continuous.
   const t = motionClock(artTime);
-  const age = max(0, t - motionClock(since));
+  const age = command === 3 && danceClock ? motionClock(danceClock()) : max(0, t - motionClock(since));
   const swap = crewSwap ? max(0, t - motionClock(crewSwap.start)) : undefined;
-  if (command && age >= 3.15) command = 0;
+  if (command && age >= 3.15) stopPerformance();
   const newPose = lastPose !== t;
   const next = changed || newPose;
   if (!next && (!inspecting() || scanning || (!lensDirty && !$('loupe').hidden))) return;
@@ -323,7 +333,7 @@ function animate(now: number, elapsed: number) {
       lastBeat = 0;
       impact('boop');
     } else if (!scanning && command === 3 && age < 3) {
-      const beat = Math.floor(age * 2 * k.tempo + 1e-8);
+      const beat = Math.floor((age * (opt.bpm ?? 120)) / 60 + 1e-8);
       if (beat !== lastBeat) {
         lastBeat = beat;
         impact('dance', beat);
@@ -425,7 +435,7 @@ function artHandlers() {
       document.body.classList.toggle('stillWorld', frozen);
       targetX = targetY = pointerX = pointerY = 0;
       crewSwap = null;
-      command = 0;
+      stopPerformance();
       activity();
       motion();
     },
@@ -460,7 +470,15 @@ function artHandlers() {
     { signal },
   );
   window.addEventListener('blur', resetPointer, { signal });
-  f.addEventListener('kin:pause', resetPointer, { signal });
+  f.addEventListener(
+    'kin:pause',
+    () => {
+      resetPointer();
+      stopPerformance();
+      tactileSynth.silence('scan', 'ambient');
+    },
+    { signal },
+  );
   document.addEventListener(
     'keydown',
     (e) => {
@@ -602,7 +620,7 @@ function artHandlers() {
     document.body.classList.toggle('stillWorld', frozen);
     if (frozen) tactileSynth.silence('music', 'voice', 'ambient', 'control');
     if (frozen) {
-      command = 0;
+      stopPerformance();
       since = -90;
       crewSwap = null;
       targetX = targetY = 0;

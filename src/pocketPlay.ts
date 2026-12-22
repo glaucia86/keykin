@@ -16,7 +16,7 @@ function pocketAction(act: string, point?: Spot) {
   }
   if (airLocked || inspecting() || noGpu) return;
   if (act === 'invert' && inverted) act = 'recover';
-  command = 0;
+  stopPerformance();
   inverted = act === 'invert';
   const attempt = countKin(act);
   if (act !== 'recover') rememberKin(act);

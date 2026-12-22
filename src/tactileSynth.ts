@@ -5,6 +5,22 @@ const tactileSynth = (() => {
   let enabled = false;
   let primeTimeout: number | undefined;
   let noise: AudioBuffer | undefined;
+  let musicSource: AudioBufferSourceNode | undefined;
+  let pulseClock: (() => number) | undefined;
+  // Follow the graph, including a missed display frame. A mute or closed
+  // context hands the same timeline back to the monotonic clock.
+  function clock(ctx: AudioContext, start: number, bus: GainNode, layer: Layer, offset = 0) {
+    let last = performance.now(),
+      age = offset;
+    return () => {
+      const wall = performance.now();
+      if (ctx.state === 'running' && layers.get(layer) === bus)
+        age = offset + Math.max(0, ctx.currentTime - start);
+      else age += Math.max(0, wall - last) / 1000;
+      last = wall;
+      return age;
+    };
+  }
   const layers = new Map<Layer, GainNode>();
 
   function cue(layer: Layer, pan = 0, inside = false) {
@@ -31,6 +47,7 @@ const tactileSynth = (() => {
     function disconnectAfter(source: AudioScheduledSourceNode, ...nodes: AudioNode[]) {
       active++;
       source.onended = () => {
+        if (musicSource === source) musicSource = undefined;
         source.disconnect();
         for (const node of nodes) node.disconnect();
         if (--active) return;
@@ -85,18 +102,22 @@ const tactileSynth = (() => {
       puff.start(now);
       puff.stop(now + length);
     }
-    function song(samples: Float32Array) {
+    function song(samples: Float32Array, offset = 0) {
       const track = ctx.createBufferSource();
       track.buffer = ctx.createBuffer(1, samples.length, 48000);
       track.buffer.getChannelData(0).set(samples);
       track.connect(bus);
       disconnectAfter(track);
-      track.start();
+      musicSource?.stop();
+      musicSource = track;
+      const start = ctx.currentTime;
+      track.start(start, offset);
+      return clock(ctx, start, bus, layer, offset);
     }
     function glide(end: number) {
       stereo.pan.linearRampToValueAtTime(end, now + 0.76);
     }
-    return { tone, air, song, glide };
+    return { tone, air, song, glide, clock: () => clock(ctx, now, bus, layer) };
   }
 
   function thock(slot = 0) {
@@ -141,6 +162,11 @@ const tactileSynth = (() => {
   }
   function silence(...channels: Layer[]) {
     for (const key of channels) {
+      if (key === 'music') {
+        musicSource?.stop();
+        musicSource = undefined;
+      }
+      if (key === 'scan') pulseClock = undefined;
       layers.get(key)?.disconnect();
       layers.delete(key);
     }
@@ -149,7 +175,6 @@ const tactileSynth = (() => {
     if (!enabled) return;
     if (['birth', 'tickle', 'pet', 'hello', 'dizzy', 'reunion'].includes(action)) {
       chirp(ed?.kin ?? kin(), action);
-      if (action === 'birth') cue('music', 0, true)?.song(signaturePCM(ed ?? currentEdition(), 3));
       return;
     }
     if (action === 'inside' || action === 'outside') {
@@ -194,7 +219,7 @@ const tactileSynth = (() => {
     }
     const scan = action.startsWith('scan-');
     const sweep = action === 'scan-on' || action === 'scan-off';
-    if (sweep) silence('scan');
+    if (scan) silence('scan');
     const fx = cue(scan && !sweep ? 'scan' : 'control', pan, !scan && action !== 'lock');
     if (!fx) return;
     if (action === 'scan-on' || action === 'scan-off') {
@@ -204,6 +229,7 @@ const tactileSynth = (() => {
       return;
     }
     if (action === 'scan-chest') {
+      pulseClock = fx.clock();
       const beat = 60 / currentEdition().bpm;
       for (let i = 0; i < 3; i++) {
         fx.tone(108, 0.168, 0.23, i * beat, 49);
@@ -263,6 +289,7 @@ const tactileSynth = (() => {
   }
   function release() {
     clearTimeout(primeTimeout);
+    silence('music', 'scan');
     for (const bus of layers.values()) bus.disconnect();
     layers.clear();
     void context?.close().catch(() => {});
@@ -303,9 +330,17 @@ const tactileSynth = (() => {
     action(k: Kin, mode: number) {
       silence('music', 'ambient');
       if (!enabled) return;
-      if (mode === 3) cue('music', 0, true)?.song(signaturePCM(currentEdition(), 3.12));
-      else event(mode === 2 ? 'spin' : 'boop', 0);
+      const time = mode === 3 ? cue('music', 0, true)?.song(signaturePCM(currentEdition(), 3.12)) : undefined;
+      if (mode !== 3) event(mode === 2 ? 'spin' : 'boop', 0);
       chirp(k);
+      return time;
+    },
+    heartbeat() {
+      return pulseClock?.();
+    },
+    birthTrack(ed: Edition, offset: number) {
+      silence('music');
+      return cue('music', 0, true)?.song(signaturePCM(ed, 2), offset);
     },
     tap() {
       const glass = cue('reply', 0, true);

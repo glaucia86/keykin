@@ -9,6 +9,14 @@ type LabCut = {
   height: number;
   credit: string;
 };
+function editionStart(index: number) {
+  return index <= 0 ? 0 : 5.5 + (index - 1) * 3;
+}
+function labMusicTime(cut: LabCut, e: Edition, time: number) {
+  if (cut.style === 'Evolution') return max(0, time - editionStart(cut.history.indexOf(e)));
+  if (cut.style === 'Birth' && time >= 10) return time - 10;
+  return time;
+}
 function labDuration(cut: LabCut) {
   switch (cut.style) {
     case 'Evolution':
@@ -74,7 +82,8 @@ function labDirector(cv: HTMLCanvasElement, cut: LabCut) {
     frameClock = 0,
     t = 0;
   const exposure = document.createElement('canvas');
-  const px = min(navigator.hardwareConcurrency <= 6 ? 480 : 768, max(360, min(cv.width, cv.height)));
+  const native = min(navigator.hardwareConcurrency <= 6 ? 480 : 768, max(360, min(cv.width, cv.height)));
+  let px = native;
   exposure.width = exposure.height = px;
   const buffer = canvasContext(exposure, { willReadFrequently: true });
   function box(x: number, y: number, w: number, h: number, r: number, col: string | CanvasGradient) {
@@ -118,7 +127,7 @@ function labDirector(cv: HTMLCanvasElement, cut: LabCut) {
     colors.forEach((value, i) => g.addColorStop(i / (colors.length - 1), value));
     return g;
   }
-  function beat(e = ed, time = frameClock) {
+  function beat(e = ed, time = labMusicTime(cut, e, frameClock)) {
     return pow(0.5 + 0.5 * cos((time * e.bpm * tau) / 60), 5);
   }
   function shadow(x: number, y: number, r: number) {
@@ -132,7 +141,14 @@ function labDirector(cv: HTMLCanvasElement, cut: LabCut) {
     c.restore();
   }
   function toy(x: number, y: number, size: number, opts: KinViewOptions = {}, e = ed) {
-    const options = { w: px, h: px, t: Math.floor(t * 12) / 12, bpm: e.bpm, ...opts };
+    const options = {
+      w: px,
+      h: px,
+      t: Math.floor(t * 12) / 12,
+      musicTime: labMusicTime(cut, e, t),
+      bpm: e.bpm,
+      ...opts,
+    };
     const key = JSON.stringify([e.edition, e.serial, options]);
     if (key !== last) {
       buffer.clearRect(0, 0, px, px);
@@ -524,7 +540,14 @@ function labDirector(cv: HTMLCanvasElement, cut: LabCut) {
     c.restore();
     return 'ED. ' + selected.edition + '  /  ' + selected.archetype + '  /  ' + selected.bpm + ' BPM';
   }
-  function paint(time: number, transparent = false) {
+  function paint(time: number, transparent = false, draft = false) {
+    // Reduce only the live 3D layer on a slow machine. A seek, a still
+    // image and the encoder always render at the original resolution.
+    const pixels = draft ? min(336, native) : native;
+    if (pixels !== px) {
+      exposure.width = exposure.height = px = pixels;
+      last = '';
+    }
     frameClock = Math.floor((time + 0.00001) * 24) / 24;
     t = Math.floor(frameClock * 12) / 12;
     c.setTransform(frame, 0, 0, frame, cv.width / 2, cv.height / 2);
@@ -632,8 +655,8 @@ function labTrack(cut: LabCut) {
   if (cut.style !== 'Evolution' || cut.history.length < 2) return signaturePCM(cut.edition, n);
   const track = new Float32Array(n * 48000);
   cut.history.forEach((ed, i) => {
-    const start = i === 0 ? 0 : 5.5 + (i - 1) * 3;
-    const end = i === cut.history.length - 1 ? n : 5.5 + i * 3;
+    const start = editionStart(i);
+    const end = i === cut.history.length - 1 ? n : editionStart(i + 1);
     const length = Math.round((end - start) * 48000);
     const source = signaturePCM(ed, Math.ceil(end - start) + 1);
     for (let j = 0; j < length + 9600 && start * 48000 + j < track.length; j++) {
@@ -872,6 +895,9 @@ function openLab(initial: LabStyle = 'Signature', edition = currentEdition(), ch
     position = 0,
     frame: number | undefined;
   let source: AudioBufferSourceNode | undefined, context: AudioContext | undefined;
+  let audioStart = 0,
+    previewOffset = 0;
+  let birthClock: (() => number) | undefined;
   let start = 0,
     playing = false,
     sealed = true,
@@ -885,9 +911,12 @@ function openLab(initial: LabStyle = 'Signature', edition = currentEdition(), ch
     $('labDelivery').hidden = true;
     status('');
   };
+  let slowPreview = false;
   function paint() {
     screen.ariaLabel = descriptions[cut.style] + ' ' + labAlt(edition);
-    director.paint(min(position, duration - 1 / 24));
+    const before = performance.now();
+    director.paint(min(position, duration - 1 / 24), false, playing && slowPreview);
+    if (performance.now() - before > 48) slowPreview = true;
     seek.value = String(position);
     const time = (sec: number) => Math.floor(sec / 60) + ':' + String(Math.floor(sec) % 60).padStart(2, '0');
     say('labTime', time(position) + ' / ' + time(duration));
@@ -927,23 +956,44 @@ function openLab(initial: LabStyle = 'Signature', edition = currentEdition(), ch
   function pause() {
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
+    const restore = playing && slowPreview;
+    if (playing && birth()) tactileSynth.silence('control', 'voice', 'music');
+    birthClock = undefined;
     playing = false;
     source?.stop();
     source?.disconnect();
     source = undefined;
     if (context?.state === 'running') void context.suspend().catch(() => {});
+    if (restore && !signal.aborted && dialog.open && !poster) paint();
     setIcon(playButton, 'filled/player-play');
     playButton.ariaLabel = 'Play preview';
   }
   function tick(now: number) {
     if (!playing || signal.aborted) return;
     const old = position;
-    position = min(duration, max(0, (now - start) / 1000));
+    let elapsed = (now - start) / 1000;
+    if (source && context) {
+      if (context.state === 'running') {
+        elapsed = previewOffset + context.currentTime - audioStart;
+        start = now - elapsed * 1000;
+      } else if (elapsed - previewOffset < 0.42) {
+        elapsed = previewOffset;
+      } else {
+        source.stop();
+        source.disconnect();
+        source = undefined;
+        status('Audio is unavailable. Continuing silently.');
+      }
+    }
+    position = min(duration, max(old, birthClock ? 10 + birthClock() : elapsed));
     if (birth()) {
       if (sealed && position >= 7) position = 7;
       if (old < 2.2 && position >= 2.2) labSound('assemble');
       if (old < 3.5 && position >= 3.5) labSound('confirm');
-      if (old < 10 && position >= 10) labSound('birth', 0, edition);
+      if (old < 10 && position >= 10) {
+        labSound('birth', 0, edition);
+        birthClock = tactileSynth.birthTrack(edition, position - 10);
+      }
     }
     if (Math.floor(old * 24) !== Math.floor(position * 24)) paint();
     if (position >= duration || (birth() && sealed && position >= 7)) pause();
@@ -962,6 +1012,7 @@ function openLab(initial: LabStyle = 'Signature', edition = currentEdition(), ch
       return;
     }
     if (birth() && position === 0) labSound('machine');
+    if (birth() && position >= 10) birthClock = tactileSynth.birthTrack(edition, position - 10);
     if (birth()) playButton.focus({ preventScroll: true });
     if (audio.checked && !birth()) {
       try {
@@ -972,8 +1023,12 @@ function openLab(initial: LabStyle = 'Signature', edition = currentEdition(), ch
         source = context.createBufferSource();
         source.buffer = buffer;
         source.connect(context.destination);
-        source.start(0, position);
+        previewOffset = position;
+        audioStart = context.currentTime;
+        source.start(audioStart, previewOffset);
       } catch {
+        source?.disconnect();
+        source = undefined;
         status('The preview will play silently. Audio playback is unavailable.');
       }
     }
