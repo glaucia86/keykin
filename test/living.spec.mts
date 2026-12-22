@@ -141,10 +141,17 @@ for (const state of ['absent', 'denied', 'granted']) {
   test('sensor opt-in and gesture fallback · ' + state, async ({ page }, info) => {
     test.skip(info.project.name !== 'android-chromium', 'Android-sized touch simulation.');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // Drive the two samples from the page clock. Two round trips to a
+    // busy renderer can otherwise turn 90 ms into an expired (>450 ms) pair.
+    if (state === 'granted') {
+      await page.clock.install({ time: new Date('2026-01-12T10:00:00Z') });
+      await page.clock.pauseAt(new Date('2026-01-12T10:00:05Z'));
+    }
     await sensors(page, state);
     if (state === 'granted') {
       await expect(page.locator('#motionOpt')).toHaveAttribute('aria-pressed', 'true');
       await page.locator('#playroom .close').click();
+      await page.clock.fastForward(120);
       const rotate = (beta: number) =>
         page.evaluate(
           (beta) => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { beta, gamma: 15 })),
@@ -152,15 +159,22 @@ for (const state of ['absent', 'denied', 'granted']) {
         );
       await rotate(164); // Laying a phone face-down is not an inversion.
       expect(await page.evaluate(() => (window as unknown as Playing).countKin('invert'))).toBe(0);
+      await rotate(-90);
+      await page.clock.fastForward(500);
+      await rotate(-90);
+      expect(await page.evaluate(() => (window as unknown as Playing).countKin('invert'))).toBe(0);
+      await rotate(85);
       for (let i = 1; i <= 2; i++) {
         await rotate(-90);
-        await page.waitForTimeout(90);
+        await page.clock.fastForward(90);
         await rotate(-90);
+        await page.clock.fastForward(100);
         await expect(page.locator('#stage')).toHaveAttribute('data-act', 'invert');
         expect(await page.evaluate(() => (window as unknown as Playing).countKin('invert'))).toBe(i);
         await rotate(85);
-        await page.waitForTimeout(90);
+        await page.clock.fastForward(90);
         await rotate(85);
+        await page.clock.fastForward(100);
         await expect(page.locator('#stage')).toHaveAttribute('data-act', 'recover');
       }
       await page.evaluate(() =>
@@ -168,6 +182,7 @@ for (const state of ['absent', 'denied', 'granted']) {
           Object.assign(new Event('devicemotion'), { acceleration: { x: 11, y: 3, z: 1 } }),
         ),
       );
+      await page.clock.fastForward(100);
       await expect(page.locator('#stage')).toHaveAttribute('data-act', 'dizzy');
     } else {
       await expect(page.locator('#sensorStatus')).toContainText(

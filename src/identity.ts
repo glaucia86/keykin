@@ -493,7 +493,11 @@ function renderShelf() {
       const tag = document.createElement('span');
       const earned = badgeMask & (1 << i);
       tag.textContent = (earned ? '✓ ' : '') + name;
-      tag.ariaLabel = name + (earned ? ' unlocked' : '');
+      tag.setAttribute('role', 'listitem');
+      const state = document.createElement('i');
+      state.className = 'srOnly';
+      state.textContent = earned ? ' unlocked' : ' locked';
+      tag.append(state);
       if (earned) tag.className = 'earned';
       return tag;
     }),

@@ -179,6 +179,18 @@ def contrast_ratios():
         return ratio
 
     base = palette(":root")
+    # axe cannot resolve a gradient behind text. Test both end stops of
+    # the key highlight against the actual key, speed and X-Ray paints.
+    hardware = read(ROOT / "hardware.css")
+    highlight = r"background:linear-gradient\(#([a-fA-F0-9]+),transparent 80%\),var\(--key-face\)"
+    shine = re.search(highlight, hardware)[1]
+    caps = [(base["text"], base["key-face"])]
+    for selector in (".rocker button", "#instruments #xray,#benchTools #explode"):
+        block = hardware.split(selector + " {", 1)[1].split("}", 1)[0]
+        face = re.search(r"--key-face:#([a-fA-F0-9]+)", block)[1]
+        ink = re.search(r"color:#([a-fA-F0-9]+)", block)[1]
+        caps.append((ink, face))
+    key_ratios = [check(ink, stop) for ink, face in caps for stop in [rgb(face), rgb(shine, face)]]
     lcd = []
     for state in ("lcd-", "lcd-locked-"):
         bg = base[state + "surface"]
@@ -198,6 +210,7 @@ def contrast_ratios():
         "BODY": check(base["text-body"], rgb(base["surface"])),
         "BLUE": check("fff", rgb(base["action"])),
         "LCD": min(lcd),
+        "KEY_GRADIENTS": min(key_ratios),
     }
 
 
