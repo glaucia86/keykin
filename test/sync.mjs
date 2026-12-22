@@ -38,6 +38,14 @@ try {
     };
     const read = () => track.node.context.currentTime - track.at + track.offset;
     const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    // A requested seek is user input. Only the app's position writes
+    // after drawing the preview are playback samples.
+    logbook.requested = [];
+    window.requestSeek = (el, value) => {
+      logbook.requested.push(value);
+      desc.set.call(el, value);
+      el.dispatchEvent(new Event('input'));
+    };
     Object.defineProperty(HTMLInputElement.prototype, 'value', {
       ...desc,
       set(v) {
@@ -113,23 +121,28 @@ try {
   await p.waitForTimeout(260);
   assert.equal(await p.locator('#labSeek').inputValue(), paused);
   await p.locator('#labSeek').evaluate((el) => {
-    el.value = '5.5';
-    el.dispatchEvent(new Event('input'));
+    window.requestSeek(el, '5.5');
   });
   await click('#labPlay');
   await p.waitForFunction(() => logbook.preview.some((s) => s.t > 5.85));
-  await click('#labPlay');
+  await p.locator('#labSeek').evaluate((el) => {
+    window.requestSeek(el, '12.5');
+  });
+  await p.waitForTimeout(180);
+  assert.equal(await p.locator('#labSeek').inputValue(), '12.5');
   const data = await p.evaluate(() => logbook);
   const offsets = await p.evaluate(() => {
     const first = currentEdition(),
       second = { ...first, edition: 2 };
-    const cut = { style: 'Evolution', history: [first, second] };
+    const cut = { style: 'Evolution', history: [first, second, first] };
     return [
-      labMusicTime(cut, first, 5.25),
-      labMusicTime(cut, second, 5.5),
-      labMusicTime(cut, second, 7.5),
-      labMusicTime({ style: 'Birth' }, first, 10.25),
-      labMusicTime({ style: 'Unboxing' }, first, 10.25),
+      labMusicTime(cut, 5.25),
+      labMusicTime(cut, 5.5),
+      labMusicTime(cut, 7.5),
+      labMusicTime(cut, 8.5),
+      labMusicTime(cut, 9.25),
+      labMusicTime({ style: 'Birth' }, 10.25),
+      labMusicTime({ style: 'Unboxing' }, 10.25),
     ];
   });
   const metrics = (rows) => {
@@ -150,7 +163,7 @@ try {
   console.log(summary, data.starts, data.stops);
   await writeFile(out + '/clocks.json', JSON.stringify({ summary, ...data }, null, 2));
   assert.deepEqual(issues, []);
-  assert.deepEqual(offsets, [5.25, 0, 2, 0.25, 10.25]);
+  assert.deepEqual(offsets, [5.25, 0, 2, 0, 0.75, 0.25, 10.25]);
   assert.ok(summary.pulseError < 1e-7);
   assert.ok(summary.dance.maxMs < 50);
   assert.ok(summary.preview.medianMs < 60);

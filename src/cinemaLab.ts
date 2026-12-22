@@ -12,8 +12,14 @@ type LabCut = {
 function editionStart(index: number) {
   return index <= 0 ? 0 : 5.5 + (index - 1) * 3;
 }
-function labMusicTime(cut: LabCut, e: Edition, time: number) {
-  if (cut.style === 'Evolution') return max(0, time - editionStart(cut.history.indexOf(e)));
+function labMusicTime(cut: LabCut, time: number) {
+  if (cut.style === 'Evolution') {
+    // A collector may return to a previous edition. Its object identity
+    // cannot distinguish two appearances of the same model on the timeline.
+    const index =
+      time < editionStart(1) ? 0 : min(cut.history.length - 1, 1 + Math.floor((time - editionStart(1)) / 3));
+    return max(0, time - editionStart(index));
+  }
   if (cut.style === 'Birth' && time >= 10) return time - 10;
   return time;
 }
@@ -127,7 +133,7 @@ function labDirector(cv: HTMLCanvasElement, cut: LabCut) {
     colors.forEach((value, i) => g.addColorStop(i / (colors.length - 1), value));
     return g;
   }
-  function beat(e = ed, time = labMusicTime(cut, e, frameClock)) {
+  function beat(e = ed, time = labMusicTime(cut, frameClock)) {
     return pow(0.5 + 0.5 * cos((time * e.bpm * tau) / 60), 5);
   }
   function shadow(x: number, y: number, r: number) {
@@ -145,7 +151,7 @@ function labDirector(cv: HTMLCanvasElement, cut: LabCut) {
       w: px,
       h: px,
       t: Math.floor(t * 12) / 12,
-      musicTime: labMusicTime(cut, e, t),
+      musicTime: labMusicTime(cut, t),
       bpm: e.bpm,
       ...opts,
     };
@@ -1205,9 +1211,11 @@ function openLab(initial: LabStyle = 'Signature', edition = currentEdition(), ch
   on(playButton, 'click', () => (playing ? pause() : play()));
   on(replay, 'click', () => play(true));
   on(seek, 'input', () => {
+    // Restoring the full-resolution frame on pause also writes the slider.
+    const requested = Number(seek.value);
     pause();
     poster = false;
-    position = Number(seek.value);
+    position = requested;
     paint();
   });
   on(style, 'change', change);
