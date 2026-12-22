@@ -900,11 +900,27 @@ function createStudio() {
       bow = pitch;
       jump = 0.04 + 0.028 * sin(t * 2.78);
       wave = 0.71 + 0.17 * sin(phase * 0.52);
+      if (opt.launch && mode !== 4) {
+        spin = yaw - 0.28 + 0.065 * sin(1.69 * t);
+        roll = -0.115 + 0.055 * sin(t * 2.35);
+        bow = pitch - 0.05;
+        wave = 0.62 + 0.18 * sin(phase * 0.52);
+        waveL = 0.62 + 0.18 * cos(phase * 0.26);
+        stride = 0.64 + 0.1 * sin(t * 2.5);
+        distance = 9.54;
+        up = 1.26;
+        aim = 2.21;
+        jump = 0.18 + 0.09 * sin(t * 2.8);
+        nod += 0.055;
+      }
+      // Retain the same framing through each action. Fade only the
+      // displacement, never the angle of a completed turn or the BPM.
+      const weight = opt.live ? smooth(age / 0.16) * smooth(((mode === 3 ? 3 : 1.62) - age) / 0.32) : 1;
       if (mode === 1 && age < 1.62) {
         press = Math.exp(-8 * age);
         jump += 0.6 * Math.max(0, sin(age * 5.6)) * (1 - age / 1.62);
         roll += wobble * sin(11 * age) * 0.16;
-        waveL = 1.52 * wobble;
+        waveL += (1.52 * wobble - waveL) * weight;
         wave += 0.51 * sin(age * 15) * wobble;
         mood = age < 0.9 ? 3 : 2;
         burst = age;
@@ -918,24 +934,11 @@ function createStudio() {
             0.12 * sin(PI * clamp(age / 0.23)) -
             0.09 * sin(PI * clamp((age - 0.9) / 0.33));
         } else spin += TAU * pop(age / 1.45);
-        waveL = 1.42;
-        wave = 1.42;
+        waveL += (1.42 - waveL) * weight;
+        wave += (1.42 - wave) * weight;
         jump += 0.37 * sin((PI * age) / 1.62);
         mood = 1;
-        stride = 0.45;
-      }
-      if (opt.launch && (!mode || age > 3.12)) {
-        spin = yaw - 0.28 + 0.065 * sin(1.69 * t);
-        roll = -0.115 + 0.055 * sin(t * 2.35);
-        bow = pitch - 0.05;
-        wave = 0.62 + 0.18 * sin(phase * 0.52);
-        waveL = 0.62 + 0.18 * cos(phase * 0.26);
-        stride = 0.64 + 0.1 * sin(t * 2.5);
-        distance = 9.54;
-        up = 1.26;
-        aim = 2.21;
-        jump = 0.18 + 0.09 * sin(t * 2.8);
-        nod += 0.055;
+        stride += (0.45 - stride) * weight;
       }
       if (mode === 4) {
         stride = 0.87;
@@ -950,12 +953,12 @@ function createStudio() {
         nod = 0.12;
       }
       if (mode === 3 && age < 3) {
-        if (opt.live) phase = age * TAU * 2 * rhythm;
-        stride = 0.82 * sin(phase);
-        waveL = 1.65 + 0.58 * cos(phase);
-        wave = 1.65 - 0.58 * cos(phase);
-        roll = 0.23 * cos(phase);
-        jump += 0.19 * abs(sin(phase));
+        const dancePhase = opt.live ? age * TAU * 2 * rhythm : phase;
+        stride += (0.82 * sin(dancePhase) - stride) * weight;
+        waveL += (1.65 + 0.58 * cos(dancePhase) - waveL) * weight;
+        wave += (1.65 - 0.58 * cos(dancePhase) - wave) * weight;
+        roll += (0.23 * cos(dancePhase) - roll) * weight;
+        jump += 0.19 * abs(sin(dancePhase)) * weight;
         mood = 2;
         burst = age;
       }
@@ -1003,7 +1006,9 @@ function createStudio() {
         up += (1.2 - up) * k;
       }
     }
-    const p = expression(spec, opt, t, phase);
+    const dancing = opt.live && mode === 3 && age < 3;
+    const musicPhase = dancing ? age * TAU * 2 * rhythm : phase;
+    const p = expression(spec, opt, t, musicPhase);
     if (opt.act && !mode) {
       const weight = opt.actWeight ?? 1;
       stride *= 1 - weight;
@@ -1153,7 +1158,7 @@ function createStudio() {
       }
     }
     const chest = opt.scan?.part === 'chest';
-    const cycle = chest ? opt.scan!.age * 2 * rhythm : phase / TAU;
+    const cycle = chest ? opt.scan!.age * 2 * rhythm : musicPhase / TAU;
     // The brief emotional pulse never changes the reference tempo.
     for (const [i, lamp] of actor.leds.entries()) {
       const offset = chest || mode === 3 ? 0 : spec.led * (i + 1) * 0.086;

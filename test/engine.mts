@@ -29,7 +29,9 @@ test('live and paired models own distinct resources and release them on retireme
     dispose() {
       disposed = true;
     }
-    render(scene: T.Scene) {
+    render(scene: T.Scene, camera: T.Camera) {
+      scene.updateMatrixWorld();
+      camera.updateMatrixWorld();
       if (scene.overrideMaterial) track(scene.overrideMaterial);
       scene.traverse((mesh) => {
         if (!(mesh instanceof T.Mesh)) return;
@@ -48,10 +50,22 @@ test('live and paired models own distinct resources and release them on retireme
         drawImage() {},
       }),
     });
+  type BodyPoint = { part: string; x: number; y: number };
   const window = new EventTarget() as EventTarget & {
     kinView(
       spec: Kin,
-      options: { live?: boolean; exploded?: number; inspect?: EventTarget; dome?: number },
+      options: {
+        live?: boolean;
+        exploded?: number;
+        inspect?: EventTarget;
+        dome?: number;
+        launch?: boolean;
+        age?: number;
+        mode?: number;
+        t?: number;
+        bpm?: number;
+        anatomy?: (points: BodyPoint[]) => void;
+      },
     ): EventTarget;
     trimKinCache(keep: Kin): void;
     releaseKinInspection(): void;
@@ -91,6 +105,40 @@ test('live and paired models own distinct resources and release them on retireme
   };
   const second = { ...first, tone: 4 };
   const surface = window.kinView(first, { live: true, dome: 1 });
+  // Compare projected wrists, feet and facial points on either side of
+  // the exact live cut. The rigid turn ends at 2π without rewinding.
+  function projected(mode: number, age: number, launch: boolean) {
+    let points: BodyPoint[] = [];
+    window.kinView(first, {
+      live: true,
+      launch,
+      t: 4.27,
+      mode,
+      age,
+      bpm: 93,
+      anatomy(value) {
+        points = value;
+      },
+    });
+    return points;
+  }
+  for (const launch of [false, true]) {
+    const idle = projected(0, 20, launch);
+    assert.equal(idle.length, 10);
+    assert.ok(idle.every((p) => Number.isFinite(p.x + p.y)));
+    for (const mode of [2, 3]) {
+      for (const age of [0, (mode === 2 ? 1.62 : 3) - 0.00001]) {
+        const sample = projected(mode, age, launch);
+        for (const [i, pt] of sample.entries()) {
+          const displacement = Math.hypot(pt.x - idle[i].x, pt.y - idle[i].y);
+          assert.ok(
+            displacement < 0.0005,
+            pt.part + ' mode ' + mode + ' at ' + age + ' moved ' + displacement,
+          );
+        }
+      }
+    }
+  }
   const baseline = live.size;
   assert.ok(baseline > 0);
   for (const spec of [second, first, second, first]) {

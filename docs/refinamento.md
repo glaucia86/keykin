@@ -54,3 +54,11 @@ A inclinação acompanha a gravidade no plano da tela com suavização pelo inte
 - `test/transfer-offline.mjs` fechou as abas iniciais de dois perfis e desativou a rede antes de reabrir. Os relatórios de 2026 e 2027 geraram duas edições no desktop. O segundo perfil recebeu o backup e reabriu a coleção em outra aba após ativar persistência local. Foram quatro navegações e 40 respostas do service worker. O PNG exportado tem 720 × 1280 px e apenas IHDR, IDAT e IEND. Ver `transfer/transfer.json` e `transfer/passport.png`.
 
 O dispositivo móvel é emulado. A precisão das mãos na borda física, a sensação da vibração, a orientação no Safari e Chrome reais e a autonomia de bateria continuam sem medição física.
+
+## 15 · Revisão sequencial da versão refinada
+
+O histórico original permanece registrado. Este ciclo começou com os critérios de 237ac98 e foi integrado na ordem 01, 09, 13 e 15, com teste e atualização da matriz em cada passagem. Uma revisão independente apontou três problemas adicionais. A conferência abaixo segue novamente as seis fases do documento de produto.
+
+| Fase | Critério e resultado observado | Evidência |
+|---|---|---|
+|1 · Presença|A entrada, o recuo, o aceno e os sete horários passaram. A revisão visual também encontrou saltos na pose no término de Spin e Dance. O personagem agora mantém o enquadramento e devolve gradualmente braços e passada ao repouso. O teste projeta dez pontos do corpo na home e no estúdio nas duas extremidades de cada ação. A diferença do repouso nas bordas ficou abaixo de 0,05% da largura.|encounters/observations.json, bond/bond.mp4, unit.log, final-motion/summary.json|

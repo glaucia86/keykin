@@ -24,7 +24,17 @@ export function expression(k: Kin, opt: KinViewOptions, t: number, phase: number
   const id = personality(k);
   const a = opt.actAge ?? 0;
   const v = opt.variant ?? 0;
-  const beat = sin(phase);
+  const end = opt.mode === 3 ? 3 : 1.62;
+  const fade =
+    opt.live && opt.mode && opt.age !== undefined ? ease((end - opt.age) / 0.32) * ease(opt.age / 0.15) : 1;
+  const idle = t * 2 * PI * (opt.bpm === undefined ? 2 * (k.tempo || 1) : opt.bpm / 60);
+  function beatAt(frequency = 1, offset = 0) {
+    const active = sin(phase * frequency + offset);
+    if (!opt.live || opt.mode !== 3) return active;
+    const base = sin(idle * frequency + offset);
+    return base + (active - base) * fade;
+  }
+  const beat = beatAt();
   const p = {
     x: 0,
     y: 0,
@@ -63,11 +73,11 @@ export function expression(k: Kin, opt: KinViewOptions, t: number, phase: number
   if (!opt.live && !opt.act && !opt.scan) return p;
   // Personality changes the physical response on each beat without retiming
   // the reference BPM. The same boop travels through six distinct suspensions.
-  const action = opt.mode && opt.age !== undefined && opt.age < 3;
+  const action = opt.mode && opt.age !== undefined && opt.age < end;
   const delay = [0, 0.21, 0.13, 0.035, 0.28, 0.08][id];
   const elapsed = max(0, (opt.age ?? 20) - delay);
-  const spring = action ? exp(-2.8 * elapsed) * sin(elapsed * [15, 9, 7, 23, 10, 18][id]) : 0;
-  const energy = action ? 1 : 0.32;
+  const spring = action ? fade * exp(-2.8 * elapsed) * sin(elapsed * [15, 9, 7, 23, 10, 18][id]) : 0;
+  const energy = action ? 0.32 + 0.68 * fade : 0.32;
   const s = sin(t * [3, 1.65, 1.15, 6.4, 1, 4][id]);
   switch (id) {
     case 0: // Piko looks first and leans in.
@@ -94,7 +104,7 @@ export function expression(k: Kin, opt: KinViewOptions, t: number, phase: number
     case 3: // Texi has a sharp double take.
       p.nod = 0.09 + 0.06 * s;
       p.stretch = 0.065 * spring;
-      p.left = 0.26 * energy * (1 + sin(phase * 2));
+      p.left = 0.26 * energy * (1 + beatAt(2));
       p.wave = 0.19 * s;
       p.mouth = 3;
       p.smile = 0;
@@ -114,7 +124,7 @@ export function expression(k: Kin, opt: KinViewOptions, t: number, phase: number
       p.left = 0.52 + 0.37 * s;
       p.wave = -0.24 * s;
       p.cap = 0.11 * s + 0.55 * spring;
-      p.stride = 0.28 * energy * cos(phase - 0.95);
+      p.stride = 0.28 * energy * beatAt(1, PI / 2 - 0.95);
       p.eyes = 0.89;
   }
   switch (k.archetype) {
@@ -128,7 +138,7 @@ export function expression(k: Kin, opt: KinViewOptions, t: number, phase: number
       p.nod -= 0.08;
       break;
     case 'Burst Coder':
-      p.press += Math.pow(max(0, sin(phase * 0.25)), 6) * abs(sin(phase * 2));
+      p.press += Math.pow(max(0, beatAt(0.25)), 6) * abs(beatAt(2));
       break;
     case 'Weekend Warrior':
       p.stride += 0.31 * beat;
