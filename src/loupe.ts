@@ -47,7 +47,7 @@ function scanOptions(): KinViewOptions {
       side: limb,
       age: max(0, artTime - enteredAt),
       repeat: repeated,
-      economy: slowFrames >= 6,
+      economy: quality >= 2 || slowFrames >= 6,
     },
     anatomy(points, phase) {
       pulsePhase = phase;
@@ -66,6 +66,7 @@ function followJoint() {
 }
 function chooseJoint(part?: BodyRegion, side = 0, audible = true) {
   if (region !== part || limb !== side) {
+    changed = true;
     enteredAt = artTime;
     if (part && audible)
       labSound('scan-' + part, 2 * (samples.find((p) => p.part === part && p.side === side)?.x ?? lensX) - 1);
@@ -73,7 +74,7 @@ function chooseJoint(part?: BodyRegion, side = 0, audible = true) {
   region = part;
   limb = side;
   followJoint();
-  changed = lensDirty = true;
+  lensDirty = true;
 }
 function sampleAt(x: number, y: number) {
   lensX = clamp01(x);

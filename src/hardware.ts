@@ -9,7 +9,7 @@ let airLocked = false,
 let publicConnection = new AbortController();
 let domePosition = 0,
   domeTime = 0;
-let stepped = true;
+let stepped = false;
 const motionClock = (seconds: number) => (stepped ? Math.floor(seconds * 12) / 12 : seconds);
 
 function displayAir() {

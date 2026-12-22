@@ -21,6 +21,7 @@ declare global {
     act?: string;
     actAge?: number;
     variant?: number;
+    actWeight?: number;
     touch?: { x: number; y: number };
     near?: number;
     balance?: number;
@@ -74,6 +75,7 @@ function disposeMeshes(root: T.Object3D) {
   const resources = new Set<T.BufferGeometry | T.Material | T.Texture>();
   root.traverse((object) => {
     if (!(object instanceof T.Mesh)) return;
+    if (object instanceof T.InstancedMesh) object.dispose();
     resources.add(object.geometry);
     const materials: T.Material[] = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of materials) {
@@ -115,8 +117,15 @@ const pop = (x: number) => 1 - (1 - clamp(x)) ** 4;
 const vertex = `
 varying vec3 N,P,V;varying vec2 U;
 void main(){
- vec4 v=modelViewMatrix*vec4(position,1.);
- V=-v.xyz; N=normalMatrix*normal;P=position;U=uv;
+ vec4 local=vec4(position,1.);
+ vec3 n=normal;
+ #ifdef USE_INSTANCING
+  // Confetti uses positive uniform scale. The fragment shader normalizes N.
+  local=instanceMatrix*local;
+  n=mat3(instanceMatrix)*n;
+ #endif
+ vec4 v=modelViewMatrix*local;
+ V=-v.xyz; N=normalMatrix*n;P=position;U=uv;
  gl_Position=projectionMatrix*v;
 }`;
 const pixel = `
@@ -258,6 +267,27 @@ function mat(color: string, f = 0.42, n = 32, kind = 0) {
   const shader = new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: pixel });
   return Object.assign(shader, { uniforms });
 }
+// RoundedBoxGeometry expands BoxGeometry triangles. Restore the original
+// per-face sharing (including the UV seams) so the same vertex runs once.
+const boxIndices = new Map<number, Uint16Array>();
+function rounded(w: number, h: number, d: number, q: number, r: number) {
+  const shape = new RoundedBoxGeometry(w, h, d, q, r);
+  let index = boxIndices.get(q);
+  if (!index) {
+    const n = 2 * q + 1;
+    const box = new T.BoxGeometry(1, 1, 1, n, n, n);
+    const first = new Map<number, number>();
+    index = Uint16Array.from(box.index!.array, (v, i) => {
+      if (!first.has(v)) first.set(v, i);
+      return first.get(v)!;
+    });
+    box.dispose();
+    boxIndices.set(q, index);
+  }
+  shape.setIndex(new T.BufferAttribute(index, 1));
+  return shape;
+}
+
 function buildToy(spec: Kin) {
   const root = new T.Group();
   function add<O extends T.Object3D>(g: O, parent: T.Object3D, x = 0, y = 0, z = 0) {
@@ -292,7 +322,7 @@ function buildToy(spec: Kin) {
   ) {
     return mesh(
       parent,
-      new RoundedBoxGeometry(w, h, d, Math.max(1, Math.ceil(q * 0.47)), min(r, w / 2, h / 2, d / 2)),
+      rounded(w, h, d, Math.max(1, Math.ceil(q * 0.47)), min(r, w / 2, h / 2, d / 2)),
       m,
       x,
       y,
@@ -412,6 +442,8 @@ function buildToy(spec: Kin) {
   const display = group(helmet, 0, 0, 0);
   block(display, navy, 0, -0.012, 0.539, 2.735, 1.784, 0.956, 0.464, 6);
   const visor = block(display, face, 0, -0.018, 0.631, 2.66, 1.697, 0.91, 0.446, 10);
+  // Fill the depth buffer at the visor first, before the nested shell layers.
+  visor.renderOrder = -2;
   const pos = visor.geometry.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
@@ -628,14 +660,18 @@ function createStudio() {
     world.add(sh);
     contact.push(sh);
   }
-  const debris: T.Mesh<RoundedBoxGeometry, T.ShaderMaterial>[] = [];
+  const particle = new T.Object3D();
   const mats = [red, blue, '#ffbf17', '#fff7d7', '#61d7ff'].map((col) => mat(col, 0.39));
-  const bits = new RoundedBoxGeometry(0.18, 0.33, 0.06, 1, 0.025);
-  for (let j = 0; j < 68; j++) {
-    const o = new T.Mesh(bits, mats[j % 5]);
-    debris.push(o);
-    world.add(o);
-  }
+  const bits = rounded(0.18, 0.33, 0.06, 1, 0.025);
+  // Keep every particle and its trajectory, batching by paint instead of
+  // issuing 68 draw calls. No per-frame allocations or stale bounds.
+  const debris = mats.map((paint) => {
+    const mesh = new T.InstancedMesh(bits, paint, Math.ceil(68 / mats.length));
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    world.add(mesh);
+    return mesh;
+  });
   let actor: Toy | undefined, identity: string | undefined;
   const resident = new Map<string, Toy>();
   let suspended = false;
@@ -967,9 +1003,10 @@ function createStudio() {
     }
     const p = expression(spec, opt, t, phase);
     if (opt.act && !mode) {
-      stride = 0;
-      jump = 0;
-      roll *= 0.35;
+      const weight = opt.actWeight ?? 1;
+      stride *= 1 - weight;
+      jump *= 1 - weight;
+      roll *= 1 - 0.65 * weight;
     }
     const seated = p.sit;
     roll += p.roll;
@@ -1053,7 +1090,8 @@ function createStudio() {
         arms[j].rotation.x += (-1.85 - 0.28 * knock - arms[j].rotation.x) * reach;
         arms[j].rotation.z += (0.58 - arms[j].rotation.z) * reach;
       }
-      actor.wrists[j].rotation.x = -0.52;
+      actor.wrists[j].rotation.set(-0.52, 0, 0);
+      actor.gloves[j].quaternion.identity();
       actor.wrists[j].position.set(sign * 0.095, -0.436, 0.055);
       actor.gloves[j].position.z = 0.01;
       actor.rods[j].visible = actor.elbows[j].visible = false;
@@ -1067,16 +1105,23 @@ function createStudio() {
     contact[0].position.set(0.17, -0.112, -0.13);
     contact[0].scale.set(5.19 * width, 2.8 * width, 1);
     contact[0].material.opacity = (1 - p.hang) * max(0, 0.31 - 0.13 * jump + 0.4 * (width - 1));
-    for (let i = 0; i < debris.length; i++) {
-      const o = debris[i],
+    for (const mesh of debris) mesh.count = 0;
+    for (let i = 0; burst >= 0 && burst < 1.71 && i < 68; i++) {
+      const o = particle,
         k = burst - (0.22 * ((i * 123) % 17)) / 17;
-      o.visible = burst >= 0 && k > 0 && k < 1.49;
-      if (!o.visible) continue;
+      if (k <= 0 || k >= 1.49) continue;
       const a = i * 2.399963,
         r = (1 + ((i * 13) % 23) / 12) * pop(k);
       o.position.set(cos(a) * r, 2.14 + sin(a) * r + 3.1 * k - 3.72 * k * k, sin(i * 32.61) * 1.62 - 0.36);
       o.rotation.set(a + 7 * k, 13 * k - i, 14 * k + i * 0.91);
       o.scale.setScalar((0.22 + (0.37 * (i % 6)) / 5) * (1 - smooth((k - 0.83) / 0.66)));
+      o.updateMatrix();
+      const mesh = debris[i % debris.length];
+      mesh.setMatrixAt(mesh.count++, o.matrix);
+    }
+    for (const mesh of debris) {
+      mesh.visible = mesh.count > 0;
+      if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
     }
     if (opt.avatar) {
       distance = 7;
@@ -1097,6 +1142,12 @@ function createStudio() {
       for (const target of p.contacts) {
         const j = target.hand < 0 ? 0 : 1;
         reachFor(target, camera, arms[j], actor.wrists[j], actor.rods[j], actor.gloves[j], actor.elbows[j]);
+        if (opt.act === 'pet') {
+          // Lift the digits and turn the palm to camera as the arm extends.
+          const palm = new T.Quaternion().setFromEuler(new T.Euler(PI, (target.hand * PI) / 2, 0, 'YXZ'));
+          const local = actor.wrists[j].getWorldQuaternion(new T.Quaternion()).invert().multiply(palm);
+          actor.gloves[j].quaternion.slerp(local, target.weight);
+        }
       }
     }
     const cycle = phase / (2 * PI) + (opt.actAge ?? opt.scan?.age ?? 0) * p.heart;

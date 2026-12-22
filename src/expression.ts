@@ -157,11 +157,12 @@ export function expression(k: Kin, opt: KinViewOptions, t: number, phase: number
   switch (opt.act) {
     case 'hello': {
       const wave = pulse(a, 1.85, 3, 0.26);
-      p.spin += 0.28;
+      const turn = ease((3 - a) / 0.45);
+      p.spin += 0.28 * turn;
       p.roll -= 0.23 * pulse(a, 0, 0.84, 0.22);
-      p.eyes = 1;
+      p.eyes += (1 - p.eyes) * turn;
       point(1, 1.64 + 0.23 * cos(a * 17), 1.99 + 0.13 * sin(a * 17), 1.06, wave);
-      p.y += 0.14 * sin(PI * clamp((a - 1.7) / 0.62));
+      if (a < 2.32) p.y += 0.14 * sin(PI * clamp((a - 1.7) / 0.62));
       if (a > 2.32 && a < 2.76) p.mood = 1;
       break;
     }
@@ -215,14 +216,23 @@ export function expression(k: Kin, opt: KinViewOptions, t: number, phase: number
     }
     case 'reunion': {
       const run = pulse(a, 0.15, 1.86, 0.32);
-      p.z = -1.24 + 1.97 * ease(a / 1.9);
-      p.stride = run * sin(a * 16);
-      p.y = run * 0.18 * abs(sin(a * 16));
-      p.mood = a > 1.45 ? 3 : 0;
-      p.mouth = 0;
-      both(1.78, 1.61, 1.13, ease((a - 0.89) / 0.64));
-      p.heart = 0.57;
-      p.spin = 0.26;
+      const approach = pulse(a, 0, 3.2, 0.45);
+      const hug = pulse(a, 0.91, 3.16, 0.62);
+      const squeeze = pulse(a, 1.69, 2.74, 0.4);
+      p.z = approach * (-0.78 + 1.39 * ease((a - 0.37) / 1.43));
+      p.stride += run * sin(a * 16);
+      p.y += run * 0.18 * abs(sin(a * 16));
+      p.stretch -= 0.057 * squeeze;
+      p.roll += 0.105 * squeeze;
+      p.nod -= 0.11 * hug;
+      p.smile += (1 - p.smile) * hug;
+      if (hug > 0.52) {
+        p.mood = a > 1.97 && a < 2.54 ? 2 : 3;
+        p.mouth = 0;
+      }
+      both(1.78 - 1.24 * squeeze, 1.61, 1.13 + 0.4 * squeeze, hug);
+      p.heart = 0.57 * hug;
+      p.spin += (0.29 - p.spin) * approach;
       break;
     }
     case 'pant':
@@ -259,20 +269,46 @@ export function expression(k: Kin, opt: KinViewOptions, t: number, phase: number
       p.y = 0.19 * sin(PI * clamp((stumble - 0.4) / 0.55));
       break;
     }
-    case 'pet':
-      p.nod = -0.21;
-      p.eyes = 0.29;
-      p.roll = 0.19;
-      p.mood = 2;
-      p.press = 0.76;
+    case 'pet': {
+      // First feel the key depress, lean into the touch, then answer it.
+      const side = opt.touch ? 2 * clamp(opt.touch.x) - 1 : 0;
+      const dir = abs(side) < 0.12 ? (v % 2 ? 1 : -1) : Math.sign(side);
+      const pressure = pulse(a, 0, 0.65 + delay, 0.16);
+      const nuzzle = pulse(a, delay * 0.67, 1.34, 0.37);
+      const reply = v >= 2 ? pulse(a, 0.7 + delay, 1.94, 0.32) : 0;
+      const rebound = max(0, a - 0.57 - delay);
+      const spring = sin(rebound * [15, 9, 7, 23, 10, 18][id]) * exp(-6 * rebound) * nuzzle;
+      p.press += (1 - p.press) * 0.84 * pressure;
+      p.cap -= dir * (0.084 * pressure - 0.18 * spring);
+      p.stretch += 0.095 * spring - 0.064 * pressure;
+      p.nod -= 0.23 * nuzzle + 0.08 * reply;
+      p.roll -= dir * (0.12 + 0.26 * abs(side)) * nuzzle;
+      p.spin += (0.31 + side * 0.21 - p.spin) * nuzzle;
+      p.look += side * (pressure - reply * 0.3);
+      p.eyes *= 1 - 0.8 * pressure;
+      p.smile += (1 - p.smile) * max(nuzzle, reply);
+      if (nuzzle > 0.52 || reply > 0.32) {
+        p.mood = reply > 0.58 ? 3 : v === 1 && a > 0.76 ? 1 : 2;
+        p.mouth = 0;
+      }
+      // The familiar Kin reaches toward the same hand, then lets it go.
+      point(dir, dir * (0.94 + 0.69 * abs(side)), 1.95 + 0.065 * sin(12 * a), 2.23, reply);
+      p.z += 0.33 * reply;
       break;
-    case 'tickle':
-      p.roll = 0.27 * sin(18 * a);
-      p.left = 1.42;
-      p.wave = 1.2;
-      p.mood = 2;
-      p.mouth = 2;
+    }
+    case 'tickle': {
+      const giggle = pulse(a, 0, 1.34, 0.24);
+      const laugh = sin((18 - 9 * delay) * a);
+      p.roll += 0.27 * laugh * giggle;
+      p.y += 0.13 * abs(laugh) * giggle;
+      p.left += (1.29 + 0.23 * laugh) * giggle;
+      p.wave += (1.12 - 0.21 * laugh) * giggle;
+      if (giggle > 0.32) {
+        p.mood = 2;
+        p.mouth = laugh > -0.62 ? 2 : 0;
+      }
       break;
+    }
     case 'lift':
       p.stride = 0.59 * sin(a * 8);
       p.left = 1.42;

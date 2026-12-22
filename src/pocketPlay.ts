@@ -9,7 +9,7 @@ function heldStill() {
   inverted = false;
   balance = 0;
 }
-function pocketAction(act: string) {
+function pocketAction(act: string, point?: Spot) {
   if (act === 'visit') {
     exploreKin();
     return;
@@ -21,7 +21,7 @@ function pocketAction(act: string) {
   const attempt = countKin(act);
   if (act !== 'recover') rememberKin(act);
   const label: Record<string, string> = {
-    pet: 'A little head rub.',
+    pet: attempt >= 2 ? 'A high five for you!' : attempt ? 'One more, please!' : 'A little head rub.',
     tickle: 'Tickles!',
     lift: 'Up we go!',
     balance: 'Balancing…',
@@ -31,6 +31,17 @@ function pocketAction(act: string) {
   };
   announce(kin().name + ' · ' + (label[act] ?? ''));
   vibrateKin();
+  if (act === 'pet') petSide = point?.x ?? 0.5;
+  if (frozen || reduceMotion.matches) {
+    clearTimeout(replyTimeout);
+    stillReply = label[act] ?? '';
+    replyTimeout = window.setTimeout(() => {
+      stillReply = '';
+      petSide = 0.5;
+      changed = true;
+    }, 1850);
+    activateStage();
+  }
   if (act === 'balance') {
     balance = 0.88;
     window.setTimeout(() => {
@@ -41,7 +52,13 @@ function pocketAction(act: string) {
   if (act === 'lift') fallFrom = null;
   startAct(
     act,
-    act === 'invert' || (act === 'lift' && drag) ? Infinity : act === 'recover' ? 2.76 : 1.34,
+    act === 'invert' || (act === 'lift' && drag)
+      ? Infinity
+      : act === 'recover'
+        ? 2.76
+        : act === 'pet' && attempt >= 2
+          ? 1.94
+          : 1.34,
     attempt,
   );
   if (act === 'lift' && !drag) {

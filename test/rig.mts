@@ -8,6 +8,9 @@ import * as T from 'three';
 
 type Contact = { hand: number; x: number; y: number; z: number; weight: number; screen: boolean };
 type Pose = {
+  roll: number;
+  press: number;
+  mood: number;
   contacts: Contact[];
   shake: number;
   hang: number;
@@ -138,4 +141,27 @@ test('six reactions and seven archetypes have distinct pose curves', () => {
     'Deep Diver',
   ];
   assert.equal(new Set(roles.map((archetype) => curve({ name: 'Piko', archetype }))).size, 7);
+});
+
+test('affection follows the touched side, anticipates a familiar hand and releases cleanly', () => {
+  const styles = new Set<string>();
+  for (const name of ['Piko', 'Numa', 'Mizu', 'Texi', 'Zuro', 'Lubi']) {
+    const at = (act: string, actAge: number, variant = 0, x = 0.81) =>
+      expression({ name }, { live: true, act, actAge, variant, touch: { x, y: 0.25 } }, 2, 0);
+    assert.ok(at('pet', 0.49, 0, 0.2).roll > at('pet', 0.49).roll);
+    assert.ok(at('pet', 0.42).press > 0.7);
+    assert.equal(at('pet', 1.2).contacts.length, 0);
+    assert.equal(at('pet', 1.31, 2).contacts[0].hand, 1);
+    assert.equal(at('pet', 1.31, 2, 0.21).contacts[0].hand, -1);
+    assert.equal(at('pet', 1.31, 2).mood, 3);
+    styles.add(JSON.stringify([at('pet', 0.7).press, at('pet', 0.8).stretch]));
+    for (const [action, span] of [
+      ['hello', 3],
+      ['reunion', 3.2],
+      ['pet', 1.94],
+      ['tickle', 1.34],
+    ] as const)
+      assert.deepEqual(at(action, span, 3), at('', span, 3), name + ' ' + action);
+  }
+  assert.equal(styles.size, 6);
 });

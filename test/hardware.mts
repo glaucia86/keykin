@@ -107,6 +107,8 @@ function fixture(online = true, respond?: (signal: AbortSignal) => Promise<Respo
 
 test('12 fps holds poses between boundaries and smooth mode preserves elapsed time', () => {
   const { fps12, fps60, motionClock } = fixture();
+  assert.equal(motionClock(0.082), 0.082);
+  fps12.onclick();
   assert.equal(motionClock(0.082), 0);
   assert.equal(motionClock(1 / 12), 1 / 12);
   assert.equal(motionClock(1.49), 17 / 12);

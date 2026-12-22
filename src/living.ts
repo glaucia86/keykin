@@ -1,6 +1,9 @@
 // All transient actions share a presentation clock. The privacy latch is event
 // driven and never waits for this clock (even if a tab is suspended).
 type Spot = { x: number; y: number };
+let petSide = 0.5;
+let stillReply = '';
+let replyTimeout = 0;
 let scene = { act: '', start: 0, span: 0, variant: 0 };
 let roomHour = new Date().getHours(),
   balance = 0,
@@ -32,6 +35,9 @@ function resetTrip() {
   for (const key of caps) key.style.transform = '';
 }
 function endAct() {
+  stillReply = '';
+  clearTimeout(replyTimeout);
+  petSide = 0.5;
   scene.act = '';
   resetTrip();
   changed = true;
@@ -228,8 +234,9 @@ function fly(out: HTMLCanvasElement, box: DOMRect, act: string, a: number) {
   }
   if (flight.width !== out.width) flight.width = flight.height = out.width;
   const c = canvasContext(flight);
-  c.clearRect(0, 0, out.width, out.height);
+  c.globalCompositeOperation = 'copy';
   c.drawImage(out, 0, 0);
+  c.globalCompositeOperation = 'source-over';
   if (trip) {
     c.save();
     c.scale(out.width / 100, out.width / 100);
@@ -399,7 +406,10 @@ function liveFrame(k: Kin): KinViewOptions {
     act,
     actAge,
     variant,
-    touch: glassTouch ?? lastKnock,
+    actWeight: ['hello', 'reunion', 'pet', 'tickle'].includes(act)
+      ? smooth(a / 0.16) * smooth((scene.span - a) / 0.38)
+      : undefined,
+    touch: act === 'pet' ? { x: petSide, y: 0 } : (glassTouch ?? lastKnock),
     calm: frozen && !command,
     balance,
     near: glassNear,
@@ -448,12 +458,13 @@ function dressBench(opt: KinViewOptions, t: number, age: number, box: DOMRect) {
     }
     if (act === 'reunion' && i === 0) {
       dy += box.width * 0.5 * smooth(a / 0.57) * (1 - smooth((a - 1.9) / 0.85));
-      angle += a * 95;
+      angle += 360 * smooth(a / 3.2);
     }
 
     cap.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + angle + 'deg)';
   }
   $('toyNote').hidden = true;
+  if (stillReply) sayToy(stillReply, box.left + box.width * 0.5, box.top + box.height * 0.08);
   if (act === 'glass' && a > 1.85 && (a - 1.85) % 10 > 7.5)
     sayToy('sudo unlock', box.left + box.width * 0.5, box.top + box.height * 0.62, true);
   if (act === 'sleep' || act === 'sleepy')
@@ -526,6 +537,7 @@ function setupLiving() {
   document.body.classList.toggle('stillWorld', frozen);
   const interrupt = () => {
     arrival = false;
+    if (stillReply) endAct();
     if (scene.act && !['invert', 'recover', 'lift', 'land', 'knock'].includes(scene.act)) endAct();
     visitLater();
   };
@@ -606,7 +618,8 @@ function setupLiving() {
         reunion: 'Welcome back!',
       };
       announce(notes[key] ?? '');
-      if (key === 'reunion' && !airLocked) {
+      if (key === 'reunion' && arrival && !airLocked && !drag && !document.querySelector('dialog[open]')) {
+        command = 0;
         startAct('reunion', 3.2);
         labSound('reunion');
       }

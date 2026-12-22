@@ -17,7 +17,7 @@ O leitor em iframe sandbox e worker permanece sem acesso à rede. Usar somente d
 
 |Decisão|Esperado|Inicial e lacuna encontrada|Fase|Teste e evidência na pasta evidence|Final|
 |---|---|---|---|---|---|
-|01|Personalidade, cinema, tato|parcial · poses interativas após ativação, sem acolhimento|1|before-desktop.png, after-mobile.png, live/crew.mp4 e films/Signature-portrait.mp4. O vínculo emocional depende da sua avaliação.|parcial|
+|01|Personalidade, cinema, tato|parcial · poses interativas após ativação, sem acolhimento|1|before-desktop.png, after-mobile.png, live/crew.mp4 e films/Signature-portrait.mp4. Na segunda avaliação, bond/bond.mp4, bond/samples.json, before/summary.json e after/summary.json demonstram olhar, três carinhos, reencontro e fluidez. A percepção do vínculo continua em avaliação.|parcial|
 |02|Entrada interrompível e retornos|ausente · pôster até evento em play.ts|1|encounters/00-first-{peek,hide,wave}.png, sete horários em observations.json e interrupção em living.spec.mts|atendido|
 |03|Vidro com memória e ritmo|parcial · hardware.ts bloqueia novas chamadas, desativa chave em requisição e só interpola a posição|2|live/glass.mp4, live/release.mp4, rig/joints.txt, privacy.json, hardware.mts e living.spec.mts. Três prisões, eco, arrasto, abertura e aborto da rede.|atendido|
 |04|Seis temperamentos e timbres|parcial · crew só troca aparência e altura sonora|2–3|live/crew.mp4, seis imagens explore-* em encounters e seis *-xray.png em rig. Curvas de pose em rig.mts.|atendido|
@@ -32,6 +32,8 @@ O leitor em iframe sandbox e worker permanece sem acesso à rede. Usar somente d
 |13|Companheiro de bolso|parcial · manifest, toque e links existentes, sem recarga offline e sensores|6|installation.json, cache-update.json, identity.spec.mts, live/mobile.mp4, touch.json e sensors.log. Instalação no Chromium Linux. Sensores e telas móveis simulados.|parcial|
 |14|Travessuras na página|ausente · apenas batida ociosa no palco|2|encounters/explore-*.png, observations.json e living.spec.mts. Seis alvos, controle livre e Focus Mode.|atendido|
 |15|Revisão e entrega privada|não verificado · sem artefatos da v2|1–6|revisao.md, histórico, diff e arquivos portáteis. Integração paralela com matriz consolidada após os testes, sem seis encerramentos estritamente sequenciais.|parcial|
+
+A [segunda avaliação privada](refinamento.md) documenta as novas verificações das decisões 01, 09, 13 e 15. Os arquivos citados nessa revisão ficam na raiz das evidências novas. O material anterior permanece em primeira/.
 
 ## Referências de implementação
 
