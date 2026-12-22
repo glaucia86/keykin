@@ -117,12 +117,14 @@ function setupPocketPlay() {
   }
   function orient(e: DeviceOrientationEvent) {
     if (!active()) return;
-    const beta = abs(e.beta ?? 0);
+    // Gravity along the portrait axis changes sign when the top edge
+    // points down. A face-down device (beta near ±180°) is horizontal.
+    const upright = e.beta === null ? null : sin((e.beta * tau) / 360);
     balance = 2 * clamp01(0.5 + (e.gamma ?? 0) / 72) - 1;
-    if (beta > 145 && !flipped) {
+    if (upright !== null && upright < -0.72 && !flipped) {
       flipped = true;
       pocketAction('invert');
-    } else if (beta < 100 && flipped) {
+    } else if (upright !== null && upright > -0.28 && flipped) {
       flipped = false;
       if (inverted) pocketAction('recover');
     }

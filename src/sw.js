@@ -5,7 +5,7 @@ const version = prefix + '__VERSION__';
 const shell = new Set(__SHELL__.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(
-    Array.from(shell, url => new Request(url, {cache:'reload', credentials:'omit'}))
+    Array.from(shell, url => new Request(url, {cache:'reload', credentials:'same-origin'}))
   )));
 });
 self.addEventListener('activate', event => {

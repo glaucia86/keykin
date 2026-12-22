@@ -150,11 +150,13 @@ for (const state of ['absent', 'denied', 'granted']) {
           (beta) => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { beta, gamma: 15 })),
           beta,
         );
+      await rotate(164); // Laying a phone face-down is not an inversion.
+      expect(await page.evaluate(() => (window as unknown as Playing).countKin('invert'))).toBe(0);
       for (let i = 1; i <= 2; i++) {
-        await rotate(164);
+        await rotate(-90);
         await expect(page.locator('#stage')).toHaveAttribute('data-act', 'invert');
         expect(await page.evaluate(() => (window as unknown as Playing).countKin('invert'))).toBe(i);
-        await rotate(10);
+        await rotate(85);
         await expect(page.locator('#stage')).toHaveAttribute('data-act', 'recover');
       }
       await page.evaluate(() =>
@@ -197,7 +199,9 @@ test('the signature changes with habits and keeps its exact samples for the same
 });
 
 if (process.env.KEYKIN_MEDIA === '1') {
-  test('media check · real silent hologram MP4 round trip through WebCodecs and a video decoder', async ({ page }, info) => {
+  test('media check · real silent hologram MP4 round trip through WebCodecs and a video decoder', async ({
+    page,
+  }, info) => {
     test.skip(info.project.name !== 'desktop-chromium', 'Local H.264 and WebCodecs path.');
     test.setTimeout(240_000);
     await page.goto('studio/');
@@ -205,18 +209,20 @@ if (process.env.KEYKIN_MEDIA === '1') {
     await page.locator('#labFormat').selectOption('square');
     await expect(page.locator('#labAudio')).not.toBeChecked();
     await page.locator('#labMovie').click();
-    await page.locator('#labDownload').waitFor({timeout:180000});
-    const received=page.waitForEvent('download');
+    await page.locator('#labDownload').waitFor({ timeout: 180000 });
+    const received = page.waitForEvent('download');
     await page.locator('#labDownload').click();
-    const file=await received;
-    const path=await file.path();
-    const {execFileSync}=await import('node:child_process');
-    const json=execFileSync('ffprobe',['-loglevel','error','-show_streams','-of','json',path],{encoding:'utf8'});
-    const streams=JSON.parse(json).streams;
+    const file = await received;
+    const path = await file.path();
+    const { execFileSync } = await import('node:child_process');
+    const json = execFileSync('ffprobe', ['-loglevel', 'error', '-show_streams', '-of', 'json', path], {
+      encoding: 'utf8',
+    });
+    const streams = JSON.parse(json).streams;
     expect(streams).toHaveLength(1);
-    expect(streams[0]).toMatchObject({width:720,height:720,codec_name:'h264',nb_frames:'96'});
+    expect(streams[0]).toMatchObject({ width: 720, height: 720, codec_name: 'h264', nb_frames: '96' });
     expect(Number(streams[0].duration)).toBeCloseTo(4);
-    execFileSync('ffmpeg',['-v','error','-xerror','-threads','1','-i',path,'-f','null','-']);
-    await info.attach('silent-passport',{path,contentType:'video/mp4'});
+    execFileSync('ffmpeg', ['-v', 'error', '-xerror', '-threads', '1', '-i', path, '-f', 'null', '-']);
+    await info.attach('silent-passport', { path, contentType: 'video/mp4' });
   });
 }
