@@ -20,6 +20,7 @@ def verify(movie):
         '-of', 'json', str(movie)))
     video, audio = metadata['streams']
     expected = 10 if name == 'Evolution' else 18
+    assert video['codec_name'] == 'h264'
     assert (int(video['width']), int(video['height'])) == (width, height)
     assert video['r_frame_rate'] == '24/1'
     assert int(video['nb_frames']) == expected * 24
@@ -79,8 +80,22 @@ def collectibles(folder):
     stream, = info['streams']
     assert stream['codec_name']=='gif' and int(stream['nb_frames'])==40
     assert float(stream['duration'])==4
+    assert (stream['width'],stream['height']) == (360,640)
+    raw = run('ffmpeg','-v','error','-threads','1','-filter_threads','1','-i',str(path),
+        '-vf','scale=96:96','-f','framemd5','-')
+    frames = [s.split()[-1] for s in raw.splitlines() if s and not s.startswith('#')]
+    assert len(frames)==40 and len(set(frames)) > 30
+    stream.update(infinite_loop=True, distinct_96px=len(set(frames)))
     proof[path.name] = stream
     (folder/'collectibles.json').write_text(json.dumps(proof,indent=2)+'\n')
+    silent = folder/'lite'/'silent.mp4'
+    if silent.is_file():
+        info = json.loads(run('ffprobe','-v','error','-show_entries',
+            'stream=codec_name,nb_frames,width,height,duration','-of','json',str(silent)))
+        track, = info['streams']
+        assert track['codec_name']=='h264' and int(track['nb_frames'])==96
+        assert (track['width'],track['height']) == (720,720) and float(track['duration'])==4
+        silent.with_suffix('.json').write_text(json.dumps(info,indent=2)+'\n')
 
 
 if __name__ == '__main__':
