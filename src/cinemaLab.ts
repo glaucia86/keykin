@@ -1047,18 +1047,21 @@ function openLab(initial: LabStyle = 'Signature', edition = currentEdition(), ch
       'labDescription',
       style.value ? descriptions[next] : 'Previewing Signature. Try a film, a box or a passport.',
     );
+    const identityFields = 'Name, traits, serial, birth date, edition and Kin Code.';
+    const packageFields = 'Name, traits, serial, birth year and Kin Code.';
+    const fields: Record<LabStyle, string> = {
+      Signature: identityFields,
+      Passport: identityFields,
+      Unboxing: packageFields,
+      Box: packageFields,
+      Birth: packageFields,
+      Cinematic: 'Name, appearance, archetype and BPM.',
+      Funny: 'Name, appearance and personality.',
+      Evolution: 'Name, edition changes, appearance, archetypes and rhythms.',
+    };
     say(
       'labPublic',
-      'Public · ' +
-        (next === 'Passport' || next === 'Signature'
-          ? 'Name, traits, serial, birth date, edition and Kin Code. '
-          : next === 'Evolution'
-            ? 'Edition changes, appearance, archetypes and rhythms. '
-            : ['Box', 'Unboxing'].includes(next)
-              ? 'Name, traits, serial, birth year and Kin Code. '
-              : 'Name and appearance. ') +
-        (credit.checked ? handle + '. ' : '') +
-        'No activity totals.',
+      'Public · ' + fields[next] + (credit.checked ? ' ' + handle + '.' : '') + ' No activity totals.',
     );
     codecs = { video: false, audio: undefined };
     capabilities();
@@ -1097,7 +1100,9 @@ function openLab(initial: LabStyle = 'Signature', edition = currentEdition(), ch
         format,
         audio.checked ? codecs.audio : undefined,
         task.signal,
-        (percent) => status('Rendering ' + format.toUpperCase() + ' · ' + percent + '%'),
+        (percent) => {
+          if (percent % 5 === 0) status('Rendering ' + format.toUpperCase() + ' · ' + percent + '%');
+        },
         position,
       );
       task.signal.throwIfAborted();
@@ -1214,6 +1219,18 @@ function openLab(initial: LabStyle = 'Signature', edition = currentEdition(), ch
       file = undefined;
       void context?.close();
       screen.width = screen.height = 1;
+      screen.ariaLabel = 'Your film preview';
+      for (const key of [
+        'labTag',
+        'labHandle',
+        'labDetails',
+        'labPublic',
+        'labDescription',
+        'birthPrompt',
+        'birthSub',
+        'labStatus',
+      ] as const)
+        say(key, '');
     },
     { once: true },
   );
