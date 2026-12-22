@@ -1,4 +1,6 @@
-# Keykin vivo · revisão privada
+# Keykin vivo · primeira revisão privada
+
+Este registro descreve a primeira entrega. Veja a [segunda avaliação](refinamento.md) para as mudanças em gestos, fluidez, áudio e experiência móvel, com as medições atuais.
 
 A versão está na branch local `feat/keykin-alive-review`. A base é `71c7a361446eb5d2d3e352b060e3d4a185f9bafe`. O anexo disponível continha as decisões. O ZIP da v2 e o commit privado `ceb7e46` não estavam disponíveis. Segui o caminho previsto para essa situação e implementei a partir do repositório. As comparações mostram a diferença para essa base.
 

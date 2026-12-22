@@ -2,6 +2,13 @@
 
 O ponto de partida é a versão privada `6ad52f5`. A mesma branch continua local. Os arquivos da primeira entrega permanecem separados. Para cada etapa, a gravação usa apenas demonstração ou atividade fictícia. Medições de tempo usam relógio real. O relógio de calendário é controlado para comparar as mesmas cenas.
 
+## Experimente em dois minutos
+
+1. Em uma aba nova, deixe Piko chegar em silêncio. Mova o ponteiro para um lado e espere o olhar voltar. Toque na cabeça à esquerda, à direita e novamente à esquerda, com cerca de 1,5 s entre os toques. Com o foco no personagem, a tecla **P** também faz carinho.
+2. Ligue o som. Ative **X-Ray** e pressione **3** com o foco no botão ou no personagem para acompanhar o coração. Saia com **Esc**. Inicie **Dance**, toque a cabeça no meio da música e veja como ele responde à interrupção.
+3. Com o personagem em foco, use **I** para inverter, voltar e inverter de novo. Compare as mãos nas duas quedas. Em aparelhos compatíveis, também é possível ativar os sensores em **Play settings**.
+4. Na galeria local, veja **Antes e agora** e o reencontro em silêncio. A gravação avança o calendário oito dias. Para um reencontro em outra sessão real, ative a memória local antes de sair.
+
 ## Critérios e ordem
 
 1. **01 · Fluidez e afeto.** Comparar a chegada, repouso, Dance e Spin com o mesmo Chromium nos dois tamanhos. Medir poses processadas pelo motor 3D e o percentil 95 do intervalo entre elas. Revisar a saudação, direção do olhar, a reação a carinho repetido e a despedida do abraço, inclusive em silêncio e com movimento reduzido.
@@ -23,16 +30,20 @@ No reencontro após uma semana, o personagem abre os braços, fecha os olhos par
 
 | Tela e ação | Poses/s antes → agora | Intervalo p95 em ms antes → agora |
 |---|---:|---:|
-| 1440 × 960 · Chegada | 10,75 → 19,02 | 121 → 76 |
-| Repouso suave | 12,10 → 20,30 | 96 → 60 |
-| Dance | 10,55 → 17,54 | 123 → 75 |
-| Spin | 13,07 → 23,77 | 89 → 56 |
-| 390 × 844 · Chegada | 11,60 → 23,51 | 96 → 59 |
-| Repouso suave | 18,19 → 23,97 | 64 → 53 |
-| Dance | 15,61 → 19,19 | 77 → 65 |
-| Spin | 17,30 → 20,99 | 67 → 67 |
+| 1440 × 960 · Chegada | 10,75 → 17,57 | 121 → 118 |
+| Repouso suave | 12,10 → 19,50 | 96 → 65 |
+| Dance | 10,55 → 15,68 | 123 → 85 |
+| Spin | 13,07 → 18,15 | 89 → 65 |
+| 390 × 844 · Chegada | 11,60 → 21,77 | 96 → 61 |
+| Repouso suave | 18,19 → 23,06 | 64 → 55 |
+| Dance | 15,61 → 21,69 | 77 → 59 |
+| Spin | 17,30 → 19,54 | 67 → 60 |
 
-Uma amostra de cada sequência em cada versão, sem outra renderização simultânea. O modo inicial mudou de 12 fps para Smooth, preservando a opção de 12 fps. A primeira pose no desktop levou 269 ms contra 176 ms antes, e no celular 180 ms contra 178 ms. O ganho medido é durante a animação e não no arranque. O menor tamanho do buffer ao vivo foi de 304 px no desktop e 256 px no celular durante Dance. O limite é adaptativo com recuperação gradual e pode suavizar bordas em dispositivos lentos. A lupa mantém um mínimo de 360 px quando há espaço. A resolução do filme não é reduzida. O visor desenha primeiro, as caixas compartilham vértices e os 68 confetes viajam em cinco lotes, preservando os 27.874 triângulos e reduzindo o pico de 162 para 99 chamadas na dança. Arquivos em `before` e `after`, gerados com `KEYKIN_OUT=... node test/motion-bench.mjs PORTA`.
+Os valores comparam a referência em `before/summary.json` ao último ensaio em `final-motion/summary.json`, com uma passagem por cenário e versão. O modo inicial mudou de 12 fps para Smooth, preservando a opção de 12 fps. A primeira pose no desktop levou 211 ms contra 176 ms antes, e no celular 159 ms contra 178 ms. A taxa de poses da dança aumentou 48,6% e 38,9%, respectivamente. Existe variação entre execuções. Na medição intermediária em `after/summary.json`, a dança chegou a 17,54 e 19,19 poses/s. Rode `KEYKIN_OUT=... node test/motion-bench.mjs PORTA` com cada versão servida separadamente.
+
+O menor tamanho do buffer ao vivo foi de 304 px no desktop e 256 px no celular durante Dance. O limite é adaptativo com recuperação gradual e pode suavizar bordas em dispositivos lentos. A lupa mantém um mínimo de 360 px quando há espaço. A resolução do filme não é reduzida. O visor desenha primeiro, as caixas compartilham vértices e os 68 confetes viajam em cinco lotes, preservando os 27.874 triângulos e reduzindo o pico de 162 para 99 chamadas na dança.
+
+`compare/compare.mp4` mostra os mesmos três gestos na versão anterior e na atual, em desktop e celular emulado. Os 144 quadros têm tempo de amostragem controlado para comparar poses lado a lado. Para reproduzir, sirva as duas versões e execute `KEYKIN_OUT=... node test/compare-motion.mjs 4312 3000`, ajustando as portas.
 
 `npm test` inclui a verificação de que cada uma das seis poses retorna à mesma geometria de repouso após acenar, abraçar, receber carinho e rir. `KEYKIN_MOVIE=1 KEYKIN_OUT=... node test/bond.mjs 3000` usa relógio controlado para inspecionar o gesto em silêncio e avançar oito dias na mesma sessão. Cada quadro de `bond/bond.mp4` vem do navegador, amostrado a 24 fps. A cadência do vídeo é independente da medição acima. Os registros em `bond/samples.json` e nas imagens incluem o celular com movimento reduzido.
 
@@ -66,3 +77,30 @@ O histórico original permanece registrado. Este ciclo começou com os critério
 |3 · Sensorial|Sete regiões e seis segredos verificados. A composição repetida tem as mesmas amostras. Nas medições finais, Dance teve máximo de 11,61 ms em 32 amostras e a prévia de 89,98 ms em 19. A busca solicitada é registrada separadamente das pinturas. A inspeção da fase do coração não mostrou erro mensurável na precisão registrada.|anatomy.log, final-sync/clocks.json, final-sync/pulse.png|
 |4 · Identidade|O perfil móvel começou vazio, recebeu duas edições de Numa, preservou o serial e os dois ritmos e criou o passaporte após uma reabertura sem rede. A revisão visual conferiu os cartões lado a lado e o PNG com transparência.|transfer/collection.png, transfer/transfer.json, transfer/passport.png|
 |5 · Estúdio|A primeira busca durante a reprodução podia ser sobrescrita pela restauração do quadro em alta resolução. O destino agora é lido antes da pausa. O ensaio confirmou os saltos para 5,5 e 12,5 s. Uma edição repetida em A → B → A agora usa o instante da troca e reinicia aos 8,5 s. Os 13 MP4 com trilha tocaram em Chromium. A exportação silenciosa e a alternativa sem VideoEncoder foram exercitadas separadamente.|final-sync/clocks.json, films/chromium-playback.json, films/lite/codec-fallback.png, films/verification.json|
+|6 · Celular e revisão|Instalação e reabertura offline, troca de cache, toque cancelado, repetição da inversão, sensores ausentes e permissão negada ou concedida. Corrigidos os papéis acessíveis do ano e das lembranças. Seis telas avaliadas com axe e 13 larguras entre 320 e 1440 px sem transbordamento nem conflito detectado.|install.json, cache.json, touch.json, sensors/sensors.json, sensor-regression.log, accessibility.json, contrast.json, isolation.json|
+
+### Verificação e limites
+
+O axe não detectou violações nas telas inicial, de brincadeiras, importação, coleção, laboratório e estúdio. Ele deixou a avaliação de contraste incompleta nos gradientes. O cálculo adicional sobre os valores do CSS encontrou no mínimo 4,77 para 1 nas teclas e 6,35 para 1 no visor. A avaliação com leitor de tela físico ainda está aberta.
+
+Os vídeos em `live/tour.mp4`, `live/glass.mp4` e `live/mobile.mp4` mostram a nova versão, com captura a oito quadros por segundo e áudio renderizado localmente. O áudio decodificado registrou as sete regiões e a resposta do vidro com intervalos de 250 e 625 ms. Os dados estão em `live/audio.json`. Os vídeos de libertação e dos seis personagens vieram da rodada anterior. As 13 exportações com trilha somaram 5.424 quadros decodificados. O índice de similaridade estrutural entre um quadro da prévia e o quadro correspondente de cada vídeo variou de 0,986852 a 0,995546.
+
+No primeiro ensaio completo, o caso de permissão concedida falhou. Duas leituras de orientação simuladas dependiam do tempo de resposta do navegador sob carga. O teste passou a controlar o relógio e verificar tanto o intervalo aceito de 90 ms quanto a rejeição de um par separado por 500 ms. A proteção do aplicativo continua em 450 ms. A execução original está em `regression-inicial.log` e os três cenários isolados passaram em `sensor-regression.log`.
+
+### Resultado dos comandos
+
+| Comando | Resultado | Registro na galeria extraída |
+|---|---|---|
+|`npm run typecheck`|Aplicação, worker e testes verificados sem erros.|typecheck.log|
+|`npm test`|101 casos de leitura e compatibilidade, fluxos comprimidos e limites, seleção de ano, 21 testes do Node, Duo e 864.000 amostras de áudio passaram.|unit.log|
+|`npm run build:pages` e `python3 test/check_pages.py`|Compilação local, rotas, arquivos estáticos, manifesto e políticas de segurança passaram.|build-final.log, pages.log|
+|`npm run test:e2e`|60 passaram, 30 ignorados por configuração, zero falhas em 4,6 min. Chromium desktop e Android emulado tiveram 15 aprovações cada. Firefox, WebKit desktop e iPhone emulado tiveram 10 cada.|regression.log|
+|`KEYKIN_MEDIA=1 npm run test:e2e -- --project=desktop-chromium`|16 passaram, três cenários de sensor exclusivos do Android foram ignorados. O teste adicional codificou e decodificou a versão silenciosa com 96 quadros.|media.log|
+
+O ensaio de mídia repete os cenários do perfil desktop. As contagens são separadas. A configuração reserva a instalação offline e o acompanhamento da lupa para Chromium, a inspeção temporal, as seis personalidades e a assinatura para Chromium desktop e os três cenários de sensores para Android emulado. O Playwright usa movimento reduzido por padrão. A comparação, o encontro, os sensores e a sincronização também foram exercitados com animação ativa. O WebKit usou bibliotecas locais portáteis no Linux.
+
+Para repetir os ensaios específicos, depois do build execute `python3 review.py --port 3000` e, em outro terminal, `node test/bond.mjs`, `node test/sync.mjs`, `node test/pocket-sensors.mjs`, `node test/reader-boundary.mjs` e `node test/transfer-offline.mjs`. Para reproduzir a comparação use a revisão `6ad52f5` na porta 4312. Os scripts salvam os resultados em `test-results/` ou na pasta local escolhida em `KEYKIN_OUT`. Os exemplos usam perfis fictícios.
+
+### Entrega
+
+A decisão 15 está atendida nesta rodada de revisão. O histórico anterior continua documentado em [revisao.md](revisao.md). A [matriz](vivo.md) mantém 01, 09 e 13 parciais até avaliar a experiência com pessoas e dispositivos físicos. O pacote de código contém a versão compilada, o histórico da branch, o patch completo e o patch incremental de `6ad52f5`. Na galeria de evidências, abra `evidence/index.html`. O servidor da versão privada só disponibiliza a aplicação compilada. As verificações das rotas e dos arquivos servidos estão em `service.json`.
