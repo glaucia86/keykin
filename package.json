@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "gifenc": "1.0.3",
     "gsap": "3.13.0",
     "hyperframes": "0.10.57",
     "three": "0.180.0"
