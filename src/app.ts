@@ -153,7 +153,7 @@ function sync() {
   say(
     'details',
     'Only normalized traits are shared in the six-character Kin Code.' +
-      (s.showNumbers ? ' ' + num(s.total) + ' tokens counted across ' + num(s.days) + ' reported days.' : ''),
+      (s.showNumbers || own ? ' ' + num(s.total) + ' tokens counted across ' + num(s.days) + ' reported days.' : ''),
   );
   if (gh) $('details').append(' Hiding Codex numbers keeps your GitHub credits.');
   say('coverage', s.badge);
@@ -170,7 +170,7 @@ function sync() {
     ['Tokens', brief(s.total)],
     ['Active days', num(s.active)],
     s.sessions ? ['Sessions', num(s.sessions)] : ['Days sampled', num(s.days)],
-    s.peak >= 0 ? ['Peak month', short(s.peak)] : ['Period', s.all ? '2026' : short(s.index)],
+    s.peak >= 0 ? ['Peak month', short(s.peak)] : ['Period', s.all ? s.start.slice(0, 4) : short(s.index)],
   ];
   if (s.showNumbers)
     for (const [title, val] of data) {
@@ -288,6 +288,8 @@ function setUp() {
   setupHardware();
   initHome();
   setupStageLoop();
+  setupLiving();
+  void setupIdentity().then(welcomeKin);
 }
 // The low-priority export script follows the app. All deferred scripts
 // have either run or failed by DOMContentLoaded, even on a slow connection.
@@ -325,7 +327,8 @@ function savePanel() {
   if (!graphicsReady()) return;
   redraw();
   drawFilm($('mini'), s, -1, light, az, el);
-  const a = section < 0 ? 'My 2026 in Codex' : dateNames[section] + ' 2026 in Codex';
+  const year = s.start.slice(0, 4);
+  const a = (section < 0 ? 'My' : dateNames[section]) + ' ' + year + ' in Codex';
   const lines = [
     pocket()
       ? 'Meet ' + kin().name + '! Enter Kin Code ' + kinCode(kin()) + ' in Keykin to play Key Rush.'
@@ -348,7 +351,7 @@ function savePanel() {
       credit[0] +
         ' ' +
         credit[1] +
-        (gh.mode === 'previous' ? ' (2025 to 2026)' : gh.mode === 'friend' ? ' (me vs. a friend)' : '') +
+        (gh.mode === 'previous' ? ' (' + (+year - 1) + ' to ' + year + ')' : gh.mode === 'friend' ? ' (me vs. a friend)' : '') +
         '.',
     );
   lines.push(
@@ -401,7 +404,7 @@ function savePanel() {
 }
 function fileName() {
   return (
-    'keykin-' + (isSample ? 'sample-' : '') + '2026' + (section < 0 ? '' : '-month-' + zero(section + 1))
+    'keykin-' + (isSample ? 'sample-' : '') + s.start.slice(0,4) + (section < 0 ? '' : '-month-' + zero(section + 1))
   );
 }
 function download(blob: Blob | null, name: string) {
@@ -586,7 +589,7 @@ async function addCredits() {
     const other =
       mode === 'solo'
         ? null
-        : await publicCount(mode === 'friend' ? friend : handle, mode === 'friend' ? 2026 : 2025, signal);
+        : await publicCount(mode === 'friend' ? friend : handle, Number(s.start.slice(0, 4)) - Number(mode === 'previous'), signal);
     let avatar = null;
     if (identity) {
       const { id } = await get('https://api.github.com/users/' + handle, signal);
@@ -614,7 +617,7 @@ async function addCredits() {
         s.range +
         '. ' +
         (other != null
-          ? (mode === 'friend' ? 'Friend' : 'Same dates in 2025') + ' · ' + pr(other) + '. '
+          ? (mode === 'friend' ? 'Friend' : 'Same dates last year') + ' · ' + pr(other) + '. '
           : '') +
         (identity && !avatar ? 'Photo unavailable. Only the handle will appear.' : ''),
     );

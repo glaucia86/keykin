@@ -127,7 +127,7 @@ const holo = (() => {
       glint(c, x, y, r);
     glint(c, 121, 119, 43);
     letter(c, 'keykin', 176, 143, 71, 'Display', paper, 220, 'left');
-    letter(c, 'HOLO  /  2026', 445, 132, 31, 'Type', '#b9f8ff', 277, 'left');
+    letter(c, 'HOLO  /  ' + s.start.slice(0,4), 445, 132, 31, 'Type', '#b9f8ff', 277, 'left');
     c.letterSpacing = '-6px';
     letter(c, k.name, 84, 336, 201, 'Display', paper, 635, 'left');
     c.letterSpacing = '0px';

@@ -1,4 +1,6 @@
 """Package the app, manifest and public assets for GitHub Pages."""
+import hashlib
+import json
 from pathlib import Path
 from shutil import copyfile
 from build import ROOT, STATIC_FILES, build
@@ -50,6 +52,16 @@ def main():
     (DEST / "index.html").write_text(page, encoding="utf-8")
     (DEST / "studio/index.html").write_text(build(root="../"), encoding="utf-8")
     (DEST / ".nojekyll").write_text("", encoding="utf-8")
+    # Explicit list. Never precache unrelated files left in a local build tree.
+    urls = ["./", "studio/", "manifest.json", CARD]
+    urls += ["art/" + name + ".webp" for name in ART]
+    urls += ["static/" + name for name in STATIC_FILES]
+    urls += ["icons/" + icon.name for icon in sorted((ROOT / "icons").glob("*.png"))]
+    worker = (ROOT / "sw.js").read_text(encoding="utf-8").replace("__SHELL__", json.dumps(urls))
+    digest = hashlib.sha256(worker.encode())
+    for url in urls:
+        digest.update((DEST / url / "index.html" if url.endswith("/") else DEST / url).read_bytes())
+    (DEST / "sw.js").write_text(worker.replace("__VERSION__", digest.hexdigest()[:16]), encoding="utf-8")
 
 
 if __name__ == "__main__":

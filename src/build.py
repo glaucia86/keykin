@@ -22,12 +22,12 @@ FONTS = [
 ]
 STYLES = [
     "tokens", "style", "direct", "cinema", "kin", "home", "hardware", "rushFx",
-    "impacts", "mobile", "modal", "holo",
+    "impacts", "mobile", "modal", "holo", "living", "rig", "identity", "cinemaLab",
 ]
 # Classic scripts share globals. Keep initializers in dependency order and start the app last.
 SCRIPTS = [
     "ui", "art", "score", "film", "player", "tactileSynth", "impacts", "loupe", "hardware",
-    "play", "rush", "public", "twins", "home", "import", "bench", "kinLink", "holo", "app",
+    "play", "rush", "public", "twins", "home", "import", "bench", "kinLink", "holo", "music", "living", "pocketPlay", "identity", "cinemaLab", "app",
 ]
 STATIC_FILES = [
     "app.css", "engine.js", "app.js", "export.js", "isolate.html", "bridge.js",
@@ -82,7 +82,7 @@ def build_assets():
 
     mux = read(MODULES / "mp4-muxer/build/mp4-muxer.js")
     audio = base64.b64encode((ASSETS / "score.aac").read_bytes()).decode("ascii")
-    export = mux + "\nconst keykinAudio = " + json.dumps(audio) + ";\n"
+    export = read(BUILD / "gifenc.js") + "\n" + mux + "\nconst keykinAudio = " + json.dumps(audio) + ";\n"
     (STATIC / "export.js").write_text(minify(export), encoding="utf-8")
 
     # The frame can create a fresh worker per import even after going offline.
@@ -101,6 +101,9 @@ def build(footer="", nav="", landing=False, root="./"):
     text = read(ROOT / "index.html")
     parts = {
         "FORM": read(ROOT / "import.html"),
+        "IDENTITY": read(ROOT / "identity.html"),
+        "CINEMA": read(ROOT / "cinemaLab.html"),
+        "PLAYROOM": read(ROOT / "playroom.html"),
         "TWINS": read(ROOT / "twins.html"),
         "HOME": "",
         "POSTER": "",

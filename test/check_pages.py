@@ -102,7 +102,7 @@ def check_policy(page, isolated=False):
         assert policy[name] == {"'none'"}, f"{page.url}: {name}"
     assert policy["script-src"] == {"'self'"}, page.url
     assert page.scripts, f"{page.url}: no external scripts"
-    assert policy["worker-src"] == {"blob:"}, page.url
+    assert policy["worker-src"] == ({"blob:"} if isolated else {"blob:", "'self'"}), page.url
     if isolated:
         assert policy["connect-src"] == {"'none'"}, page.url
         assert page.scripts == [SITE / "static/bridge.js"], page.url

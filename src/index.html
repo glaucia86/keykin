@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'; worker-src blob:; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com https://avatars.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'; worker-src 'self' blob:; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com https://avatars.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Turn your 2026 Codex token history into a 3D character, an 18-second film and a GitHub duo portrait. No account required.">
 <title>Keykin | Your year in Codex</title>
 <meta name="theme-color" content="#fbfaf5">
@@ -46,6 +46,9 @@
 <canvas id="loupe" width="360" height="360" aria-hidden="true" hidden></canvas>
 /*HOME*/
 /*TWINS*/
+/*PLAYROOM*/
+/*IDENTITY*/
+/*CINEMA*/
 <header class="wrap">
 <button id="brand" aria-label="Keykin home"><svg viewBox="0 0 50 43" aria-hidden="true"><rect fill="currentColor" x="15" y="1" width="20" height="9" rx="3"/><rect fill="currentColor" x="1" y="7" width="48" height="34" rx="12"/><path stroke="#fffaf0" stroke-linecap="round" stroke-width="4" d="M16 19v9m18-9v9"/></svg>keykin</button>
 <nav><button data-open="about">How it works</button><button data-open="privacy">[[lock]] Privacy</button>/*NAV*/<button class="soundKey" aria-label="Sound effects" title="Turn on sound effects" aria-pressed="false">[[volume-off]]</button><button id="make">[[folder]] <span id="makeLabel">Make yours</span></button></nav>
@@ -57,7 +60,8 @@
 <h1>Meet <br><span id="first">Piko</span><span class="period">.</span></h1>
 <p id="storyText"></p>
 <div class="actions"><button class="solid" id="watch">[[filled/player-play]] <b id="watchText">Play film</b></button><button id="arcade" title="Play Key Rush"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M4 8c1-4 4-3 8-3s7-1 8 3l2 9q-1 5-7-1H9q-6 6-7 1zM6 10.5h5m-2.5-2.5v5m7-2h.1m2.3-2h.1"/></svg>Key Rush</button><button class="outline" id="save" aria-label="Save and share" title="Save and share">[[download]]<span>Save &amp; share</span></button></div>
-<div class="smallRow"><button id="pair">[[terminal-2]] Pair up</button><button id="yearbook">My yearbook</button><button id="duoOpen">[[brand-github]] GitHub duo</button><button id="settings">[[adjustments-horizontal]] Film settings</button><button id="startAgain" hidden>[[x]] Clear data</button></div>
+<div class="studioTools"><button data-lab="Signature">[[movie]] Film studio</button><button data-lab="Passport">Passport</button><button data-memory>My collection</button><button data-open="playroom">[[adjustments-horizontal]] Play settings</button></div>
+<div class="smallRow"><button id="pair">[[terminal-2]] Pair up</button><button id="yearbook">My yearbook</button><button id="duoOpen">[[brand-github]] GitHub duo</button><button id="settings">[[adjustments-horizontal]] Film settings</button><button id="startAgain" hidden>[[x]] Clear recap</button></div>
 <div id="noInstall"><div>[[lock]] Choose your Codex sessions folder or drop it here. The logs stay on this device.</div>
 <div class="fastPath"><button id="fastCopy" title="Copy the default sessions path">[[copy]] <span id="fastPath"></span></button><button data-open="setup" id="findFolder">Find my folder</button></div></div>
 <div class="airPanel"></div>
@@ -71,7 +75,7 @@
   </div>
   <button id="explode" aria-pressed="false" aria-keyshortcuts="E" title="Exploded View · Press E"><kbd>E</kbd>Exploded View</button>
 </div>
-<div id="workbench">
+<div id="workbench"><div class="station" aria-hidden="true"></div>
 <div class="orbit" aria-hidden="true"></div><div class="deco" aria-hidden="true">
 <svg viewBox="0 0 620 500" fill="none"><path d="M60 121Q86 119 88 79Q92 119 118 121Q92 123 88 161Q86 123 60 121Z" fill="#ffb512"/>
 <path d="M502 295Q526 292 528 262Q530 292 554 295Q530 298 528 328Q526 298 502 295Z" fill="#354cff"/>
@@ -140,17 +144,17 @@
   <h2>Yours to keep.</h2>
   <ul class="localBadges" aria-label="Import privacy">
     <li>[[shield-check]] 100% local worker</li>
-    <li>[[lock]] Zero storage</li>
+    <li>[[lock]] No logs saved</li>
     <li>[[check]] Offline verifiable</li>
   </ul>
-  <p>Keykin keeps your import in this tab’s memory. It never uploads your logs or saves them in browser storage.</p>
+  <p>Keykin keeps your import in this tab’s memory. Aggregate traits and interactions stay in session storage. My collection lets you opt into IndexedDB or erase those memories separately. Private backups may contain personal habits. The offline cache contains only app files. It never uploads your logs or saves them in browser storage.</p>
   <div class="airPanel"></div>
   <p class="muted">The zero-byte reading covers the offline reader only. Switch on <b>Local air-gap</b> to block optional GitHub requests too.</p>
   <details>
     <summary>What can Keykin read? [[chevron-down]]</summary>
-    <p>Use a trusted device and build. Logs can contain private messages, paths, code and secrets. Select <b>2026</b> or <b>sessions</b>, never the entire <b>.codex</b> folder.</p>
+    <p>Use a trusted device and build. Logs can contain private messages, paths, code and secrets. Select a <b>year</b> or <b>sessions</b>, never the entire <b>.codex</b> folder.</p>
     <p>The page can see filenames and relative paths in your selection. It passes only matching Codex rollout files to a temporary worker. The worker discards unrelated events.</p>
-    <p>The worker returns progress, errors, monthly totals, day and file counts, relative activity and coverage warnings. It includes uncached input, cached input and output totals when available.</p>
+    <p>The worker returns timing summaries when available, progress, errors, monthly totals, day and file counts, relative activity and coverage warnings. It includes uncached input, cached input and output totals when available.</p>
   </details>
   <details>
     <summary>How can I verify it offline? [[chevron-down]]</summary>
@@ -170,10 +174,10 @@
   <details>
     <summary>How do I clear my data? [[chevron-down]]</summary>
     <p>Returning home keeps your recap in this tab. In supported browsers, <b>Refresh</b> rereads your selected folder on request.</p>
-    <p><b>Clear data</b> releases the folder and restores the demo. You can also close this tab and revoke folder permissions in browser settings. Downloads, clipboard copies, shares and prior GitHub requests remain outside Keykin’s control.</p>
+    <p><b>Clear recap</b> releases the folder and restores the demo. You can also close this tab and revoke folder permissions in browser settings. Downloads, clipboard copies, shares and prior GitHub requests remain outside Keykin’s control.</p>
   </details>
   <div class="privacyActions">
-    <button class="solid" id="clearData" hidden>Clear data</button>
+    <button class="solid" id="clearData" hidden>Clear recap</button>
     <button class="outline" id="reset">[[refresh]] Reset film settings</button>
   </div>
 </dialog>
@@ -194,7 +198,7 @@
 <hr>
 <h3>Public GitHub credits</h3><div class="airPanel"></div><p>Add a GitHub teammate and merged PR counts to your film. These figures stay visible even when Codex totals are hidden. Remove GitHub credits to hide them.</p>
 <div class="field"><label for="user">[[brand-github]]</label><input id="user" aria-label="GitHub username" placeholder="GitHub username" autocomplete="off" spellcheck="false" maxlength="40"></div>
-<select id="comparison" aria-label="Comparison"><option value="solo">Only the selected period</option><option value="previous">Same dates in 2025</option><option value="friend">Compare with a friend</option></select>
+<select id="comparison" aria-label="Comparison"><option value="solo">Only the selected period</option><option value="previous">Same dates last year</option><option value="friend">Compare with a friend</option></select>
 <div class="field" id="duo" hidden><input id="friend" aria-label="Friend’s GitHub username" placeholder="Friend’s GitHub username" maxlength="40" autocomplete="off" spellcheck="false"></div>
 <label><input id="identity" type="checkbox"> Include my GitHub handle and public photo</label>
 <div class="inline"><button class="outline" id="add">Add public PRs</button><button id="clear" hidden>Remove</button></div>
@@ -231,7 +235,7 @@
   <div class="printActions">
     <p id="exportNote"></p>
     <p id="holoNote" hidden></p>
-    <div class="printRow">
+    <div class="printRow"><button data-lab="Signature">[[movie]] Film studio</button>
       <button class="solid" id="photo">[[download]] Save PNG</button>
       <button class="outline" id="share">[[share]] <span id="shareLabel">Share poster</span></button>
       <button id="exportKinLink">[[copy]] Copy Kin link</button>
