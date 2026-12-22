@@ -1,5 +1,6 @@
 // Keykin • procedural toy and camera rig. All materials and motion are generated locally.
 import * as T from 'three';
+import { expression, reachFor } from './expression';
 import { createDome } from './dome';
 import { createBlueprint } from './blueprint';
 import { lighting, lightShader, setExposure, deskReflection } from './benchLight';
@@ -8,7 +9,27 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 declare global {
   /** Part locations on the rendered image, normalized from its top left. */
   type KinCallouts = Record<'key' | 'visor' | 'leds' | 'tail' | 'foot', { x: number; y: number }>;
+  type BodyRegion = 'head' | 'eyes' | 'chest' | 'belly' | 'arms' | 'legs' | 'usb';
+  interface BodyPoint {
+    part: BodyRegion;
+    side: number;
+    x: number;
+    y: number;
+    z: number;
+  }
   interface KinViewOptions {
+    act?: string;
+    actAge?: number;
+    variant?: number;
+    touch?: { x: number; y: number };
+    balance?: number;
+    bpm?: number;
+    hour?: number;
+    calm?: boolean;
+    wake?: number;
+    reach?: number;
+    scan?: { part?: BodyRegion; side: number; age: number; repeat: boolean; economy: boolean };
+    anatomy?: (points: BodyPoint[], beat: number) => void;
     w?: number;
     h?: number;
     t?: number;
@@ -63,7 +84,20 @@ function disposeMeshes(root: T.Object3D) {
 }
 
 function modelKey(spec: Kin) {
-  return [spec.tone, spec.form, spec.eye, spec.ears, spec.led, spec.coat, spec.key, spec.mix].join('_');
+  return [
+    spec.tone,
+    spec.form,
+    spec.eye,
+    spec.ears,
+    spec.led,
+    spec.coat,
+    spec.key,
+    spec.mix,
+    spec.eyeColor,
+    spec.texture,
+    spec.antenna,
+    spec.badges,
+  ].join('_');
 }
 
 function context2d(canvas: HTMLCanvasElement) {
@@ -89,6 +123,7 @@ ${lightShader}
 uniform vec3 paint;
 uniform float finish,gloss,kind,inspectFace,wake,blink,mood,style,look,happy,tilt;
 uniform vec3 lamp;
+uniform float crossEyes,mouthType,textureStyle;
 varying vec3 N,P,V;varying vec2 U;
 float box(vec2 p,vec2 b,float r){
  vec2 v=abs(p)-b+r;
@@ -101,7 +136,7 @@ float shape(vec2 p){
  q.y-=tilt*.06;
  bool left=q.x<0.;
  q.x=abs(q.x);
- vec2 e=q-vec2(.477,.083);
+ vec2 e=q-vec2(.477-crossEyes,.083);
  float b=blink;
  float eye=box(e,vec2(.118+.025*style,.247*b),min(.116,.235*b));
  if(style>1.5)eye=box(e,vec2(.147,.206*b),.048);
@@ -111,8 +146,13 @@ float shape(vec2 p){
   vec2 h=e/.3;h.y+=.01;
   eye=(length(h*vec2(1.14,1.)-vec2(0.,sqrt(abs(h.x))*.55))-.59)*.3;
  }
+ if(mouthType==3.)eye=max(eye,e.y-.62*e.x-.068);
+ if(mouthType==4.)eye=abs(length(e)-.14)-.042;
  float mouth=line(q,vec2(0.,-.228),vec2(.09,-.223))-.022;
  if(happy>.24){mouth=max(abs(length(vec2(q.x,q.y+.128))-.148)-.029,q.y+.146);}
+ if(mouthType==1.)mouth=abs(length((q+vec2(0.,.246))*vec2(1.2,1.))-.093)-.026;
+ if(mouthType==2.)mouth=max(length(q+vec2(0.,.155))-.163,q.y+.155);
+ if(mouthType==3.)mouth=max(abs(length(q+vec2(0.,.362))-.13)-.025,-.318-q.y);
  if(wake<.25) return box(q-vec2(.46,0.),vec2(.148,.025),.022);
  if(wake<.9) return min(box(q-vec2(.46,0.),vec2(.143,.026),.02),box(p-vec2(-.57+.57*wake,-.29),vec2(.54*wake,.024),.014));
  return min(eye,mouth);
@@ -133,6 +173,15 @@ void main(){
  float edge=smoothstep(.78,.99,r.x)*smoothstep(-.68,.58,r.y);
  rgb+=(.36*s1+.25*s2+.25*reflection+.38*top+.37*edge+rim*.56)*finish;
  rgb+=.07*rim;
+ if(textureStyle>0.){
+  // A moulded grain, ribbed finish or crosshatching in shell coordinates.
+  vec2 grain=vec2(P.x+P.z*.7,P.y+P.z*.5);
+  float q=textureStyle==1. ? length(fract(grain*15.)-.5) :
+      textureStyle==2. ? abs(fract(grain.y*21.)-.5) :
+      min(abs(fract((grain.x+grain.y)*11.)-.5),abs(fract((grain.x-grain.y)*11.)-.5));
+  float dx=max(.018,fwidth(q)*.62);
+  rgb *= .88+.12*smoothstep(.11-dx,.11+dx,q);
+ }
  if(kind==1.){
   rgb=vec3(.042,.057,.114)+vec3(.087,.097,.108)*smoothstep(-.86,.85,r.y);
   float a=box(vec2(r.x+.48,r.y-.57)*vec2(.68,1.),vec2(.22,.215),.09);
@@ -170,6 +219,7 @@ void main(){
  }
  if(kind==3.)rgb=paint+night*(.17*paint+.19);
  else if(night>0. && kind!=1.)rgb=lateLight(rgb,n,r,V,rim);
+ if(kind!=1.)rgb=mix(rgb,rgb*keyTint+(keyTint-1.)*.14*soft,.78*(1.-night));
  gl_FragColor=vec4(rgb,1.);
 }`;
 function vec(hex: string) {
@@ -193,6 +243,9 @@ function mat(color: string, f = 0.42, n = 32, kind = 0) {
     kind: { value: kind },
     lamp: { value: vec('#8ffcff') },
     blink: { value: 0 },
+    crossEyes: { value: 0 },
+    mouthType: { value: 0 },
+    textureStyle: { value: 0 },
     inspectFace: { value: 0 },
     mood: { value: 0 },
     wake: { value: 0 },
@@ -236,7 +289,14 @@ function buildToy(spec: Kin) {
     r = 0.08,
     q = 4,
   ) {
-    return mesh(parent, new RoundedBoxGeometry(w, h, d, q, min(r, w / 2, h / 2, d / 2)), m, x, y, z);
+    return mesh(
+      parent,
+      new RoundedBoxGeometry(w, h, d, Math.max(1, Math.ceil(q * 0.47)), min(r, w / 2, h / 2, d / 2)),
+      m,
+      x,
+      y,
+      z,
+    );
   }
   function sphere(
     parent: T.Object3D,
@@ -248,7 +308,7 @@ function buildToy(spec: Kin) {
     b = a,
     c = a,
   ) {
-    const o = mesh(parent, new T.SphereGeometry(1, 24, 16), m, x, y, z);
+    const o = mesh(parent, new T.SphereGeometry(1, 14, 10), m, x, y, z);
     o.scale.set(a, b, c);
     return o;
   }
@@ -262,7 +322,7 @@ function buildToy(spec: Kin) {
     h: number,
     axis: 'x' | 'y' | 'z' = 'z',
   ) {
-    const o = mesh(parent, new T.CylinderGeometry(r, r, h, 36), m, x, y, z);
+    const o = mesh(parent, new T.CylinderGeometry(r, r, h, r > 0.31 ? 28 : 14), m, x, y, z);
     if (axis === 'x') o.rotation.z = PI / 2;
     if (axis === 'z') o.rotation.x = PI / 2;
     return o;
@@ -316,9 +376,10 @@ function buildToy(spec: Kin) {
     dark = mat(rubber, 0.12),
     steel = mat(cream, 0.71, 21, 2),
     accent = mat(spec.tone === 1 ? red : blue, 0.39),
-    button = spec.ears === 1 || spec.ears === 2 ? mat(red, 0.41) : null;
+    button = spec.antenna || spec.ears === 1 || spec.ears === 2 ? mat(red, 0.41) : null;
   const face = mat('#0c0b17', 0.4, 71, 1);
-  face.uniforms.lamp.value = vec(mints[spec.led]);
+  face.uniforms.lamp.value = vec(spec.eyeColor ?? mints[spec.led]);
+  paint.uniforms.textureStyle.value = spec.texture ?? 0;
   face.uniforms.style.value = spec.eye;
   const torso = group(root, 0, 1.16, 0),
     head = group(torso, 0, 1.54, 0);
@@ -337,7 +398,7 @@ function buildToy(spec: Kin) {
     const w = 0.098 + 0.32 * mix[i];
     const diode = mat([mints[spec.led], cream, '#ff8151'][i], 0, 9, 3);
     const lens = block(panel, diode, cursor + w / 2, 0, 0.047, w, 0.102, 0.015, 0.007, 1);
-    leds.push({ lens, tint: diode.uniforms.paint.value });
+    leds.push({ lens, tint: diode.uniforms.paint.value, base: diode.uniforms.paint.value.clone() });
     cursor += w + 0.022;
   }
   // Head shell, compressed rubber seam and vaulted screen.
@@ -389,7 +450,20 @@ function buildToy(spec: Kin) {
   const arms: T.Group[] = [],
     legs: T.Group[] = [],
     ears: T.Group[] = [],
-    gloves: T.Group[] = [];
+    gloves: T.Group[] = [],
+    wrists: T.Group[] = [],
+    elbows: T.Group[] = [],
+    rods: T.Mesh[] = [];
+  const badges = spec.badges ?? 0;
+  const gold = mat('#ffc23e', 0.82);
+  if (badges & 4) print(torso, '★', -0.57, 0.13, 0.677, 0.36, 0.35, '#ffac13');
+  if (badges & 8) {
+    const hat = group(helmet, -0.94, 0.89, 0.11);
+    hat.rotation.z = 0.24;
+    mesh(hat, new T.ConeGeometry(0.31, 0.76, 18), accent, 0, 0.38, 0);
+    disc(hat, gold, 0, 0.17, 0, 0.27, 0.072, 'y');
+    sphere(hat, gold, 0, 0.78, 0, 0.097);
+  }
   for (const side of [-1, 1]) {
     const ear = group(helmet, side * 1.405, 0.034, -0.16);
     ears.push(ear);
@@ -401,10 +475,11 @@ function buildToy(spec: Kin) {
     block(ear, white, side * 0.435, 0, 0, 0.027, 0.315, 0.083, 0.012, 2);
     block(ear, white, side * 0.435, 0, 0, 0.027, 0.083, 0.315, 0.012, 2);
 
+    if (badges & 1 && side === -1) sphere(ear, gold, -0.244, -0.25, 0.485, 0.127);
     if (button) {
       const pin = group(ear, 0, 0.51, 0);
       pin.rotation.z = -side * 0.27;
-      const tall = spec.ears === 1 ? 0.49 : 0.78;
+      const tall = spec.antenna ? [0.49, 0.38, 0.65, 0.92][spec.antenna] : spec.ears === 1 ? 0.49 : 0.78;
       disc(pin, steel, 0, tall * 0.43, 0, 0.048, tall, 'y');
       sphere(pin, button, 0, tall, 0, 0.165);
     } else if (spec.ears === 3) {
@@ -429,10 +504,17 @@ function buildToy(spec: Kin) {
     sphere(arm, dark, 0, 0, 0, 0.238);
     block(arm, coat, side * 0.083, -0.163, 0, 0.478, 0.525, 0.591, 0.205);
     const wrist = group(arm, side * 0.095, -0.436, 0.055);
+    wrists.push(wrist);
+    rods.push(disc(arm, steel, 0, -0.32, 0, 0.125, 1, 'y'));
+    const elbow = group(arm, 0, 0, 0);
+    elbows.push(elbow);
+    disc(elbow, steel, 0, 0, 0, 0.099, 1, 'y');
+    sphere(elbow, navy, 0, 0, 0, 0.174);
+    sphere(elbow, accent, 0, 0, 0.091, 0.116);
     wrist.rotation.x = -0.52;
     disc(wrist, dark, 0, 0, 0, 0.19, 0.29, 'y');
     disc(wrist, steel, 0, -0.08, 0, 0.2, 0.094, 'y');
-    disc(wrist, accent, 0, -0.146, 0, 0.235, 0.102, 'y');
+    disc(wrist, badges & 2 && side === 1 ? gold : accent, 0, -0.146, 0, 0.235, 0.102, 'y');
     const glove = group(wrist, 0, -0.355, 0.01);
     gloves.push(glove);
     sphere(glove, white, 0, 0, 0, 0.249, 0.247, 0.231);
@@ -486,6 +568,9 @@ function buildToy(spec: Kin) {
     arms,
     ears,
     gloves,
+    wrists,
+    rods,
+    elbows,
     tail,
     face,
     panel,
@@ -640,9 +725,16 @@ function createStudio() {
     const { root, torso, head, key: top, legs, arms, ears, tail, face } = actor;
     const studioView = opt.live && !opt.launch && !film && !pose && !opt.avatar;
     const split = studioView ? clamp(opt.exploded ?? 0) : 0;
-    const night = studioView ? clamp(opt.night ?? 0) : 0;
+    const night = opt.live ? clamp(opt.night ?? 0) : 0;
+    const hour = opt.hour;
+    lighting.keyTint.value.set(1, 1, 1);
+    if (hour !== undefined) {
+      if (hour >= 5 && hour < 12) lighting.keyTint.value.set(1.07, 1.025, 0.94);
+      if (hour >= 12 && hour < 17) lighting.keyTint.value.set(1.03, 0.974, 1.075);
+      if (hour >= 17 && hour < 20) lighting.keyTint.value.set(1.18, 0.91, 0.72);
+    }
     if (gl.domElement.width !== w || gl.domElement.height !== h) gl.setSize(w, h, false);
-    let rhythm = spec.tempo || 1,
+    let rhythm = opt.bpm ? opt.bpm / 120 : spec.tempo || 1,
       beat = t * TAU * 2,
       phase = beat * rhythm;
     let spin = -0.33,
@@ -872,6 +964,28 @@ function createStudio() {
         up += (1.2 - up) * k;
       }
     }
+    const p = expression(spec, opt, t, phase);
+    if (opt.act && !mode) {
+      stride = 0;
+      jump = 0;
+      roll *= 0.35;
+    }
+    const seated = p.sit;
+    roll += p.roll;
+    bow += p.bow - seated * 0.18;
+    nod += p.nod + seated * 0.19;
+    wave += p.wave;
+    waveL += p.left;
+    stride += p.stride;
+    stretch += p.stretch;
+    press = max(press, p.press);
+    jump += p.y - 0.44 * seated;
+    spin += p.spin;
+    reach = max(reach, opt.reach ?? 0);
+    awake = opt.wake ?? min(awake, p.awake);
+    if (p.mood >= 0) mood = p.mood;
+    smile = p.smile;
+    distance += p.hang * 0.78;
     if (opt.dome) {
       if (!cover) {
         cover = createDome();
@@ -879,16 +993,18 @@ function createStudio() {
       }
       cover.visible = true;
       cover.scale.setScalar(1 + split * 0.42);
-      cover.position.y = 6.8 * (1 - opt.dome);
+      cover.position.y = 6.8 * (1 - opt.dome) + p.shake;
     } else if (cover) cover.visible = false;
     const blink = 1 - 0.935 * pow(max(0, cos(t * 2.17 + 2.19)), 128);
     const uniforms = face.uniforms;
     uniforms.mood.value = mood;
-    uniforms.blink.value = blink;
+    uniforms.blink.value = blink * p.eyes;
+    uniforms.crossEyes.value = p.cross;
+    uniforms.mouthType.value = p.mouth;
     uniforms.wake.value = awake;
     uniforms.happy.value = smile;
-    uniforms.look.value = film ? 0.58 * sin(t * 3) : look;
-    uniforms.tilt.value = tilt;
+    uniforms.look.value = film ? 0.58 * sin(t * 3) : look + p.look;
+    uniforms.tilt.value = tilt + p.tilt;
     const width = 1 / Math.sqrt(stretch);
     // Pull the camera back and turn the local +Z rails into a three-quarter
     // profile. Use absolute poses throughout; the cache also serves exports.
@@ -899,7 +1015,7 @@ function createStudio() {
     roll *= 1 - 0.76 * split;
     bow *= 1 - 0.32 * split;
     root.scale.set(width, stretch, width);
-    root.position.set(0, jump, reach * 0.37);
+    root.position.set(p.x, jump, reach * 0.37 + p.z);
     root.rotation.set(bow, spin, roll * 0.24, 'YXZ');
     torso.rotation.set(0.036 * sin(t * 2.28), 0.03 * sin(phase * 0.24), roll * 0.53);
     torso.position.y = 1.172 + 0.024 * sin(phase * 0.17) - 0.056 * press;
@@ -909,6 +1025,7 @@ function createStudio() {
       roll * 0.6,
     );
     head.position.set(0.51 * split, 1.54 + 0.7 * split, 0);
+    top.rotation.z = p.cap;
     top.position.y = 0.88 * split - 0.133 * press;
     actor.display.position.set(-1.32 * split, -0.27 * split, 1.96 * split);
     actor.display.rotation.y = 0.16 * split;
@@ -917,10 +1034,10 @@ function createStudio() {
     actor.sockets.scale.setScalar(smooth(split / 0.44));
     actor.connector.scale.setScalar(smooth(split / 0.32));
     tail.position.set(0.68 * split, -0.1 - 0.47 * split, -0.41 - 0.85 * split);
-    tail.rotation.set(0.26 * cos(t * 1.4), 0.09 * sin(t * 1.3), 0.11 * sin(phase * 0.41));
+    tail.rotation.set(0.26 * cos(t * 1.4), 0.09 * sin(t * 1.3) - 1.58 * p.tail, 0.11 * sin(phase * 0.41));
     for (let j = 0; j < 2; j++) {
       const sign = j * 2 - 1;
-      legs[j].rotation.set(sign * stride, -0.15 * sign, sign * (0.095 + 0.09 * abs(stride)));
+      legs[j].rotation.set(sign * stride - seated * 1.27, -0.15 * sign, sign * (0.095 + 0.09 * abs(stride)));
       arms[j].rotation.set(
         -0.5 + sign * stride * 0.42,
         -0.22 * sign,
@@ -931,16 +1048,20 @@ function createStudio() {
         arms[j].rotation.x += (-1.85 - 0.28 * knock - arms[j].rotation.x) * reach;
         arms[j].rotation.z += (0.58 - arms[j].rotation.z) * reach;
       }
+      actor.wrists[j].rotation.x = -0.52;
+      actor.wrists[j].position.set(sign * 0.095, -0.436, 0.055);
+      actor.gloves[j].position.z = 0.01;
+      actor.rods[j].visible = actor.elbows[j].visible = false;
       ears[j].rotation.x = 0.05 * cos(t * 2.64 + j);
       const sh = contact[j + 1],
         xx = sign * 0.53;
       sh.position.set(xx * cos(spin), -0.1 + j * 0.008, -xx * sin(spin) + 0.09);
       sh.scale.set(1.46 + abs(stride), 1.5, 1);
-      sh.material.opacity = 0.39 * (1 - clamp(jump * 1.69)) * (1 - 0.52 * abs(stride));
+      sh.material.opacity = 0.39 * (1 - p.hang) * (1 - clamp(jump * 1.69)) * (1 - 0.52 * abs(stride));
     }
     contact[0].position.set(0.17, -0.112, -0.13);
     contact[0].scale.set(5.19 * width, 2.8 * width, 1);
-    contact[0].material.opacity = max(0, 0.31 - 0.13 * jump + 0.4 * (width - 1));
+    contact[0].material.opacity = (1 - p.hang) * max(0, 0.31 - 0.13 * jump + 0.4 * (width - 1));
     for (let i = 0; i < debris.length; i++) {
       const o = debris[i],
         k = burst - (0.22 * ((i * 123) % 17)) / 17;
@@ -966,18 +1087,57 @@ function createStudio() {
     camera.clearViewOffset();
     if (offsetY) camera.setViewOffset(w, h, 0, offsetY * h, w, h);
     camera.updateProjectionMatrix();
+    if (p.contacts.length) {
+      camera.updateMatrixWorld();
+      for (const target of p.contacts) {
+        const j = target.hand < 0 ? 0 : 1;
+        reachFor(target, camera, arms[j], actor.wrists[j], actor.rods[j], actor.gloves[j], actor.elbows[j]);
+      }
+    }
+    const cycle = phase / (2 * PI) + (opt.actAge ?? opt.scan?.age ?? 0) * p.heart;
+    // The brief emotional pulse never changes the reference tempo.
+    for (const [i, lamp] of actor.leds.entries()) {
+      const offset = spec.led * (i + 1) * 0.086;
+      const flash = Math.pow(max(0, cos((cycle - offset) * TAU)), 4);
+      lamp.tint.copy(lamp.base).multiplyScalar(0.58 + 0.58 * flash);
+    }
     desk.visible = night > 0;
     setExposure(night, actor.visor, actor.leds, uniforms.lamp.value, mood > 2.5, blink, look, tilt);
     if (opt.inspect) {
       blueprint ??= createBlueprint(gl);
       uniforms.inspectFace.value = 1;
       try {
-        blueprint.draw(rig, camera, opt.inspect, face);
+        blueprint.draw(rig, camera, opt.inspect, face, opt.scan?.economy);
       } finally {
         uniforms.inspectFace.value = 0;
       }
     }
     gl.render(world, camera);
+    if (opt.anatomy) {
+      const points: BodyPoint[] = [];
+      const project = (part: BodyRegion, object: T.Object3D, x: number, y: number, z: number, side = 0) => {
+        const v = new T.Vector3(x, y, z).applyMatrix4(object.matrixWorld).project(camera);
+        points.push({ part, side, x: (v.x + 1) / 2, y: (1 - v.y) / 2, z: v.z });
+      };
+      project('head', top, 0, 0.21, 0.38);
+      for (const sign of [-1, 1]) {
+        const j = sign < 0 ? 0 : 1;
+        project(
+          'eyes',
+          actor.visor,
+          sign * (0.477 - p.cross) + 0.09 * uniforms.look.value,
+          0.083 + 0.06 * uniforms.tilt.value,
+          0.51,
+          sign,
+        );
+        project('arms', actor.gloves[j], 0, 0, 0, sign);
+        project('legs', legs[j], 0, -0.48, 0.24, sign);
+      }
+      project('chest', actor.panel, 0, 0.072, 0.062);
+      project('belly', torso, 0, -0.39, 0.59);
+      project('usb', actor.plug, 0, 0.17, 0.13);
+      opt.anatomy(points, cycle);
+    }
     if (studioView && opt.callouts) {
       const anchor = (part: T.Object3D, x: number, y: number, z: number) => {
         const p = new T.Vector3(x, y, z).applyMatrix4(part.matrixWorld).project(camera);
