@@ -3,20 +3,21 @@
 </div>
 <dialog id="setup" aria-labelledby="createTitle">
   <div class="modalHead">
-    <div class="tag">[[shield-lock]] Private import &nbsp; / &nbsp; 2026</div>
+    <div class="tag">[[shield-lock]] Private import</div>
     <button class="close" aria-label="Close">[[x]]</button>
   </div>
   <h2 id="createTitle">Meet your Keykin.</h2>
   <ul class="localBadges" aria-label="Import privacy">
     <li>[[shield-check]] 100% local worker</li>
-    <li>[[lock]] Zero storage</li>
+    <li>[[lock]] No saved logs</li>
     <li>[[check]] Offline verifiable</li>
   </ul>
   <p id="importError" role="alert"></p>
   <section id="choosePanel">
+    <label class="yearPick">Activity year (UTC)<select id="importYear"><option>2026</option></select></label>
     <div id="localChoice">
       <h3>Use local Codex sessions</h3>
-      <p id="createHint">Logs can contain private messages and code. Choose <b>2026</b> or <b>sessions</b>. Never select the entire <b>.codex</b> folder.</p>
+      <p id="createHint">Logs can contain private messages and code. Choose <b id="yearHint">2026</b> or <b>sessions</b>. Never select the entire <b>.codex</b> folder.</p>
       <div class="folderZone">
         <div class="pathBar">
           <code id="path">~/.codex/sessions</code>
@@ -42,9 +43,11 @@
     </div>
     <details>
       <summary>What will be included? [[chevron-down]]</summary>
-      <p>Keykin counts 2026 token activity by UTC day. The <b>2026</b> folder can miss sessions started earlier. The <b>sessions</b> folder can include several years and accounts.</p>
+      <p>Keykin counts activity in the selected year by UTC day. A year folder can miss sessions started earlier. The <b>sessions</b> folder can include several years and accounts.</p>
       <p>Deleted logs, cloud work or activity on other devices may be missing. Treat your totals as estimates.</p>
       <p>Some browsers call this an “upload.” Keykin reads matching logs locally and keeps summaries in this tab’s memory. You can disconnect before choosing a folder.</p>
+      <p>The reader estimates eye color from local event hours and antenna length from gaps between usage events. A daily report has neither, so both traits stay neutral.</p>
+      <p>Reimporting updates your companion. Editions and memories stay in this tab unless you enable storage in My collection.</p>
     </details>
     <details id="alternative">
       <summary>Only use ChatGPT on the web? [[chevron-down]]</summary>
