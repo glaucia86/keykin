@@ -62,7 +62,8 @@ function unfold(traits: TraitVector): Kin {
 }
 
 type KinSource =
-  Pick<Snapshot, 'seed' | 'total' | 'active' | 'sessions' | 'peak' | 'mix' | 'pocket'> | { pocket: Kin };
+  | Pick<Snapshot, 'seed' | 'total' | 'active' | 'sessions' | 'peak' | 'mix' | 'pocket' | 'companion'>
+  | { pocket: Kin };
 
 function hasPocketKin(s: KinSource): s is { pocket: Kin } {
   return !!s.pocket;
@@ -70,6 +71,8 @@ function hasPocketKin(s: KinSource): s is { pocket: Kin } {
 
 function traits(s: KinSource, palette = 0): Kin {
   if (hasPocketKin(s)) return { ...s.pocket, tone: (s.pocket.tone + 3 * palette) % 8 };
+
+  if (s.companion) return { ...s.companion, tone: (s.companion.tone + 3 * palette) % 8 };
 
   const a =
     (s.seed || 0) * 13 + Math.ceil(Math.log2(1 + s.total) * 99) + s.active * 17 + (s.sessions || 0) * 31;
@@ -102,8 +105,12 @@ function traits(s: KinSource, palette = 0): Kin {
 
 // Transfer a wardrobe, never a date, count, login, file path or account ID.
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const eyePalette = ['#f2f6ff', '#ffd773', '#79eaff', '#ff98bb', '#bca3ff'];
 const bases: TraitVector = [8, 3, 3, 6, 6, 4, 2, 4, 7, 64];
 
+const legacyRange = bases.reduce((size, radix) => size * radix, 1);
+// Higher ranges preserve the visible eye, antenna and shell finishes. Range
+// zero is unchanged. All 21 ranges fit inside the 30 bits of a Kin Code.
 function kinCode(k: Kin): string {
   const values: TraitVector = [
     k.tone,
@@ -118,6 +125,9 @@ function kinCode(k: Kin): string {
     k.nameId,
   ];
   let n = values.reduce((acc, v, i) => acc * bases[i] + v, 0);
+  const eye = eyePalette.indexOf(k.eyeColor ?? '');
+  if (eye >= 0 && k.texture !== undefined && k.antenna === k.ears)
+    n += legacyRange * (1 + eye + eyePalette.length * k.texture);
   let out = '';
   for (let j = 0; j < 6; j++) {
     out = alphabet[n % 32] + out;
@@ -139,6 +149,13 @@ function decodeKin(code: string): Kin | undefined {
     n = Math.floor(n / bases[j]);
   }
   if (!n) return unfold(v);
+  if (n <= 4 * eyePalette.length)
+    return {
+      ...unfold(v),
+      eyeColor: eyePalette[(n - 1) % eyePalette.length],
+      texture: Math.floor((n - 1) / eyePalette.length),
+      antenna: v[5],
+    };
 }
 
 function companion(k: Kin): Kin {

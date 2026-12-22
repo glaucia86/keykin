@@ -1,5 +1,7 @@
 // Nothing is read until someone chooses or drops a folder, refreshes it or pastes totals.
-const supportedRoots = ['sessions', '2026', 'archived_sessions'];
+const importYear = () => Number($('importYear').value);
+const supportedRoot = (root: string) =>
+  ['sessions', String(importYear()), 'archived_sessions'].includes(root);
 const rollout =
   /^rollout-20\d\d-\d\d-\d\dT\d\d[-_]\d\d[-_]\d\d(?:[.\-]\d{1,6})?-([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\.jsonl(\.zst)?$/i;
 const browserCanPick =
@@ -51,7 +53,7 @@ function eligible<T>(files: SessionCandidates<T>, name: string, item: T) {
   if (!existing || (plain && !existing.plain)) files.set(id, { plain, item });
 }
 function numericFolder(root: string, depth: number, name: string) {
-  const level = depth + (root === '2026' ? 1 : 0);
+  const level = depth + (/^20\d\d$/.test(root) ? 1 : 0);
   return level === 0
     ? /^20\d\d$/.test(name)
     : level === 1
@@ -61,7 +63,9 @@ function numericFolder(root: string, depth: number, name: string) {
         : false;
 }
 function approvedPath(root: string, dirs: string[]) {
-  return dirs.length <= (root === '2026' ? 2 : 3) && dirs.every((part, i) => numericFolder(root, i, part));
+  return (
+    dirs.length <= (/^20\d\d$/.test(root) ? 2 : 3) && dirs.every((part, i) => numericFolder(root, i, part))
+  );
 }
 function inputFiles(list: FileList): File[] {
   const files: SessionCandidates<File> = new Map();
@@ -70,8 +74,7 @@ function inputFiles(list: FileList): File[] {
     const parts = item.webkitRelativePath.split('/');
     const root = parts.shift(),
       name = parts.pop();
-    if (!root || !name || !supportedRoots.includes(root) || (source && source !== root))
-      throw Error('folder');
+    if (!root || !name || !supportedRoot(root) || (source && source !== root)) throw Error('folder');
     source = root;
     if (approvedPath(root, parts)) eligible(files, name, item);
   }
@@ -117,7 +120,7 @@ function wrapDroppedEntry(entry: FileSystemEntry): DroppedFile | DroppedDirector
   };
 }
 async function chosenFiles(handle: SessionDirectory, ver: number): Promise<File[]> {
-  if (handle?.kind !== 'directory' || !supportedRoots.includes(handle.name)) throw Error('folder');
+  if (handle?.kind !== 'directory' || !supportedRoot(handle.name)) throw Error('folder');
   const files: SessionCandidates<SessionFile> = new Map();
   async function walk(dir: SessionDirectory, depth: number): Promise<void> {
     if (!currentRead(ver)) throw Error('cancel');
@@ -180,10 +183,13 @@ function knownImportError(reason: string): reason is keyof typeof errors {
 }
 function problem(reason: string) {
   endRead();
-  say('importError', knownImportError(reason) ? errors[reason] : errors.read);
+  say(
+    'importError',
+    knownImportError(reason) ? errors[reason].replace('2026', String(importYear())) : errors.read,
+  );
   showImportHelp();
 }
-function replaceData(data: StudioData) {
+function replaceData(data: StudioData, recordVisit = true) {
   if (!landing()) resetLens();
   showDesk();
   $('kinInput').value = '';
@@ -193,13 +199,15 @@ function replaceData(data: StudioData) {
   light = 0;
   az = 0;
   el = 0;
+  if (data.kind === 'pocket' && data.pocket === latestEdition()?.kin)
+    data.editionId = latestEdition().edition;
   D = data;
   isSample = data.kind === 'demo';
   section = -1;
   $('user').value = $('friend').value = '';
   $('comparison').value = 'solo';
   $('duo').hidden = true;
-  if (isSample) $('numbers').checked = true;
+  $('numbers').checked = isSample;
   replaceCredits(null);
   $('identity').checked = false;
   for (const id of ['message', 'result', 'caption', 'exportNote'] as const) say(id, '');
@@ -209,6 +217,8 @@ function replaceData(data: StudioData) {
       surface.getContext('2d')?.clearRect(0, 0, surface.width, surface.height);
   }
   sync();
+  if (recordVisit) visitKin();
+  switchPerformer();
 }
 function processInSandbox(
   payload: ReaderRequest,
@@ -257,9 +267,19 @@ function processInSandbox(
       selectedHandle = handle;
       endRead();
       $('setup').close();
+      const previous = latestEdition();
+      adoptEdition(d);
       replaceData(d);
       window.scrollTo({ top: 0, behavior: 'instant' });
-      window.onKeykinReady?.();
+      if (!previous && !noGpu && !reduceMotion.matches && !document.hidden) openLab('Birth');
+      else if (previous) {
+        const active = latestEdition();
+        announce(
+          active === previous
+            ? 'Activity updated. Your edition is unchanged.'
+            : active.kin.name + ' is back. Compare edition ' + active.edition + ' in My collection.',
+        );
+      }
       return;
     }
     if (Number.isInteger(data.step) && data.all) {
@@ -270,7 +290,11 @@ function processInSandbox(
   try {
     // The sandbox has an opaque origin. Transfer only the port to its window.
     child.postMessage('connect', '*', [link.port2]);
-    link.port1.postMessage(payload);
+    link.port1.postMessage({
+      ...payload,
+      year: importYear(),
+      through: new Date(Date.now()).toISOString().slice(0, 10),
+    });
   } catch {
     link.port2.close();
     problem('blocked');
@@ -398,6 +422,14 @@ function bindFolderDrop() {
 function updateImportUI() {
   const data = D;
   const own = data.kind === 'device' || data.kind === 'report';
+  if (own && data.companion) {
+    say('edition', s.scope + '  /  EDITION ' + latestEdition().edition);
+    if (s.all && latestEdition().edition > 1)
+      say(
+        'storyText',
+        data.companion.name + ' remembers you. Open My collection to see what changed or replay your story.',
+      );
+  }
   $('importNav').hidden = !own;
   $('refresh').hidden = !own || !selectedHandle;
   $('clearData').hidden = !own;
@@ -430,8 +462,28 @@ function setupImports() {
   const platform = typeof preferred === 'string' && preferred ? preferred : navigator.platform;
   const windows = /Win/i.test(platform),
     mac = /Mac/i.test(platform);
-  say('path', windows ? '%USERPROFILE%\\.codex\\sessions' : '~/.codex/sessions');
-  say('path', $('path').textContent + (windows ? '\\2026' : '/2026'));
+  const yearMenu = $('importYear');
+  function years() {
+    for (
+      let year = 2026 + yearMenu.length;
+      year <= Math.min(2099, new Date(Date.now()).getUTCFullYear());
+      year++
+    )
+      yearMenu.add(new Option(String(year)));
+  }
+  years();
+  $('setup').addEventListener('beforetoggle', years, { signal: pageLife.signal });
+  const query = $('query').textContent || '';
+  const basePath = windows ? '%USERPROFILE%\\.codex\\sessions\\' : '~/.codex/sessions/';
+  function updateYear() {
+    say('path', basePath + yearMenu.value);
+    say('fastPath', $('path').textContent || '');
+    say('yearHint', yearMenu.value);
+    say('query', query.replace('2026', yearMenu.value));
+    say('importError', '');
+  }
+  yearMenu.onchange = updateYear;
+  updateYear();
   say(
     'tip',
     windows
@@ -503,6 +555,10 @@ function setupImports() {
   $('refresh').onclick = async () => {
     if (!selectedHandle || !$('busyPanel').hidden || loading || rendering) return;
     window.onKeykinGesture?.();
+    if (D.kind === 'device') {
+      yearMenu.value = D.end.slice(0, 4);
+      updateYear();
+    }
     const h = selectedHandle,
       ver = startRead();
     try {

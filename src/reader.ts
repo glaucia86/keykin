@@ -1,13 +1,13 @@
 /*
  * This code runs in a short-lived worker in an opaque sandbox. It has no
- * network access. Only totals, normalized bands and status messages leave.
+ * network access. Only totals, normalized bands, coarse habits and status messages leave.
  */
 'use strict';
 
 // The worker bootstrap injects the bundled decompressor before this script.
 declare const fzstd: typeof import('fzstd');
 
-type UsageEvent = [day: string, tokens: number, key: string, mix: TokenMix | null];
+type UsageEvent = [day: string, tokens: number, key: string, mix: TokenMix | null, time: number];
 type ParsedFile = { events: UsageEvent[]; uncertain: boolean };
 type ImportBudget = { bytes: number; records: number };
 
@@ -22,9 +22,9 @@ const readLimits = {
 };
 class ImportLimit extends Error {}
 
-const endDay = new Date(Math.min(Date.now(), Date.UTC(2026, 11, 31, 23, 59, 59, 999)))
-  .toISOString()
-  .slice(0, 10);
+// A fresh worker handles exactly one selected UTC year.
+let readerYear = 2026;
+let endDay = '';
 const natural = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -46,7 +46,7 @@ function utcDay(t: unknown): string | null {
   return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : null;
 }
 
-const within = (day: string): boolean => day >= '2026-01-01' && day <= endDay;
+const within = (day: string): boolean => day >= readerYear + '-01-01' && day <= endDay;
 
 function amount(u: unknown): number | null {
   if (!isRecord(u)) return null;
@@ -94,6 +94,40 @@ function safeSum(a: number, b: number): number {
   return a + b;
 }
 
+// A daily report gives no evidence of working hours or session duration.
+function activitySignals(days: Map<string, number>, periods: number[], spans: number[]): ActivitySignals {
+  const dates = [...days.keys()].filter((day) => (days.get(day) ?? 0) > 0).sort();
+  const dayNumber = (day: string) => Date.parse(day) / 86400000;
+  const first = dayNumber(dates[0]),
+    last = dayNumber(dates[dates.length - 1]);
+  let weekends = 0,
+    pairs = 0;
+  const rhythm = new Array<number>(8).fill(0);
+  for (let i = 0; i < dates.length; i++) {
+    const day = dates[i],
+      weekday = new Date(day).getUTCDay();
+    if (weekday === 0 || weekday === 6) weekends++;
+    if (i && dayNumber(day) - dayNumber(dates[i - 1]) === 1) pairs++;
+    // Accumulate a repeating eight-step motif, weighted by active days.
+    const slot = (dayNumber(day) - dayNumber(readerYear + '-01-01')) % 8;
+    rhythm[slot]++;
+  }
+  const high = Math.max(...periods);
+  const period =
+    high > 0 && periods.indexOf(high) === periods.lastIndexOf(high) ? periods.indexOf(high) + 1 : 0;
+  spans.sort((a, b) => a - b);
+  const minutes = spans[Math.floor(spans.length / 2)] / 60000;
+  const span = !minutes ? 0 : minutes < 15 ? 1 : minutes < 45 ? 2 : 3;
+  return {
+    period,
+    span,
+    cadence: Math.round((100 * (dates.length - 1)) / Math.max(1, last - first)),
+    weekends: Math.round((100 * weekends) / dates.length),
+    cluster: dates.length >= 3 && pairs * 2 >= dates.length - 1 && last - first >= dates.length * 2,
+    motif: rhythm.map((n) => Math.round((6 * n) / Math.max(...rhythm))),
+  };
+}
+
 function aggregate(
   days: Map<string, number>,
   kind: 'device' | 'report',
@@ -101,13 +135,15 @@ function aggregate(
   skipped: number,
   uncertain: boolean,
   mixes: (TokenMix | null)[] = [],
+  periods: number[] = [0, 0, 0, 0],
+  spans: number[] = [],
 ): UsageData {
   let total = 0;
   const months = new Array<Month | null>(12).fill(null);
   for (const [key, tokens] of days) {
     const m = Number(key.slice(5, 7)) - 1,
       day = Number(key.slice(8));
-    const maxDay = new Date(Date.UTC(2026, m + 1, 0)).getUTCDate();
+    const maxDay = new Date(Date.UTC(readerYear, m + 1, 0)).getUTCDate();
     const entry = (months[m] ||= {
       days: 0,
       active: 0,
@@ -128,7 +164,15 @@ function aggregate(
       const high = Math.max(1, ...m.bands);
       m.bands = m.bands.map((n) => (n ? Math.max(1, Math.round(100 * (n / high))) : 0));
     }
-  return { kind, months, end: endDay, files, skipped, uncertain };
+  return {
+    kind,
+    months,
+    end: endDay,
+    files,
+    skipped,
+    uncertain,
+    signals: activitySignals(days, periods, spans),
+  };
 }
 
 function fromReport(text: string): UsageData {
@@ -345,7 +389,7 @@ async function collect(file: File, budget: ImportBudget): Promise<ParsedFile> {
       occurrence.set(fallback, ord + 1);
       key = 't|' + fallback + '|' + ord;
     }
-    list.push([day, tokens, key, mix]);
+    list.push([day, tokens, key, mix, Date.parse(String(timestamp))]);
   }
 
   await readLines(file, budget, (line) => {
@@ -414,6 +458,8 @@ async function fromFiles(files: File[]): Promise<UsageData> {
   const days = new Map<string, number>(),
     seen = new Map<string, number>();
   const mixes: (TokenMix | null)[] = Array.from({ length: 12 }, (): TokenMix => [0, 0, 0]);
+  const periods = [0, 0, 0, 0],
+    spans: number[] = [];
   let used = 0,
     skipped = 0,
     uncertain = false,
@@ -428,14 +474,16 @@ async function fromFiles(files: File[]): Promise<UsageData> {
       continue;
     }
     uncertain ||= parsed.uncertain;
-    let counted = false;
-    for (const [day, n, key, mix] of parsed.events) {
+    const times: number[] = [];
+    for (const [day, n, key, mix, time] of parsed.events) {
       if (seen.has(key)) {
         if (seen.get(key) !== n) uncertain = true;
         continue;
       }
       seen.set(key, n);
-      counted = true;
+      times.push(time);
+      const hour = new Date(time).getHours();
+      periods[hour < 5 || hour >= 22 ? 3 : hour < 11 ? 0 : hour < 17 ? 1 : 2]++;
       days.set(day, safeSum(days.get(day) ?? 0, n));
       // Apply the same year, source and dedup filters as the total. A single
       // accepted increment without a complete split disables that whole month.
@@ -448,18 +496,33 @@ async function fromFiles(files: File[]): Promise<UsageData> {
         monthMix[2] = safeSum(monthMix[2], mix[2]);
       }
     }
-    if (counted) used++;
+    if (times.length) used++;
+    times.sort((a, b) => a - b);
+    let activeMs = 0;
+    for (let j = 1; j < times.length; j++) {
+      const gap = times[j] - times[j - 1];
+      if (gap <= 30 * 60_000) activeMs += gap;
+    }
+    if (activeMs) spans.push(activeMs);
     if (Date.now() - lastProgress > 120 || i === files.length - 1) {
       reply({ step: i + 1, all: files.length });
       lastProgress = Date.now();
     }
   }
-  return aggregate(days, 'device', used, skipped, uncertain, mixes);
+  return aggregate(days, 'device', used, skipped, uncertain, mixes, periods, spans);
 }
 
 self.onmessage = async (event: MessageEvent<ReaderRequest>) => {
-  const { files, report } = event.data;
+  const {
+    files,
+    report,
+    year = 2026,
+    through = new Date(Date.now()).toISOString().slice(0, 10),
+  } = event.data;
   try {
+    if (!Number.isInteger(year) || year < 2026 || year > 2099 || !validDay(through)) throw new Error('range');
+    readerYear = year;
+    endDay = through < year + '-12-31' ? through : year + '-12-31';
     const result = files ? await fromFiles(files) : fromReport(report);
     reply({ result });
   } catch (error) {

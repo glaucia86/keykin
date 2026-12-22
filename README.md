@@ -22,7 +22,7 @@
 
 # Keykin
 
-**Your 2026 Codex year in review.** Turn a year or a single month of activity into a keyboard companion you can play with, a portrait you can share and an 18-second film. Add a second character shaped by your public GitHub activity if you like.
+**Your Codex year in review, starting in 2026.** Turn a year or a single month of activity into a keyboard companion you can play with, a portrait you can share and an 18-second film. Add a second character shaped by your public GitHub activity if you like.
 
 Start with [Boko’s fictional year](https://glaucia86.github.io/keykin/studio/) and select **Play demo**. You can explore the whole studio without signing in, installing anything or sharing a file.
 
@@ -99,7 +99,7 @@ All screenshots and film scenes in this guide use fictional activity.
 
 ## Privacy and data handling
 
-**Keykin reads the files you select on your device. It never uploads your Codex logs or saves your import to a database or browser storage.** The app has no analytics or tracking pixels. It doesn’t ask for an email address, ChatGPT sign-in or API key.
+**The reader processes files on your device. Keykin keeps the logs out of network requests and browser storage.** Your derived character, edition history and play memories use session storage. Choosing **Remember on this device** also saves these in IndexedDB. See [privacy and erasure](docs/privacy.md) and [how identity works](docs/identity.md). The app has no analytics or tracking pixels. It doesn’t ask for an email address, ChatGPT sign-in or API key.
 
 | Your action | What happens |
 | --- | --- |
@@ -108,7 +108,7 @@ All screenshots and film scenes in this guide use fictional activity.
 | Stay in the tab | The tab holds the recap and may retain a folder handle for **Refresh**. Going back to the landing page keeps the recap available. |
 | Add GitHub | A lookup sends the supplied public username, date range and filters to GitHub. GitHub sees your IP address. Opting into a photo adds profile and avatar requests. No Codex files or token totals go with them. |
 | Share a result | Check the film, portrait and caption separately. Hiding Codex numbers can leave GitHub credits visible. Use **Remove GitHub credits** to omit them. A yearbook can reveal inactive months. |
-| Clear the session | Open **Privacy → Clear data** or close the tab. Browser permissions, downloads, clipboard copies and posts can outlive the session. |
+| Clear the session | Use **Privacy → Clear recap** and **My collection → Erase memories** separately. Browser permissions, downloads, clipboard copies and posts can outlive the session. |
 
 The LCD’s **0 BYTES SENT** describes the session reader’s network policy. Its sandbox always enforces `connect-src 'none'`, even when the switch is off. The switch adds a separate block on optional GitHub lookups. If you choose to run a lookup, a second line counts public request attempts in this tab, including failures. That counter stores no handles or URLs.
 
@@ -116,7 +116,7 @@ The LCD’s **0 BYTES SENT** describes the session reader’s network policy. It
 
 Once the page has finished loading, you can disconnect and import again in the same tab. **OFFLINE MODE • VERIFIED** means the browser reported a disconnection and Keykin blocked optional GitHub requests. The app makes no connectivity probe. The manual Air-Gap setting survives reconnection.
 
-**Keep the tab open for offline imports.** Even after adding Keykin to the home screen, opening it again or reloading can require a connection. The browser may show a cached screen while the [local reader is unavailable](docs/browser-verification.md#installation-and-offline-launch).
+**Wait for offline setup in Play settings.** On HTTPS and localhost a versioned service worker caches the app, studio, reader and export tools. Public GitHub lookups still need a connection. Browsers may evict cached files. The private backup is an unencrypted JSON file. Share a Kin Code to transfer appearance alone.
 
 A Kin Code carries appearance and rhythm. Those traits can reflect usage patterns, but the code contains no username, dates or exact totals. Codes can repeat. A Key Rush challenge also includes the score.
 
@@ -199,7 +199,7 @@ Adding all three readings would report 345 tokens. The [parser](src/reader.ts) p
 | Tokens per active day | The average selects one of four dance tempos. The mapping cycles, so higher usage doesn’t guarantee a faster dance. |
 | Token mix | Chest lights show the relative order of uncached input, cached input and output. Cached tokens are already part of input. Incomplete breakdowns get neutral lights. |
 
-**Coverage matters.** Imports count UTC days in 2026 through the current date. A local session is a file that contributed usage. Other devices, cloud activity, deleted logs and sessions started in a different year may be missing. Shared folders may mix accounts. Treat the result as a local estimate.
+**Coverage matters.** Imports count UTC days in the selected year through the current date. A local session is a file that contributed usage. Other devices, cloud activity, deleted logs and sessions started in a different year may be missing. Shared folders may mix accounts. Treat the result as a local estimate.
 
 ## How the film is made
 
@@ -216,6 +216,8 @@ Select a scene to open the player at its first frame. Press play when you’re r
 | **Session dance** | **Peak month** | **Meet Boko** |
 | [![Boko dances for 450 sample sessions](docs/images/scene-4.jpg)](https://glaucia86.github.io/keykin/readme/#frame-216) | [![Boko takes off against an orange burst for October](docs/images/scene-5.jpg)](https://glaucia86.github.io/keykin/readme/#frame-288) | [![The final portrait introduces Boko and its Kin Code](docs/images/scene-6.jpg)](https://glaucia86.github.io/keykin/readme/#frame-348) |
 | 9 s · frame 216 | 12 s · frame 288 | 14.5 s · frame 348 |
+
+The separate [Film studio](docs/film-studio.md) offers Cinematic, Unboxing, Funny, Signature and an Evolution Replay from your collection. Each edition has its own locally generated soundtrack. The following steps describe the classic Recap.
 
 ### What happens when you select Save MP4?
 

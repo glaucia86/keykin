@@ -1,4 +1,5 @@
-// Only normalized gaze targets leave the viewport handler. Gestures stay on the canvas.
+// Coalesce raw pointer events into one gaze target per pose. Never persist them.
+let gazePoint: Spot | null = null;
 let command = 0,
   since = -99,
   pointerX = 0,
@@ -14,7 +15,7 @@ let targetX = 0,
   targetY = 0;
 let guest: Kin | null = null;
 function kin(): Kin {
-  return landing() ? crew[pal] : traits(s, light);
+  return landing() ? homeCompanion() : traits(s, light);
 }
 function impact(kind: KinImpact['kind'], beat = 0, x = 0.5, y = 0.44) {
   bg.canvas.dispatchEvent(
@@ -30,14 +31,27 @@ function activity() {
   idleTapped = false;
 }
 
-function perform(mode: number) {
+let danceClock: (() => number) | undefined;
+function stopPerformance() {
+  if (command === 3) tactileSynth.silence('music', 'voice');
+  command = 0;
+  danceClock = undefined;
+}
+function perform(mode: number, user = true) {
+  endAct();
+  heldStill();
+  if (user) rememberKin(['', 'boop', 'spin', 'dance'][mode]);
   activity();
   crewSwap = null;
   command = mode;
   lastBeat = -1;
   since = artTime;
   changed = true;
-  tactileSynth.action(kin(), mode);
+  danceClock = tactileSynth.action(kin(), mode);
+  if (mode === 3 && !danceClock) {
+    const origin = performance.now();
+    danceClock = () => (performance.now() - origin) / 1000;
+  }
   if (mode === 2) impact('spin');
 }
 
@@ -54,6 +68,7 @@ function motion() {
 // One pending frame at most. The figure moves between home and the studio,
 // while imports and pairing have their own independently visible canvases.
 let refreshStage = () => {};
+let activateStage = () => {};
 function setupStageLoop() {
   const { signal } = pageLife;
   const figure = bg.canvas,
@@ -61,7 +76,7 @@ function setupStageLoop() {
     duet = $('duet');
   const visible = new Set<Element>();
   let parked = false;
-  let activated = !landing();
+  let activated = !landing() || !reduceMotion.matches;
   let active: HTMLCanvasElement | null = null;
   let frame: number | undefined;
   function surface() {
@@ -69,11 +84,12 @@ function setupStageLoop() {
     const modal = document.querySelector('dialog[open]');
     if (modal === $('setup') && scanning && visible.has(scan)) return scan;
     if (modal === $('pairing') && guest && pairAge < 3200 && visible.has(duet)) return duet;
-    return !modal && activated && inView ? figure : null;
+    return !modal && activated && (inView || isRoaming()) ? figure : null;
   }
   function tick(now: number) {
     frame = undefined;
     if (!active) return;
+    if (active === figure && !inView && !isRoaming()) return refreshStage();
     if (!lastDraw) lastDraw = domeTime = now;
     const elapsed = min(200, max(0, now - lastDraw));
     lastDraw = now;
@@ -96,6 +112,7 @@ function setupStageLoop() {
     frame = undefined;
     lastDraw = 0;
     if (active === figure) {
+      resetTrip();
       $('loupe').hidden = true;
       figure.dispatchEvent(new Event('kin:pause'));
     }
@@ -105,12 +122,13 @@ function setupStageLoop() {
     if (active) frame = requestAnimationFrame(tick);
   };
 
-  // Keep the landing poster until someone interacts with the toy. Scans and
+  // Reduced motion keeps the poster until interaction or identity restoration. Scans and
   // modal players run independently, and visiting the studio wakes it for good.
   function activate() {
     activated = true;
     refreshStage();
   }
+  activateStage = activate;
   if (!activated) {
     const first = { capture: true, passive: true, once: true, signal };
     $('stage').addEventListener('pointermove', activate, first);
@@ -170,38 +188,80 @@ function setupStageLoop() {
   );
 }
 
+// Adapt only the live backing store. Give a slow display a few frames
+// before stepping down, and require sustained headroom to step back up.
+let slowFrames = 0,
+  quality = 0,
+  headroom = 0;
+let gazeTime = 0,
+  lastLook = -Infinity;
+function livePixels(css: number, elapsed: number) {
+  const natural = Math.round(css * min(window.devicePixelRatio || 1, 1.6));
+  if (scene.act === 'hello' && artTime - scene.start < 1.19) return min(natural, 192);
+  if (elapsed > 0 && !frozen) {
+    slowFrames = min(9, max(0, slowFrames + (elapsed > 42 ? 1 : elapsed < 30 ? -1 : 0)));
+    headroom = elapsed < 22 ? headroom + 1 : 0;
+    if (slowFrames >= 4 && quality < 3) {
+      quality++;
+      slowFrames = 0;
+    } else if (headroom > 100 && quality) {
+      quality--;
+      headroom = 0;
+    }
+  }
+  // Never enlarge a small canvas, and keep the scanner legible.
+  const ceiling = [840, 520, 384, 304][quality];
+  const ratio = [1, 0.92, 0.84, 0.8][quality];
+  const floor = inspecting() ? 360 : 256;
+  return min(natural, max(floor, min(ceiling, Math.round(natural * ratio))));
+}
 function animate(now: number, elapsed: number) {
+  if (!frozen || command || crewSwap) artTime += elapsed * 0.001;
   const dome = advanceDome(now);
   const studio = !landing() && !scanning;
   const exploded = studio ? explodedView.advance(elapsed) : 0;
-  const night = studio ? benchLamp.advance(elapsed) : 0;
-  if (!frozen || command || crewSwap) artTime += elapsed * 0.001;
+  const night = inspecting()
+    ? 0.72
+    : studio
+      ? benchLamp.advance(elapsed)
+      : roomHour >= 20 || roomHour < 5
+        ? 0.42
+        : 0;
 
   // A single exposure drives all the joints, including an action that
   // began between two frames. Orbit, the lens and the dome are continuous.
   const t = motionClock(artTime);
-  const age = max(0, t - motionClock(since));
+  const age = command === 3 && danceClock ? motionClock(danceClock()) : max(0, t - motionClock(since));
   const swap = crewSwap ? max(0, t - motionClock(crewSwap.start)) : undefined;
-  if (command && age >= 3.15) command = 0;
+  if (command && age >= 3.15) stopPerformance();
   const newPose = lastPose !== t;
   const next = changed || newPose;
   if (!next && (!inspecting() || scanning || (!lensDirty && !$('loupe').hidden))) return;
   const context = scanning ? canvasContext($('scanToy')) : bg,
     f = context.canvas,
     box = f.getBoundingClientRect();
-  const size = scanning ? 420 : min(1050, Math.round(box.width * Math.min(window.devicePixelRatio || 1, 2)));
-  if (size < 4) return;
+  if (box.width < 4 || box.height < 4) return;
   const k = crewSwap && swap !== undefined && swap < 0.33 ? crewSwap.from : kin();
   if (!next) {
     drawLoupe(k, box);
     return;
   }
+  const size = scanning ? 420 : livePixels(box.width, elapsed);
   if (f.width !== size || f.height !== size) {
     f.width = size;
     f.height = size;
   }
   if (newPose) {
-    const easing = stepped ? 0.48 : 0.14;
+    // Eyes follow the pointer in toy coordinates. A short pause restores
+    // eye contact, independently of stop-motion and actual frame rate.
+    if (gazePoint) {
+      targetX = 2 * clamp01((gazePoint.x - box.left) / box.width) - 1;
+      targetY = 1 - 2 * clamp01((gazePoint.y - box.top) / box.height + 0.13);
+      gazePoint = null;
+    }
+    if (now - lastLook > 1450) targetX = targetY = 0;
+    const easing = 1 - Math.exp(-min(220, max(0, now - gazeTime)) / 104);
+    gazeTime = now;
     pointerX += (targetX - pointerX) * easing;
     pointerY += (targetY - pointerY) * easing;
   }
@@ -211,6 +271,9 @@ function animate(now: number, elapsed: number) {
     !reduceMotion.matches &&
     !scanning &&
     !exploded &&
+    !airLocked &&
+    !scene.act &&
+    !focused &&
     !drag &&
     document.hasFocus() &&
     box.bottom > 0 &&
@@ -224,7 +287,10 @@ function animate(now: number, elapsed: number) {
     const annotate = exploded > 0.5;
     if (!annotate) $('callouts').hidden = true;
     if (!graphicsReady()) return;
+    const opt: KinViewOptions = scanning ? {} : liveFrame(k);
     const out = kinView(k, {
+      ...opt,
+      ...(!scanning ? scanOptions() : {}),
       w: size,
       h: size,
       t,
@@ -251,8 +317,14 @@ function animate(now: number, elapsed: number) {
           }
         : undefined,
     });
-    context.clearRect(0, 0, size, size);
+    context.globalCompositeOperation = 'copy';
     context.drawImage(out, 0, 0);
+    context.globalCompositeOperation = 'source-over';
+    if (!scanning) {
+      dressBench(opt, t, age, box);
+      drawProps(context, opt);
+      fly(f, box, opt.act ?? '', opt.actAge ?? 0);
+    }
     if (!scanning && inspecting()) {
       lensDirty = true;
       drawLoupe(k, box);
@@ -261,11 +333,10 @@ function animate(now: number, elapsed: number) {
       lastBeat = 0;
       impact('boop');
     } else if (!scanning && command === 3 && age < 3) {
-      const beat = Math.floor(age * 2 * k.tempo + 1e-8);
+      const beat = Math.floor((age * (opt.bpm ?? 120)) / 60 + 1e-8);
       if (beat !== lastBeat) {
         lastBeat = beat;
         impact('dance', beat);
-        if (beat) tactileSynth.dance(k, beat);
       }
     }
     if (swap !== undefined && swap >= 1.6) crewSwap = null;
@@ -322,7 +393,22 @@ function artHandlers() {
   setupBench();
   const { signal } = pageLife;
   const f = $('figure3d');
-  const releaseDrag = () => {
+  let heldTouch = false;
+  let captured: number | undefined;
+  const releaseDrag = (released = false) => {
+    heldTouch = false;
+    clearTimeout(longPress);
+    if (captured !== undefined && f.hasPointerCapture(captured)) f.releasePointerCapture(captured);
+    captured = undefined;
+    if (carried) {
+      if (released) dropKin();
+      else {
+        carried = fallFrom = null;
+        endAct();
+        tactileSynth.silence('voice');
+      }
+    }
+    glassTouch = undefined;
     drag = null;
     f.classList.remove('dragging');
   };
@@ -336,6 +422,7 @@ function artHandlers() {
     if (lost) {
       releaseDrag();
       resetLens();
+      resetTrip();
       // Stop the separate RAF loops and discard any incomplete previews.
       for (const id of ['rush', 'player', 'album', 'twins', 'pairing'] as const) $(id).close();
       if (!rendering) $('export').close();
@@ -353,9 +440,12 @@ function artHandlers() {
     'change',
     (e) => {
       frozen = e.matches;
+      endAct();
+      heldStill();
+      document.body.classList.toggle('stillWorld', frozen);
       targetX = targetY = pointerX = pointerY = 0;
       crewSwap = null;
-      command = 0;
+      stopPerformance();
       activity();
       motion();
     },
@@ -366,9 +456,11 @@ function artHandlers() {
     (e) => {
       if (!inView || noGpu) return;
       activity();
-      if (e.pointerType === 'touch' || frozen || reduceMotion.matches) return;
-      targetX = 2 * clamp01(e.clientX / innerWidth) - 1;
-      targetY = 1 - 2 * clamp01(e.clientY / innerHeight);
+      if (e.pointerType === 'touch' || frozen || reduceMotion.matches || (airLocked && e.target === f))
+        return;
+      if (document.querySelector('dialog[open]')) return;
+      gazePoint = { x: e.clientX, y: e.clientY };
+      lastLook = performance.now();
     },
     { passive: true, signal },
   );
@@ -376,10 +468,27 @@ function artHandlers() {
     window.addEventListener(event, activity, { passive: true, signal });
   const resetPointer = () => {
     releaseDrag();
+    gazePoint = null;
     targetX = targetY = 0;
   };
+  document.documentElement.addEventListener(
+    'pointerleave',
+    () => {
+      gazePoint = null;
+      targetX = targetY = 0;
+    },
+    { signal },
+  );
   window.addEventListener('blur', resetPointer, { signal });
-  f.addEventListener('kin:pause', resetPointer, { signal });
+  f.addEventListener(
+    'kin:pause',
+    () => {
+      resetPointer();
+      stopPerformance();
+      tactileSynth.silence('scan', 'ambient');
+    },
+    { signal },
+  );
   document.addEventListener(
     'keydown',
     (e) => {
@@ -421,13 +530,45 @@ function artHandlers() {
   f.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     f.setPointerCapture(e.pointerId);
+    captured = e.pointerId;
     if (inspecting()) {
       positionLens(e);
       return;
     }
     drag = { x: e.clientX, y: e.clientY, az, el, moved: false };
+    if (!frozen && !reduceMotion.matches)
+      longPress = window.setTimeout(() => {
+        if (!drag || drag.moved || inspecting()) return;
+        heldTouch = e.pointerType === 'touch';
+        if (airLocked) {
+          glassTouch = canvasSpot(e);
+          drag.moved = true;
+          f.classList.add('dragging');
+          changed = true;
+          return;
+        }
+        carried = { x: 0, y: -25 };
+        drag.moved = true;
+        f.classList.add('dragging');
+        pocketAction('lift');
+      }, 260);
   };
+  // A browser decides touch-action at pointerdown, before a long press can
+  // promote this gesture to a lift. Preserve normal page panning until then.
+  f.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.cancelable && e.touches.length === 1 && heldTouch && (carried || glassTouch)) e.preventDefault();
+    },
+    { passive: false, signal },
+  );
   f.onpointermove = (e) => {
+    if (airLocked && !frozen && !inspecting() && e.pointerType !== 'touch') {
+      const point = canvasSpot(e);
+      lastLook = performance.now();
+      targetX = (point.x - 0.5) * 2;
+      targetY = (0.5 - point.y) * 2;
+    }
     if (!drag || !e.isPrimary || inspecting()) return;
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
@@ -436,6 +577,16 @@ function artHandlers() {
       drag.moved = true;
       f.classList.add('dragging');
     }
+    if (airLocked) {
+      glassTouch = canvasSpot(e);
+      changed = true;
+      return;
+    }
+    if (carried) {
+      carried = { x: dx, y: dy - 25 };
+      changed = true;
+      return;
+    }
     az = drag.az + dx * 0.009;
     el = min(0.47, max(-0.44, drag.el - dy * 0.005));
     changed = true;
@@ -443,10 +594,16 @@ function artHandlers() {
   f.onpointerup = (e) => {
     if (!e.isPrimary) return;
     if (drag && !drag.moved && !inspecting()) {
-      tactileSynth.thock();
-      perform(1);
+      const point = canvasSpot(e);
+      if (airLocked) knock(point);
+      else if (point.y < 0.44) pocketAction('pet', point);
+      else if (point.y > 0.52 && point.y < 0.75) pocketAction('tickle');
+      else {
+        tactileSynth.thock();
+        perform(1);
+      }
     }
-    releaseDrag();
+    releaseDrag(true);
   };
   f.onpointercancel = f.onlostpointercapture = (e) => {
     if (e.isPrimary) releaseDrag();
@@ -457,7 +614,7 @@ function artHandlers() {
       if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented || noGpu) return;
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (!e.repeat) perform(1);
+        if (!e.repeat) airLocked ? knock({ x: 0.5, y: 0.47 }) : perform(1);
       }
       if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
@@ -469,8 +626,12 @@ function artHandlers() {
   );
   $('pause').onclick = () => {
     frozen = !frozen;
+    endAct();
+    heldStill();
+    document.body.classList.toggle('stillWorld', frozen);
+    if (frozen) tactileSynth.silence('music', 'voice', 'ambient', 'control');
     if (frozen) {
-      command = 0;
+      stopPerformance();
       since = -90;
       crewSwap = null;
       targetX = targetY = 0;
@@ -580,7 +741,14 @@ function artHandlers() {
   );
   $('saveAlbum').onclick = () =>
     $('sheet').toBlob((b) => {
-      if (b) download(b, (landing() || isSample ? 'sample-' : '') + 'keykin-2026-yearbook.png');
+      if (b)
+        download(
+          b,
+          (landing() || isSample ? 'sample-' : '') +
+            'keykin-' +
+            (landing() ? '2026' : s.start.slice(0, 4)) +
+            '-yearbook.png',
+        );
     }, 'image/png');
   if (location.hash === '#yearbook')
     requestAnimationFrame(() => {
@@ -718,7 +886,7 @@ async function openAlbum() {
   c.fillStyle = blue;
   c.fillRect(0, 0, 1080, 228);
   paint('KEYKIN   /   CODEX YEARBOOK' + (sample ? '   /   SAMPLE' : ''), 48, 64, 24, paper, false, 'left');
-  paint('Class of 2026.', 43, 180, 112, paper, true, 'left', 714);
+  paint('Class of ' + data.end.slice(0, 4) + '.', 43, 180, 112, paper, true, 'left', 714);
   const annual = traits(snapshot(data, -1, true, null), palette);
   circle(895, 125, 112, '#ffbf1b');
   star(782, 57, 23, paper);

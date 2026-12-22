@@ -7,9 +7,11 @@ interface TwinContext {
 let fetchingDuo: AbortController | null = null;
 let liveReport: PublicActivity | null = null;
 let twinContext: TwinContext | null = null;
-function publicPeriod() {
-  const until = new Date(Math.min(Date.now(), Date.UTC(2026, 11, 31))).toISOString().slice(0, 10);
-  return { start: '2026-01-01', cutoff: until, range: 'Jan 1 – ' + fullDate(until) };
+function publicPeriod(year = 2026) {
+  const cutoff = new Date(Math.max(Date.UTC(year, 0, 1), Math.min(Date.now(), Date.UTC(year, 11, 31))))
+    .toISOString()
+    .slice(0, 10);
+  return { start: year + '-01-01', cutoff, range: 'Jan 1 – ' + fullDate(cutoff) };
 }
 function openTwin() {
   if (!graphicsReady()) return;
@@ -21,7 +23,7 @@ function openTwin() {
     first: active ? traits(s, light) : kin(),
     src,
     personal,
-    period: personal ? s : publicPeriod(),
+    period: active ? s : publicPeriod(),
   };
   const { period, first } = twinContext;
   say(

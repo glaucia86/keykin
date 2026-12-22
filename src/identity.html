@@ -1,0 +1,60 @@
+<dialog id="collection" aria-labelledby="shelfTitle">
+  <div class="modalHead">
+    <div class="tag" id="shelfTag">Edition archive</div>
+    <button class="close" aria-label="Close collection">[[x]]</button>
+  </div>
+  <h2 id="shelfTitle">My collection.</h2>
+  <div id="shelfView">
+    <article id="compareLeft">
+      <label class="srOnly" for="leftEdition">First edition to compare</label>
+      <select id="leftEdition"></select>
+      <div class="editionArt">
+        <canvas id="leftToy" width="340" height="340" aria-hidden="true"></canvas>
+        <div id="leftSpecs"></div>
+      </div>
+      <button id="leftPassport">View passport [[arrow-up-right]]</button>
+    </article>
+    <article>
+      <label class="srOnly" for="rightEdition">Edition to explore</label>
+      <select id="rightEdition"></select>
+      <div class="editionArt">
+        <canvas id="rightToy" width="340" height="340" aria-hidden="true"></canvas>
+        <div id="rightSpecs"></div>
+      </div>
+      <button id="rightPassport">View passport [[arrow-up-right]]</button>
+    </article>
+  </div>
+  <p id="shelfHint"></p>
+  <div class="shelfActions">
+    <button id="visitEdition" class="solid">Play together</button>
+    <button id="evolution">[[movie]] Evolution Replay</button>
+    <button id="reopenBox">[[refresh]] Open box</button>
+  </div>
+  <div id="keepsakes" role="list" aria-label="Keepsakes"></div>
+  <label class="keepLocal"><input type="checkbox" id="rememberHere"><span>Remember on this device</span></label>
+  <p id="memoryMode"></p>
+  <details id="transfer">
+    <summary>Transfer or erase memories</summary>
+    <p><b>Private backup.</b> Take your editions, play history and dates to another device. This file is unencrypted. Keep it private.</p>
+    <div class="shelfActions">
+      <button class="outline" id="saveMemories">[[download]] Private backup</button>
+      <button id="loadMemories">[[upload]] Restore backup</button>
+      <input id="memoryFile" type="file" accept="application/json,.json" hidden>
+    </div>
+    <p><b>Public Kin file.</b> Shares just the six-character Kin Code for the selected appearance. No dates, serial, memories or history.</p>
+    <div class="shelfActions">
+      <button id="saveAppearance">[[download]] Public Kin file</button>
+      <button id="loadAppearance">[[upload]] Open Kin file</button>
+      <input id="appearanceFile" type="file" accept="application/json,.json" hidden>
+      <button id="eraseMemories">Erase memories</button>
+    </div>
+    <div id="confirmMemory" hidden>
+      <p id="memoryQuestion"></p>
+      <div class="shelfActions">
+        <button id="cancelMemory" class="outline">Cancel</button>
+        <button id="applyMemory">Confirm</button>
+      </div>
+    </div>
+  </details>
+  <p id="memoryNotice" role="status"></p>
+</dialog>

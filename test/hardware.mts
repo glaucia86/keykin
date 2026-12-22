@@ -80,6 +80,7 @@ function fixture(online = true, respond?: (signal: AbortSignal) => Promise<Respo
     'use strict';
     let changed = false;
     const pageLife = new AbortController();
+    function glassChanged() {}
     function setupImpacts() {}
     function setupLoupe() {}
     function setIcon() {}
@@ -106,6 +107,8 @@ function fixture(online = true, respond?: (signal: AbortSignal) => Promise<Respo
 
 test('12 fps holds poses between boundaries and smooth mode preserves elapsed time', () => {
   const { fps12, fps60, motionClock } = fixture();
+  assert.equal(motionClock(0.082), 0.082);
+  fps12.onclick();
   assert.equal(motionClock(0.082), 0);
   assert.equal(motionClock(1 / 12), 1 / 12);
   assert.equal(motionClock(1.49), 17 / 12);
@@ -142,7 +145,7 @@ test('the LCD counts attempted public requests, recovers on errors and omits ide
   assert.equal(traffic.hidden, true);
   const first = lookup();
   assert.match(traffic.textContent, /IN PROGRESS/);
-  assert.equal(air.disabled, true);
+  assert.equal(air.disabled, false);
   await assert.rejects(first, /Unable to reach GitHub/);
   assert.equal(air.disabled, false);
   assert.match(traffic.textContent, /1 PUBLIC REQUEST/);
@@ -222,4 +225,22 @@ test('sound effects allocate audio only on opt-in and release it on mute', () =>
   assert.equal(audio.closed, 1);
   air.onclick();
   assert.equal(audio.opened, 1);
+});
+
+test('closing the dome cancels a live public request before any animation, without retry', async () => {
+  let inFlight: AbortSignal | undefined;
+  const { air, lookup, attempts } = fixture(true, async (signal) => {
+    inFlight = signal;
+    return new Promise<Response>((_, reject) =>
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+    );
+  });
+  const result = lookup();
+  assert.equal(air.disabled, false);
+  air.onclick();
+  assert.ok(inFlight?.aborted);
+  await assert.rejects(result);
+  await assert.rejects(lookup(), /blocked/);
+  air.onclick();
+  assert.equal(attempts(), 1);
 });

@@ -1,0 +1,59 @@
+#cinemaLab {
+  width:min(925px,calc(100vw - 2 * var(--safe-x)));
+  max-width:none;
+  max-height:calc(100dvh - 2 * var(--safe-y));
+  background:var(--surface);
+  border:1px solid var(--divider);
+  padding:0 clamp(15px,3vw,28px) clamp(16px,3vw,28px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scroll-padding:90px 0 22px;
+}
+.labHead {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:sticky;
+  top:0;
+  z-index:1;
+  padding:18px 0;
+  background:var(--surface);
+}
+#cinemaLab .close {position:static; width:44px; height:44px; flex-shrink:0; border-radius:50%; background:var(--surface-field)}
+#cinemaLab .tag {margin:0 0 5px; font-size:11px}
+#cinemaLab h2 {font-size:clamp(28px,5vw,42px);margin:0}
+.labBody {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(283px,1fr);gap:clamp(14px,3vw,28px);align-items:center}
+.labPlayer {min-width:0;background:#171934;border-radius:18px;overflow:hidden;--focus-ring:var(--reward)}
+.labMat {display:grid;place-items:center;height:min(55dvh,550px);padding:8px 8px 0}
+#labScreen {display:block;width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;max-height:min(calc(55dvh - 8px),542px)}
+.labBar {display:flex;align-items:center;gap:7px;padding:4px 8px;font:12px var(--font-mono);color:#fff}
+.labBar button {height:44px;width:44px;flex-shrink:0;border-radius:50%;outline-offset:-2px}
+.labBar button:hover {color:var(--reward)}
+.labBar input {flex:1;min-width:32px;height:40px;accent-color:var(--reward)}
+.labSettings, #labEditor {min-width:0}
+#labEditor {border:0;padding:0;margin:0}
+#cinemaLab select {font-weight:700;margin:5px 0 9px;padding:10px 11px;min-height:44px}
+#cinemaLab label {font-size:14px;font-weight:700}
+#cinemaLab label:has(input) {min-height:44px}
+#cinemaLab p, #labPublic {font-size:14px;line-height:1.43;margin:0 0 12px;overflow-wrap:anywhere;color:var(--text-body)}
+#labPublic {padding:11px 14px;border-radius:11px;background:#e5ebff;margin-top:6px;color:#1b2d74}
+#cinemaLab #labSupport {font-size:13px}
+#cinemaLab #labStatus {color:var(--action-deep);font-weight:700;margin:14px 0 0}
+#cinemaLab #labStatus:empty {margin:0}
+.labActions {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.labActions button,#labCancel {min-height:44px;height:auto;padding:10px 15px;font-size:14px}
+#labDelivery,#labCancel {margin-top:14px}
+#birthControls h3 {font:clamp(26px,3vw,34px)/1.12 var(--font-display);letter-spacing:-.03em;margin:12px 0}
+#birthControls .soundKey {padding:0;width:44px;height:44px;border:1px solid var(--divider)}
+#cinemaLab #birthSub {font-size:16px;margin-bottom:20px}
+@media(max-width:695px){
+  .labBody {grid-template-columns:100%}
+  .labMat {height:min(41dvh,380px)}
+  #labScreen {max-height:min(calc(41dvh - 8px),372px)}
+  .labHead {padding:12px 0}
+  #cinemaLab {scroll-padding-top:78px}
+}
+
+#labTranscript {margin:0 0 10px;color:var(--text-body);font-size:14px}
+#labTranscript summary {font-weight:700;color:var(--action-deep);padding:9px 0;cursor:pointer}
+#labTranscript p {margin:0}

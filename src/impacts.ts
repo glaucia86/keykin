@@ -127,7 +127,7 @@ function setupImpacts() {
       if (kind === 'dance') {
         stage.style.setProperty('--beat-ink', beat % 2 ? '#3047ee' : '#ed7908');
         pulse(home ? $('pressD') : $('dance'));
-        const grid = home ? $('halo') : stage.querySelector<HTMLElement>('.orbit');
+        const grid = stage.querySelector<HTMLElement>('.plinth');
         if (grid) pulse(grid);
         return;
       }

@@ -18,7 +18,7 @@ function showDesk() {
   if (!landing()) return;
   resetLens();
   crewSwap = null;
-  command = 0;
+  stopPerformance();
   document.body.classList.remove('atHome');
   $('artControls').append($('instruments'));
   $('callouts').before(bg.canvas);
@@ -40,7 +40,7 @@ function showHome() {
 }
 function openCrew() {
   selectedHandle = null;
-  replaceData({ kind: 'pocket', pocket: crew[pal] });
+  replaceData({ kind: 'pocket', pocket: homeCompanion() });
 }
 function initHome() {
   $('choosePanel').classList.toggle('phone', matchMedia('(pointer: coarse), (max-width:770px)').matches);
@@ -119,12 +119,14 @@ function initHome() {
         crewSwap = reduceMotion.matches ? null : { from: crew[pal], start: artTime };
         if (i !== pal) announce(crew[i].name + ' selected.');
         pal = i;
+        visitKin();
+        switchPerformer();
         az = el = 0;
         changed = true;
         since = -90;
         all.forEach((btn, j) => btn.setAttribute('aria-pressed', String(i === j)));
         bg.canvas.ariaLabel = crew[pal].name + '. Tap to say hello. Drag to turn.';
-        command = 0;
+        stopPerformance();
         const stage = $('stage').getBoundingClientRect();
         if (stage.top < 0 || stage.bottom > innerHeight)
           $('stage').scrollIntoView({
@@ -145,7 +147,7 @@ function initHome() {
 }
 function landingFilm(): Snapshot {
   return {
-    pocket: crew[pal],
+    pocket: homeCompanion(),
     scope: '2026',
     badge: 'SAMPLE',
     all: true,

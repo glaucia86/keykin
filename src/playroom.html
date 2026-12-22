@@ -1,0 +1,22 @@
+<dialog id="playroom" aria-labelledby="playroomTitle">
+<button class="close" aria-label="Close">[[x]]</button>
+<div class="tag">KEYKIN　/　CONTROLS</div><h2 id="playroomTitle">Play your way.</h2>
+<fieldset><legend>Sound mixer</legend>
+<label><input type="checkbox" id="mainAudio">Sound on</label>
+<label><input type="checkbox" id="soundFx" checked>Effects</label>
+<label><input type="checkbox" id="soundVoice" checked>Voice</label>
+<label><input type="checkbox" id="soundTune" checked>Music</label></fieldset>
+<p>Film sound is set separately in the film studio.</p>
+<fieldset><legend>Motion</legend>
+<label><input type="checkbox" id="focusMode">Focus mode · stay on the bench</label>
+<label><input type="checkbox" id="vibrate">Vibrate on contact</label>
+<button id="motionOpt" aria-pressed="false">Enable motion sensors</button>
+<p id="sensorStatus" role="status">Tilt, shake or turn your phone upside down. Readings stay on this device.</p>
+</fieldset>
+<fieldset><legend>Try a gesture</legend>
+<div class="gestures"><button data-act="pet">Pet</button><button data-act="tickle">Tickle</button><button data-act="lift">Lift</button><button data-act="balance">Tilt</button><button data-act="dizzy">Shake</button><button data-act="invert">Flip</button><button data-act="recover">Set down</button><button data-act="visit">Explore</button></div>
+<p>Tap the head or belly. Drag sideways to turn. Hold briefly, then drag to lift. On the glass, tap a rhythm or trace a path. Focus the toy and press P, T, L, A, S (Spin), J (Shake) or I (Flip and return).</p></fieldset>
+<div class="installBox"><button id="installKin" hidden>Install Keykin</button><p id="offlineState" role="status">After setup, reopen offline to play or prepare files. GitHub lookups need a connection.</p></div>
+</dialog>
+<canvas id="wandering" aria-hidden="true" hidden></canvas>
+<div class="toyNote" id="toyNote" aria-hidden="true" hidden></div>

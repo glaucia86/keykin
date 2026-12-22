@@ -1,5 +1,7 @@
 """Build the local pages and shared static assets from the compiled scripts."""
 import base64
+import hashlib
+import html
 import json
 import re
 import subprocess
@@ -22,12 +24,12 @@ FONTS = [
 ]
 STYLES = [
     "tokens", "style", "direct", "cinema", "kin", "home", "hardware", "rushFx",
-    "impacts", "mobile", "modal", "holo",
+    "impacts", "mobile", "modal", "holo", "living", "rig", "identity", "cinemaLab",
 ]
 # Classic scripts share globals. Keep initializers in dependency order and start the app last.
 SCRIPTS = [
     "ui", "art", "score", "film", "player", "tactileSynth", "impacts", "loupe", "hardware",
-    "play", "rush", "public", "twins", "home", "import", "bench", "kinLink", "holo", "app",
+    "play", "rush", "public", "twins", "home", "import", "bench", "kinLink", "holo", "music", "living", "pocketPlay", "identity", "cinemaLab", "app",
 ]
 STATIC_FILES = [
     "app.css", "engine.js", "app.js", "export.js", "isolate.html", "bridge.js",
@@ -82,7 +84,7 @@ def build_assets():
 
     mux = read(MODULES / "mp4-muxer/build/mp4-muxer.js")
     audio = base64.b64encode((ASSETS / "score.aac").read_bytes()).decode("ascii")
-    export = mux + "\nconst keykinAudio = " + json.dumps(audio) + ";\n"
+    export = read(BUILD / "gifenc.js") + "\n" + mux + "\nconst keykinAudio = " + json.dumps(audio) + ";\n"
     (STATIC / "export.js").write_text(minify(export), encoding="utf-8")
 
     # The frame can create a fresh worker per import even after going offline.
@@ -101,6 +103,9 @@ def build(footer="", nav="", landing=False, root="./"):
     text = read(ROOT / "index.html")
     parts = {
         "FORM": read(ROOT / "import.html"),
+        "IDENTITY": read(ROOT / "identity.html"),
+        "CINEMA": read(ROOT / "cinemaLab.html"),
+        "PLAYROOM": read(ROOT / "playroom.html"),
         "TWINS": read(ROOT / "twins.html"),
         "HOME": "",
         "POSTER": "",
@@ -131,6 +136,18 @@ def build(footer="", nav="", landing=False, root="./"):
         text = text.replace(f"/*{key}*/", value)
     text = text.replace("/*ROOT*/", root)
     text = re.sub(r"\[\[([a-z0-9/-]+)\]\]", icon, text)
+    # An opaque sandbox navigation can bypass the controlling service worker.
+    # Embed the exact same build-only reader, never a report or runtime string.
+    # Both CSPs must authorize these precise bytes for srcdoc to execute.
+    bridge = read(STATIC / "bridge.js")
+    if "</script" in bridge.lower():
+        raise ValueError("A reader script cannot contain an HTML end tag")
+    digest = base64.b64encode(hashlib.sha256(bridge.encode()).digest()).decode("ascii")
+    allowed = f"'sha256-{digest}'"
+    source = read(STATIC / "isolate.html").replace("script-src 'self'", "script-src " + allowed)
+    source = source.replace('<script src="bridge.js"></script>', '<script>' + bridge + '</script>')
+    text = text.replace("/*READER_HASH*/", allowed)
+    text = text.replace("/*READER_DOCUMENT*/", html.escape(source, quote=True))
     licenses = "\n".join(read(path) for path in sorted(ASSETS.glob("*.txt")))
     return text + "\n<!--\n" + licenses.replace("--", "- -") + "\n-->\n"
 
@@ -162,6 +179,18 @@ def contrast_ratios():
         return ratio
 
     base = palette(":root")
+    # axe cannot resolve a gradient behind text. Test both end stops of
+    # the key highlight against the actual key, speed and X-Ray paints.
+    hardware = read(ROOT / "hardware.css")
+    highlight = r"background:linear-gradient\(#([a-fA-F0-9]+),transparent 80%\),var\(--key-face\)"
+    shine = re.search(highlight, hardware)[1]
+    caps = [(base["text"], base["key-face"])]
+    for selector in (".rocker button", "#instruments #xray,#benchTools #explode"):
+        block = hardware.split(selector + " {", 1)[1].split("}", 1)[0]
+        face = re.search(r"--key-face:#([a-fA-F0-9]+)", block)[1]
+        ink = re.search(r"color:#([a-fA-F0-9]+)", block)[1]
+        caps.append((ink, face))
+    key_ratios = [check(ink, stop) for ink, face in caps for stop in [rgb(face), rgb(shine, face)]]
     lcd = []
     for state in ("lcd-", "lcd-locked-"):
         bg = base[state + "surface"]
@@ -181,6 +210,7 @@ def contrast_ratios():
         "BODY": check(base["text-body"], rgb(base["surface"])),
         "BLUE": check("fff", rgb(base["action"])),
         "LCD": min(lcd),
+        "KEY_GRADIENTS": min(key_ratios),
     }
 
 

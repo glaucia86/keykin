@@ -1,0 +1,68 @@
+<dialog id="cinemaLab" aria-labelledby="labHeading">
+  <div class="labHead">
+    <div><div class="tag" id="labTag"></div><h2 id="labHeading">Film studio</h2></div>
+    <button class="close" aria-label="Close film studio">[[x]]</button>
+  </div>
+  <div class="labBody">
+    <div class="labPlayer">
+      <div class="labMat"><canvas id="labScreen" width="720" height="720" role="img" aria-label="Your film preview"></canvas></div>
+      <div class="labBar">
+        <button id="labPlay" aria-label="Play preview">[[filled/player-play]]</button>
+        <input type="range" id="labSeek" min="0" max="18" step="0.01" value="0" aria-label="Preview time">
+        <output aria-live="off" id="labTime" for="labSeek"></output>
+        <button id="labReplay" title="Play from the start" aria-label="Replay preview">[[refresh]]</button>
+      </div>
+    </div>
+    <div class="labSettings">
+      <div id="birthControls" hidden>
+        <div class="tag">FIRST CONTACT</div>
+        <h3 id="birthPrompt" aria-live="polite"></h3>
+        <p id="birthSub"></p>
+        <div class="labActions">
+          <button class="solid" id="breakSeal">Break the seal</button>
+          <button id="skipBirth">Skip</button>
+          <button class="soundKey" aria-label="Page sound" title="Turn on page sound" aria-pressed="false">[[volume-off]]</button>
+        </div>
+      </div>
+      <fieldset id="labEditor">
+        <legend class="srOnly">Your edit</legend>
+        <label for="labStyle">Film or collectible</label>
+        <select id="labStyle">
+          <option value="">Choose a style…</option>
+          <optgroup label="Films · 18 seconds">
+            <option>Signature</option><option>Cinematic</option><option>Funny</option><option>Unboxing</option>
+          </optgroup>
+          <optgroup label="Collection">
+            <option value="Evolution">Evolution Replay</option>
+            <option value="Passport">Holographic passport</option><option value="Box">Collector’s box</option>
+            <option value="Birth">Interactive unboxing</option>
+          </optgroup>
+        </select>
+        <p id="labDescription"></p>
+        <details id="labTranscript" hidden>
+          <summary>Read passport details</summary>
+          <p id="labDetails"></p>
+        </details>
+        <label for="labFormat">Frame</label>
+        <select id="labFormat">
+          <option value="portrait">Vertical · 9∶16</option><option value="square">Square · 1∶1</option><option value="landscape">Wide · 16∶9</option>
+        </select>
+        <label id="labListen"><input type="checkbox" id="labAudio">Music in preview &amp; MP4</label>
+        <label id="labAttribution" hidden><input type="checkbox" id="labCredit"><span id="labHandle"></span></label>
+        <div id="labPublic"></div>
+        <p id="labSupport" role="status"></p>
+        <div class="labActions">
+          <button class="solid" id="labMovie">[[movie]] MP4</button>
+          <button class="outline" id="labGif">Loop GIF</button>
+          <button class="outline" id="labPng">PNG</button>
+        </div>
+      </fieldset>
+      <div class="labActions" id="labDelivery" hidden>
+        <button id="labDownload" class="solid">[[download]] Download</button>
+        <button id="labShare" class="outline">[[share]] Share</button>
+      </div>
+      <button id="labCancel" class="outline" hidden>Cancel render</button>
+      <p role="status" id="labStatus"></p>
+    </div>
+  </div>
+</dialog>

@@ -30,8 +30,8 @@ function brief(n: number): string {
   return (n / f).toLocaleString('en-US', { maximumFractionDigits: 1 }) + u;
 }
 const zero = (n: number) => String(n).padStart(2, '0');
-const date = (m: number, d: number) => '2026-' + zero(m) + '-' + zero(d);
-const countDays = (m: number) => new Date(Date.UTC(2026, m, 0)).getUTCDate();
+const date = (m: number, d: number, year = 2026) => year + '-' + zero(m) + '-' + zero(d);
+const countDays = (m: number, year = 2026) => new Date(Date.UTC(year, m, 0)).getUTCDate();
 const pr = (n: number) => num(n) + (n === 1 ? ' PR' : ' PRs');
 function demo(): UsageData {
   const r = random(22);
@@ -48,8 +48,9 @@ function snapshot(d: UsageData, index: number, showNumbers: boolean, gh: GitHubC
   const all = index < 0,
     months = d.months || [],
     chosen = all ? months : [months[index]];
-  const start = all ? '2026-01-01' : date(index + 1, 1);
-  const cutoff = all ? d.end : [d.end, date(index + 1, countDays(index + 1))].sort()[0];
+  const year = Number(d.end.slice(0, 4));
+  const start = all ? year + '-01-01' : date(index + 1, 1, year);
+  const cutoff = all ? d.end : [d.end, date(index + 1, countDays(index + 1, year), year)].sort()[0];
   const sum = (k: 'total' | 'active' | 'days') => chosen.reduce((s, m) => s + (m?.[k] || 0), 0);
   const total = sum('total'),
     active = sum('active'),
@@ -61,7 +62,7 @@ function snapshot(d: UsageData, index: number, showNumbers: boolean, gh: GitHubC
     levels = raw.map((x) => sqrt(x / biggest));
   const seed = levels.reduce((s, x, i) => s + (i + 1) * Math.round(53 * x), 0) % 991;
   const peak = all && months.filter((m) => m?.days).length > 1 && total > 0 ? raw.indexOf(biggest) : -1;
-  const scope = all ? '2026' : short(index).toUpperCase() + ' 2026';
+  const scope = all ? String(year) : short(index).toUpperCase() + ' ' + year;
   const range = dayText(start) + ' – ' + fullDate(cutoff);
   const badge = demoMode
     ? 'SAMPLE DATA'
@@ -105,7 +106,7 @@ function snapshot(d: UsageData, index: number, showNumbers: boolean, gh: GitHubC
       ]);
     }
     if (all && d.previous != null && !partial)
-      facts.push([brief(d.previous) + ' → ' + brief(total), 'tokens, same dates', '2025 TO 2026']);
+      facts.push([brief(d.previous) + ' → ' + brief(total), 'tokens, same dates', year - 1 + ' TO ' + year]);
   }
   if (gh) {
     if (gh.other == null)
@@ -115,10 +116,21 @@ function snapshot(d: UsageData, index: number, showNumbers: boolean, gh: GitHubC
         'GITHUB  /  ' + range.toUpperCase(),
       ]);
     else if (gh.mode === 'previous')
-      facts.push([num(gh.other) + ' → ' + num(gh.prs), 'public PRs merged', 'GITHUB  /  2025 TO 2026']);
+      facts.push([
+        num(gh.other) + ' → ' + num(gh.prs),
+        'public PRs merged',
+        'GITHUB  /  ' + (year - 1) + ' TO ' + year,
+      ]);
     else facts.push([num(gh.prs) + ' vs ' + num(gh.other), 'public PRs merged', 'GITHUB  /  ME VS A FRIEND']);
   }
+  // Monthly portraits change their keycap and colorway while keeping the
+  // identity and sound signature of this particular import.
+  const companion =
+    !all && d.companion
+      ? { ...d.companion, key: (index + 2) % 6, tone: (d.companion.tone + index + 1) % 8 }
+      : d.companion;
   return {
+    companion,
     mix,
     sessions: all ? (d.kind === 'device' ? (d.files ?? null) : demoMode ? 450 : null) : null,
     index,
@@ -480,7 +492,7 @@ function drawFilm(
   c.translate(0, (1 - ease) * 28);
   if (n === 0) {
     tag('> PRESS ANY KEY', 411, '#a0fff4', 22);
-    const prompt = 'Hello, ' + (s.all ? '2026' : short(s.index)) + '.';
+    const prompt = 'Hello, ' + (s.all ? s.scope : short(s.index)) + '.';
     heavy(
       prompt.slice(0, min(prompt.length, 1 + Math.floor(9.1 * t))) + (Math.floor(t * 4) % 2 ? '' : '_'),
       1075,

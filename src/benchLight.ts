@@ -13,6 +13,7 @@ colors[7].set(1, 0.61, 0.82);
 
 export const lighting = {
   night: { value: 0 },
+  keyTint: { value: new T.Vector3(1, 1, 1) },
   sources: { value: sources },
   tints: { value: colors },
 };
@@ -42,6 +43,7 @@ export function setExposure(
 
 const uniforms = `
   uniform float night;
+  uniform vec3 keyTint;
   uniform vec3 sources[8],tints[8];
 `;
 

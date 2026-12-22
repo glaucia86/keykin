@@ -1,0 +1,49 @@
+#setup .yearPick {order:-2;display:flex;justify-content:space-between;gap:8px;margin:0 0 14px;color:var(--text-body)}
+.yearPick #importYear {width:auto;min-height:44px;margin:0;padding:6px 12px;background:#fff;font-weight:700}
+#collection {
+  width:min(680px, calc(100vw - 2 * var(--safe-x)));
+  max-width:none;max-height:calc(100dvh - 2 * var(--safe-y));
+  padding:0 clamp(14px,3vw,28px) 22px;
+  overscroll-behavior:contain;overflow:auto;scroll-padding:60px 0 14px;
+  background:var(--surface-dialog);border:0;
+}
+#collection .modalHead {position:sticky;z-index:1;top:0;display:flex;align-items:center;justify-content:space-between;background:var(--surface-dialog);padding:6px 0}
+#collection .modalHead .tag {margin:0;letter-spacing:.06em;font-size:var(--size-caption)}
+#collection .close {position:static;width:44px;margin-right:-8px}
+#collection h2 {font-size:clamp(32px,6vw,45px);margin-bottom:16px}
+#collection p {font-size:var(--size-label);margin:10px 0;color:var(--text-body)}
+#collection button {min-height:44px;font-weight:700;white-space:normal;font-size:var(--size-label)}
+#collection :is(.solid,.outline) {height:auto;padding:8px 16px}
+#shelfView {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(8px,2vw,16px)}
+#shelfView article {min-width:0;background:#e6ebff;border-radius:17px;text-align:center;overflow:clip;padding:6px}
+#shelfView article:first-child {background:#fff0c8}
+#shelfView article :focus-visible {outline-offset:0}
+#shelfView select {margin:0;font-size:var(--size-label);padding:7px;min-height:44px;font-weight:700;border:0;background:#ffffffa8}
+#shelfView canvas {max-width:190px;width:100%;height:auto;aspect-ratio:1;display:block;margin:0 auto -6px}
+#shelfView .editionArt {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+#compareLeft[hidden]+article .editionArt {gap:clamp(8px,3vw,32px)}
+#compareLeft[hidden]+article .editionArt canvas {margin-inline:0}
+#shelfView .editionArt>div {display:grid;gap:2px;padding:5px;overflow-wrap:anywhere}
+#shelfView h3 {font:clamp(20px,4vw,25px)/1 var(--font-display);letter-spacing:-.04em}
+#shelfView b {font-size:var(--size-label);line-height:1.2}
+#shelfView small {font-size:var(--size-hint)}
+#shelfView code {font:var(--size-caption) var(--font-mono);margin-top:4px}
+#shelfView button {color:var(--action-deep);gap:4px;line-height:1.1}
+#collection .shelfActions {display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap}
+#keepsakes {display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+#keepsakes span {font-size:var(--size-caption);background:var(--surface-field);color:var(--text-muted);padding:6px 10px;border-radius:14px}
+#keepsakes .earned {background:var(--reward);font-weight:700;color:var(--text)}
+#collection .keepLocal {padding-top:10px;border-top:1px solid var(--divider);font-weight:700;min-height:50px}
+#collection .keepLocal input {height:22px;width:22px;margin:0}
+#collection #memoryMode {margin:0 0 10px}
+#collection details {margin:0;color:var(--text)}
+#collection summary {font-weight:700;padding:12px 0}
+#collection #confirmMemory {margin-top:8px;border:1px solid var(--divider);padding:12px;border-radius:10px}
+#collection #eraseMemories,#collection #applyMemory {color:var(--text-error)}
+#collection #memoryNotice {color:var(--action-deep);font-weight:700;margin-bottom:0}
+#collection #memoryNotice:empty {margin:0}
+@media(max-width:480px) {
+  #shelfView select,#shelfView button {font-size:var(--size-hint);padding-inline:3px}
+  #shelfView small {font-size:var(--size-caption)}
+  #collection .shelfActions {gap:6px 14px}
+}
