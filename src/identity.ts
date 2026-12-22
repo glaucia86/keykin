@@ -447,7 +447,36 @@ function playEdition(e: Edition) {
   selectedHandle = null;
   replaceData({ kind: 'pocket', pocket: e.kin, editionId: e.edition });
 }
+// Drop old canvas pixels and closures as well as the visible labels. The
+// second column may disappear when a backup replaces the entire collection.
+function clearShelfViews() {
+  for (const menu of [$('leftEdition'), $('rightEdition')]) {
+    menu.replaceChildren();
+    menu.onchange = null;
+  }
+  for (const canvas of [$('leftToy'), $('rightToy')])
+    canvasContext(canvas).clearRect(0, 0, canvas.width, canvas.height);
+  for (const button of [
+    $('leftPassport'),
+    $('rightPassport'),
+    $('visitEdition'),
+    $('reopenBox'),
+    $('saveAppearance'),
+  ])
+    button.onclick = null;
+  for (const id of [
+    'leftSpecs',
+    'rightSpecs',
+    'keepsakes',
+    'shelfTag',
+    'shelfHint',
+    'memoryQuestion',
+  ] as const)
+    $(id).replaceChildren();
+  say('shelfTitle', 'My collection.');
+}
 function renderShelf() {
+  clearShelfViews();
   const entries = collection.editions.length ? collection.editions : [currentEdition()];
   const single = entries.length === 1;
   const personal = !!collection.editions.length;
@@ -544,9 +573,9 @@ function renderShelf() {
       }
     }
     menu.onchange = show;
-    if (side === 'right' || !single) show();
+    show();
   }
-  fill('left');
+  if (!single) fill('left');
   fill('right');
   for (const id of ['leftPassport', 'rightPassport', 'evolution', 'reopenBox'] as const)
     $(id).disabled = noGpu;
@@ -564,6 +593,7 @@ async function setupIdentity() {
     transferVersion++;
     $('applyMemory').onclick = null;
     $('confirmMemory').hidden = true;
+    say('memoryQuestion', '');
     $('memoryFile').value = $('appearanceFile').value = '';
   }
   function confirmTransfer(prompt: string, action: () => void) {
@@ -697,7 +727,15 @@ async function setupIdentity() {
       toggle.disabled = false;
     }
   };
-  panel.addEventListener('close', cancelTransfer, { signal: pageLife.signal });
+  panel.addEventListener(
+    'close',
+    () => {
+      if (panel.open) return;
+      cancelTransfer();
+      clearShelfViews();
+    },
+    { signal: pageLife.signal },
+  );
   document.querySelectorAll<HTMLButtonElement>('[data-memory]').forEach(
     (button) =>
       (button.onclick = () => {

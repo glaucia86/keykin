@@ -148,6 +148,8 @@ test('reimport, 2027 shelf, opt-in persistence and separate private/public files
   await page.locator('#eraseMemories').click();
   await page.locator('#applyMemory').click();
   await expect(page.locator('#memoryNotice')).toContainText('Memories erased');
+  await expect(page.locator('#leftSpecs')).toBeEmpty();
+  await expect(page.locator('#collection')).not.toContainText(first.serial);
   await page.reload();
   await expect(page.locator('#edition')).toContainText('SAMPLE');
   expect(await page.evaluate(() => localStorage.getItem('keykin.collection.v1'))).toBeNull();
@@ -216,12 +218,10 @@ test('four independent keepsakes, week reunion and seven activity profiles', asy
     if (test.info().project.name.includes('chromium')) {
       await shelf(page);
       await expect(page.locator('#keepsakes .earned')).toHaveCount(4);
-      await test
-        .info()
-        .attach('Four keepsakes', {
-          body: await page.screenshot({ scale: 'css', caret: 'initial' }),
-          contentType: 'image/png',
-        });
+      await test.info().attach('Four keepsakes', {
+        body: await page.screenshot({ scale: 'css', caret: 'initial' }),
+        contentType: 'image/png',
+      });
     }
   }
   expect(types).toEqual([
