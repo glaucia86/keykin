@@ -1,0 +1,30 @@
+{
+  "id": "/keykin/",
+  "name": "Keykin",
+  "short_name": "Keykin",
+  "lang": "en",
+  "description": "Turn your Codex token history into a 3D companion and a short film on your device.",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fbfaf5",
+  "theme_color": "#fbfaf5",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
