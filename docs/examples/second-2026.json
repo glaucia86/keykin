@@ -1,0 +1,10 @@
+{
+  "dailyUsageBuckets": [
+    { "startDate": "2026-01-05", "tokens": 240 },
+    { "startDate": "2026-01-19", "tokens": 110 },
+    { "startDate": "2026-02-21", "tokens": 130 },
+    { "startDate": "2026-02-22", "tokens": 110 },
+    { "startDate": "2026-02-28", "tokens": 150 },
+    { "startDate": "2026-03-01", "tokens": 60 }
+  ]
+}

@@ -1,4 +1,6 @@
-# Browser verification
+# Browser verification · previous release
+
+For the current implementation, see [the acceptance matrix](vivo.md) and [the new browser results](revisao.md). The following observations predate the service worker.
 
 All 30 cases passed in a local run of the [Playwright suite](../test/journeys.spec.mts) using the packaged site under `/keykin/`. Two Firefox cases verified the static experience because WebGL 2 was unavailable. No cases were skipped or retried.
 
