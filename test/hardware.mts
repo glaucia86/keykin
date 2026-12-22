@@ -80,6 +80,7 @@ function fixture(online = true, respond?: (signal: AbortSignal) => Promise<Respo
     'use strict';
     let changed = false;
     const pageLife = new AbortController();
+    function glassChanged() {}
     function setupImpacts() {}
     function setupLoupe() {}
     function setIcon() {}
@@ -142,7 +143,7 @@ test('the LCD counts attempted public requests, recovers on errors and omits ide
   assert.equal(traffic.hidden, true);
   const first = lookup();
   assert.match(traffic.textContent, /IN PROGRESS/);
-  assert.equal(air.disabled, true);
+  assert.equal(air.disabled, false);
   await assert.rejects(first, /Unable to reach GitHub/);
   assert.equal(air.disabled, false);
   assert.match(traffic.textContent, /1 PUBLIC REQUEST/);
@@ -222,4 +223,20 @@ test('sound effects allocate audio only on opt-in and release it on mute', () =>
   assert.equal(audio.closed, 1);
   air.onclick();
   assert.equal(audio.opened, 1);
+});
+
+test('closing the dome cancels a live public request before any animation, without retry', async () => {
+  let inFlight: AbortSignal | undefined;
+  const {air,lookup,attempts}=fixture(true, async (signal) => {
+    inFlight=signal;
+    return new Promise<Response>((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
+  });
+  const result=lookup();
+  assert.equal(air.disabled,false);
+  air.onclick();
+  assert.ok(inFlight?.aborted);
+  await assert.rejects(result);
+  await assert.rejects(lookup(),/blocked/);
+  air.onclick();
+  assert.equal(attempts(),1);
 });
