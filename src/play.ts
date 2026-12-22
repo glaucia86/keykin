@@ -14,7 +14,7 @@ let targetX = 0,
   targetY = 0;
 let guest: Kin | null = null;
 function kin(): Kin {
-  return landing() ? crew[pal] : traits(s, light);
+  return landing() ? homeCompanion() : traits(s, light);
 }
 function impact(kind: KinImpact['kind'], beat = 0, x = 0.5, y = 0.44) {
   bg.canvas.dispatchEvent(
@@ -30,7 +30,10 @@ function activity() {
   idleTapped = false;
 }
 
-function perform(mode: number) {
+function perform(mode: number,user=true) {
+  endAct();
+  heldStill();
+  if(user)rememberKin(['','boop','spin','dance'][mode]);
   activity();
   crewSwap = null;
   command = mode;
@@ -54,6 +57,7 @@ function motion() {
 // One pending frame at most. The figure moves between home and the studio,
 // while imports and pairing have their own independently visible canvases.
 let refreshStage = () => {};
+let activateStage = () => {};
 function setupStageLoop() {
   const { signal } = pageLife;
   const figure = bg.canvas,
@@ -61,7 +65,7 @@ function setupStageLoop() {
     duet = $('duet');
   const visible = new Set<Element>();
   let parked = false;
-  let activated = !landing();
+  let activated = !landing() || !reduceMotion.matches;
   let active: HTMLCanvasElement | null = null;
   let frame: number | undefined;
   function surface() {
@@ -69,11 +73,12 @@ function setupStageLoop() {
     const modal = document.querySelector('dialog[open]');
     if (modal === $('setup') && scanning && visible.has(scan)) return scan;
     if (modal === $('pairing') && guest && pairAge < 3200 && visible.has(duet)) return duet;
-    return !modal && activated && inView ? figure : null;
+    return !modal && activated && (inView || isRoaming()) ? figure : null;
   }
   function tick(now: number) {
     frame = undefined;
     if (!active) return;
+    if(active===figure&&!inView&&!isRoaming())return refreshStage();
     if (!lastDraw) lastDraw = domeTime = now;
     const elapsed = min(200, max(0, now - lastDraw));
     lastDraw = now;
@@ -96,6 +101,7 @@ function setupStageLoop() {
     frame = undefined;
     lastDraw = 0;
     if (active === figure) {
+      resetTrip();
       $('loupe').hidden = true;
       figure.dispatchEvent(new Event('kin:pause'));
     }
@@ -105,12 +111,13 @@ function setupStageLoop() {
     if (active) frame = requestAnimationFrame(tick);
   };
 
-  // Keep the landing poster until someone interacts with the toy. Scans and
+  // Reduced motion keeps the poster until interaction or identity restoration. Scans and
   // modal players run independently, and visiting the studio wakes it for good.
   function activate() {
     activated = true;
     refreshStage();
   }
+  activateStage=activate;
   if (!activated) {
     const first = { capture: true, passive: true, once: true, signal };
     $('stage').addEventListener('pointermove', activate, first);
@@ -170,12 +177,14 @@ function setupStageLoop() {
   );
 }
 
+let slowFrames = 0;
 function animate(now: number, elapsed: number) {
+  slowFrames=min(8,max(0,slowFrames+(elapsed>85?1:elapsed<32?-.04:0)));
+  if (!frozen || command || crewSwap) artTime += elapsed * 0.001;
   const dome = advanceDome(now);
   const studio = !landing() && !scanning;
   const exploded = studio ? explodedView.advance(elapsed) : 0;
-  const night = studio ? benchLamp.advance(elapsed) : 0;
-  if (!frozen || command || crewSwap) artTime += elapsed * 0.001;
+  const night = inspecting() ? .72 : studio ? benchLamp.advance(elapsed) : (roomHour>=20||roomHour<5)?.42:0;
 
   // A single exposure drives all the joints, including an action that
   // began between two frames. Orbit, the lens and the dome are continuous.
@@ -189,7 +198,7 @@ function animate(now: number, elapsed: number) {
   const context = scanning ? canvasContext($('scanToy')) : bg,
     f = context.canvas,
     box = f.getBoundingClientRect();
-  const size = scanning ? 420 : min(1050, Math.round(box.width * Math.min(window.devicePixelRatio || 1, 2)));
+  const size = scanning ? 420 : min(slowFrames>=6?424:840, Math.round(box.width * Math.min(window.devicePixelRatio || 1, 1.6)));
   if (size < 4) return;
   const k = crewSwap && swap !== undefined && swap < 0.33 ? crewSwap.from : kin();
   if (!next) {
@@ -210,7 +219,7 @@ function animate(now: number, elapsed: number) {
     !frozen &&
     !reduceMotion.matches &&
     !scanning &&
-    !exploded &&
+    !exploded && !airLocked && !scene.act && !focused &&
     !drag &&
     document.hasFocus() &&
     box.bottom > 0 &&
@@ -224,7 +233,10 @@ function animate(now: number, elapsed: number) {
     const annotate = exploded > 0.5;
     if (!annotate) $('callouts').hidden = true;
     if (!graphicsReady()) return;
+    const opt:KinViewOptions = scanning?{}:liveFrame(k);
     const out = kinView(k, {
+      ...opt,
+      ...(!scanning?scanOptions():{}),
       w: size,
       h: size,
       t,
@@ -253,6 +265,11 @@ function animate(now: number, elapsed: number) {
     });
     context.clearRect(0, 0, size, size);
     context.drawImage(out, 0, 0);
+    if(!scanning){
+      dressBench(opt,t,age,box);
+      drawProps(context,opt);
+      fly(f,box,opt.act??'',opt.actAge??0);
+    }
     if (!scanning && inspecting()) {
       lensDirty = true;
       drawLoupe(k, box);
@@ -265,7 +282,7 @@ function animate(now: number, elapsed: number) {
       if (beat !== lastBeat) {
         lastBeat = beat;
         impact('dance', beat);
-        if (beat) tactileSynth.dance(k, beat);
+
       }
     }
     if (swap !== undefined && swap >= 1.6) crewSwap = null;
@@ -323,6 +340,9 @@ function artHandlers() {
   const { signal } = pageLife;
   const f = $('figure3d');
   const releaseDrag = () => {
+    clearTimeout(longPress);
+    if(carried)dropKin();
+    glassTouch=undefined;
     drag = null;
     f.classList.remove('dragging');
   };
@@ -336,6 +356,7 @@ function artHandlers() {
     if (lost) {
       releaseDrag();
       resetLens();
+      resetTrip();
       // Stop the separate RAF loops and discard any incomplete previews.
       for (const id of ['rush', 'player', 'album', 'twins', 'pairing'] as const) $(id).close();
       if (!rendering) $('export').close();
@@ -353,6 +374,8 @@ function artHandlers() {
     'change',
     (e) => {
       frozen = e.matches;
+      endAct(); heldStill();
+      document.body.classList.toggle('stillWorld',frozen);
       targetX = targetY = pointerX = pointerY = 0;
       crewSwap = null;
       command = 0;
@@ -366,7 +389,7 @@ function artHandlers() {
     (e) => {
       if (!inView || noGpu) return;
       activity();
-      if (e.pointerType === 'touch' || frozen || reduceMotion.matches) return;
+      if (e.pointerType === 'touch' || frozen || reduceMotion.matches || (airLocked&&e.target===f)) return;
       targetX = 2 * clamp01(e.clientX / innerWidth) - 1;
       targetY = 1 - 2 * clamp01(e.clientY / innerHeight);
     },
@@ -426,8 +449,16 @@ function artHandlers() {
       return;
     }
     drag = { x: e.clientX, y: e.clientY, az, el, moved: false };
+    if(!airLocked&&!frozen&&!reduceMotion.matches)longPress=window.setTimeout(()=>{
+      if(!drag||drag.moved||airLocked||inspecting())return;
+      carried={x:0,y:-25};drag.moved=true;
+      f.classList.add('dragging');pocketAction('lift');
+    },260);
   };
   f.onpointermove = (e) => {
+    if(airLocked&&!frozen&&!inspecting()&&e.pointerType!=='touch'){
+      const point=canvasSpot(e);targetX=(point.x-.5)*2;targetY=(.5-point.y)*2;
+    }
     if (!drag || !e.isPrimary || inspecting()) return;
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
@@ -436,6 +467,8 @@ function artHandlers() {
       drag.moved = true;
       f.classList.add('dragging');
     }
+    if (airLocked){glassTouch=canvasSpot(e);changed=true;return}
+    if(carried){carried={x:dx,y:dy-25};changed=true;return}
     az = drag.az + dx * 0.009;
     el = min(0.47, max(-0.44, drag.el - dy * 0.005));
     changed = true;
@@ -443,8 +476,11 @@ function artHandlers() {
   f.onpointerup = (e) => {
     if (!e.isPrimary) return;
     if (drag && !drag.moved && !inspecting()) {
-      tactileSynth.thock();
-      perform(1);
+      const point=canvasSpot(e);
+      if(airLocked)knock(point);
+      else if(point.y<.44 && !frozen)pocketAction('pet');
+      else if(point.y>.52&&point.y<.75&&!frozen)pocketAction('tickle');
+      else {tactileSynth.thock(); perform(1)}
     }
     releaseDrag();
   };
@@ -457,7 +493,7 @@ function artHandlers() {
       if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented || noGpu) return;
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (!e.repeat) perform(1);
+        if (!e.repeat) airLocked?knock({x:.5,y:.47}):perform(1);
       }
       if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
@@ -469,6 +505,9 @@ function artHandlers() {
   );
   $('pause').onclick = () => {
     frozen = !frozen;
+    endAct();heldStill();
+    document.body.classList.toggle('stillWorld',frozen);
+    if(frozen)tactileSynth.silence('music','voice','ambient','control');
     if (frozen) {
       command = 0;
       since = -90;
@@ -580,7 +619,7 @@ function artHandlers() {
   );
   $('saveAlbum').onclick = () =>
     $('sheet').toBlob((b) => {
-      if (b) download(b, (landing() || isSample ? 'sample-' : '') + 'keykin-2026-yearbook.png');
+      if (b) download(b, (landing() || isSample ? 'sample-' : '') + 'keykin-'+(landing()?'2026':s.start.slice(0,4))+'-yearbook.png');
     }, 'image/png');
   if (location.hash === '#yearbook')
     requestAnimationFrame(() => {
@@ -718,7 +757,7 @@ async function openAlbum() {
   c.fillStyle = blue;
   c.fillRect(0, 0, 1080, 228);
   paint('KEYKIN   /   CODEX YEARBOOK' + (sample ? '   /   SAMPLE' : ''), 48, 64, 24, paper, false, 'left');
-  paint('Class of 2026.', 43, 180, 112, paper, true, 'left', 714);
+  paint('Class of ' + data.end.slice(0,4) + '.', 43, 180, 112, paper, true, 'left', 714);
   const annual = traits(snapshot(data, -1, true, null), palette);
   circle(895, 125, 112, '#ffbf1b');
   star(782, 57, 23, paper);

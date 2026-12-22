@@ -22,6 +22,7 @@ declare global {
     actAge?: number;
     variant?: number;
     touch?: { x: number; y: number };
+    near?: number;
     balance?: number;
     bpm?: number;
     hour?: number;
@@ -1024,7 +1025,7 @@ function createStudio() {
       (look * 0.125 + 0.057 * sin(t * 1.79)) * (1 - 0.68 * split),
       roll * 0.6,
     );
-    head.position.set(0.51 * split, 1.54 + 0.7 * split, 0);
+    head.position.set(0.51 * split, 1.54 + 0.7 * split, opt.act === 'glass' && (opt.actAge ?? 0) > 1.85 ? (opt.near ?? 0)*0.28 : 0);
     top.rotation.z = p.cap;
     top.position.y = 0.88 * split - 0.133 * press;
     actor.display.position.set(-1.32 * split, -0.27 * split, 1.96 * split);
