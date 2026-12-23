@@ -3,7 +3,7 @@
   "name": "Keykin",
   "short_name": "Keykin",
   "lang": "en",
-  "description": "Turn your Codex token history into a 3D companion and a short film on your device.",
+  "description": "Track your Codex tokens, play with your 3D companion in AR and turn a month or year into an 18-second film. Your logs stay on your device.",
   "scope": "./",
   "start_url": "./",
   "display": "standalone",

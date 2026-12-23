@@ -22,7 +22,7 @@
 
 # Keykin
 
-**Your Codex year in review, starting in 2026.** Turn a year or a single month of activity into a keyboard companion you can play with, a portrait you can share and an 18-second film. Add a second character shaped by your public GitHub activity if you like.
+**Track your Codex activity throughout the year.** Explore your daily tokens with a 3D keyboard companion. Play its moves in AR or turn a month or year into a portrait and an 18-second film. You can add a second character shaped by your public GitHub activity.
 
 Start with [Boko’s fictional year](https://glaucia86.github.io/keykin/studio/) and select **Play demo**. You can explore the whole studio without signing in, installing anything or sharing a file.
 
@@ -31,7 +31,7 @@ Built by [Glaucia Lemos](#about-the-creator) · [Technology stack](#technology-s
 ## Contents
 
 1. [Why I built Keykin](#why-i-built-keykin)
-2. [From desktop to pocket](#from-desktop-to-pocket)
+2. [My usage](#my-usage) and [from desktop to pocket](#from-desktop-to-pocket)
 3. [Privacy and data handling](#privacy-and-data-handling)
 4. [Architecture](#architecture) and [technology stack](#technology-stack)
 5. [Counting tokens](#counting-tokens)
@@ -50,6 +50,17 @@ A token counter can tell me when I was active. It can’t tell me which fix matt
 So I used the numbers as material for a character. My busiest month can change the symbol on its head. The way I use tokens sets the rhythm of its dance. I can give a friend a code to meet that character and keep the exact numbers to myself.
 
 — [Glaucia Lemos](https://github.com/glaucia86), creator of Keykin
+
+## My usage
+
+Open **My usage** from Home or the Studio, or add `#usage` to the app address. The sample uses a fictional 2026. Switch between a day, the last seven days, a month, the year to date and a custom range. Select a day in **Activity** or open **View daily totals** to tell a reported zero from a missing date.
+
+1. On your computer, choose **Import data** and select your Codex `sessions` folder or paste daily totals. **Refresh** can reread a folder if the browser grants access in this tab. Keykin estimates activity from the records you provide. It cannot check your billing or remaining quota.
+2. For a phone, use **Data & privacy → Export usage summary**. Transfer the small, unencrypted JSON file privately. On the phone, choose **Import data → Open usage summary**. Keep the sessions folder on your computer. Repeat the transfer when you want new numbers.
+3. Earn a move after 1, 3, 7, 14 and 21 active days in a calendar month. Pick an unlocked move and choose **AR** for a private replay. Public links only carry the Kin Code. Try the [one-phone AR walkthrough](docs/holo-ar.md#play-on-one-phone).
+4. Use **My recap** to revisit the Studio. A transferred summary preserves calendar dates. The UTC recap needs the original sessions or a separate UTC report.
+
+Usage stays in the tab unless you enable **Save usage on this device**. This setting is separate from saving your collection. Each import replaces a single year. Keykin asks before replacing a more complete summary with fewer dates or lower figures. Earned moves stay in your collection. See [how the numbers work](docs/DATA_MODEL.md).
 
 ## From desktop to pocket
 
@@ -77,6 +88,8 @@ From the landing page, **Try sample year** opens the studio with fictional activ
 | :---: | :---: |
 | <img src="docs/images/exploded-view.png" width="255" alt="Boko with the visor, keycap, lights and USB cable detached, with callouts for the sample year"> | <img src="docs/images/holo-card.png" width="255" alt="A metallic trading card with Boko, an October keycap and the sample Kin Code"> |
 | Press **E** or tap **Exploded View**, then choose **3AM**. Turn the toy to see the callouts follow its parts. | Select **Save & share → Holo Card**. Swipe, move the pointer or use the arrow keys. Choose **Enable tilt** to use device motion where available. |
+
+On a phone, choose **Play in AR** to put your Kin on a table or floor in a compatible browser. Make it jump, spin or dance. Try **Hand gestures** to control it in the camera view, or **Show AR card** for a scannable print. See the [Holo AR guide](docs/holo-ar.md) for device requirements, camera-free 3D and private testing.
 
 The [studio guide](docs/mobile-studio.md) maps each control to its implementation and explains how to test the mobile flows.
 
@@ -108,7 +121,7 @@ All screenshots and film scenes in this guide use fictional activity.
 | Stay in the tab | The tab holds the recap and may retain a folder handle for **Refresh**. Going back to the landing page keeps the recap available. |
 | Add GitHub | A lookup sends the supplied public username, date range and filters to GitHub. GitHub sees your IP address. Opting into a photo adds profile and avatar requests. No Codex files or token totals go with them. |
 | Share a result | Check the film, portrait and caption separately. Hiding Codex numbers can leave GitHub credits visible. Use **Remove GitHub credits** to omit them. A yearbook can reveal inactive months. |
-| Clear the session | Use **Privacy → Clear recap** and **My collection → Erase memories** separately. Browser permissions, downloads, clipboard copies and posts can outlive the session. |
+| Clear the session | Clear each separately with **Data & privacy → Erase all usage**, **Privacy → Clear recap** and **My collection → Erase memories**. Browser permissions, downloads, clipboard copies and posts can outlive the session. |
 
 The LCD’s **0 BYTES SENT** describes the session reader’s network policy. Its sandbox always enforces `connect-src 'none'`, even when the switch is off. The switch adds a separate block on optional GitHub lookups. If you choose to run a lookup, a second line counts public request attempts in this tab, including failures. That counter stores no handles or URLs.
 
@@ -136,6 +149,8 @@ The main page receives your selection before the parser is isolated. Use a build
 
 ## Architecture
 
+[System diagrams](docs/ARCHITECTURE.md) · [Design decisions](docs/adr/README.md) · [Data model](docs/DATA_MODEL.md) · [Testing](docs/TESTING.md) · [Performance](docs/PERFORMANCE.md)
+
 Keykin is a static web app. The live studio and local exports use the same snapshot of your selected month or year. Your companion’s appearance and rhythm determine its six-character Kin Code. The renderer never needs your conversation transcript.
 
 [![An isolated reader summarizes local Codex activity. The resulting traits feed the live studio, Kin Code and local exports. Optional GitHub counts shape a second character.](docs/images/architecture.png)](docs/images/architecture.png)
@@ -147,7 +162,7 @@ The dashed green path starts when you request a public GitHub lookup. [`gitTwin(
 ### Where the boundary sits
 
 1. [The importer](src/import.ts) filters the file selection and passes matching files through a `MessageChannel` to a [sandboxed frame](src/isolate.html). Its temporary Web Worker runs with network connections blocked by `connect-src 'none'`.
-2. [The worker](src/reader.ts) streams JSONL, decompresses Zstandard files and skips lines larger than 96 KiB. It returns monthly totals, active-day counts, activity bands, coverage warnings and the available token breakdown. Raw messages, paths and response IDs stay out of the summary.
+2. [The worker](src/reader.ts) streams JSONL, decompresses Zstandard files and skips lines larger than 96 KiB. It can return local daily totals for the dashboard and UTC monthly totals, active-day counts, activity bands, coverage warnings and the available token breakdown for the recap. Raw messages, paths and response IDs stay out of the summary.
 3. [`snapshot()`](src/film.ts) selects a month or the year. [`traits()`](src/art.ts) uses a seeded generator so the same snapshot and palette reproduce the same character.
 4. [Three.js](src/kin.ts) draws the character. [`drawFilm()`](src/film.ts) uses Canvas 2D to compose the poster and each MP4 frame on a dedicated export canvas without recording the live studio. The [Holo Card](src/holo.ts) has its own renderer.
 
@@ -170,7 +185,7 @@ The browser generates the personal film locally with WebCodecs. [HyperFrames and
 
 I started with JavaScript to test the animation and export loop. As the project grew, the most important design question became what each part of the app was allowed to know.
 
-[TypeScript 7.1.2](package.json) checks the browser, the worker and the Node.js tests in strict mode. The [shared contracts](src/types.d.ts) describe the messages that cross the sandbox boundary. A progress message can report how many files have been scanned. Only a successful result supplies the monthly summary. The UI must distinguish a genuine zero from a missing GitHub count.
+[TypeScript 7.1.2](package.json) checks the browser, the worker and the Node.js tests in strict mode. The [shared contracts](src/types.d.ts) describe the messages that cross the sandbox boundary. A progress message can report how many files have been scanned. Only a successful result supplies usage or recap data. The UI must distinguish a genuine zero from a missing GitHub count.
 
 Types help catch mismatches during development. The parser still validates log entries and daily reports at runtime. The [worker configuration](tsconfig.worker.json) uses Web Worker APIs without the DOM. The [browser configuration](tsconfig.json) includes the DOM, and [the tests](tsconfig.tests.json) run under Node.js.
 
@@ -199,7 +214,7 @@ Adding all three readings would report 345 tokens. The [parser](src/reader.ts) p
 | Tokens per active day | The average selects one of four dance tempos. The mapping cycles, so higher usage doesn’t guarantee a faster dance. |
 | Token mix | Chest lights show the relative order of uncached input, cached input and output. Cached tokens are already part of input. Incomplete breakdowns get neutral lights. |
 
-**Coverage matters.** Imports count UTC days in the selected year through the current date. A local session is a file that contributed usage. Other devices, cloud activity, deleted logs and sessions started in a different year may be missing. Shared folders may mix accounts. Treat the result as a local estimate.
+**Coverage matters.** The dashboard groups logs by day in the importing computer’s time zone. The Studio uses UTC. Reports with dates and no time zone use UTC. A local session is a file that contributed usage. Other devices, cloud activity, deleted logs and sessions started in a different year may be missing. Shared folders may mix accounts. Treat the result as a local estimate.
 
 ## How the film is made
 

@@ -1,8 +1,11 @@
 {
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.5.0",
     "gifenc": "1.0.3",
     "gsap": "3.13.0",
     "hyperframes": "0.10.57",
+    "jsqr": "1.4.0",
+    "qrcode": "1.5.4",
     "three": "0.180.0"
   },
   "name": "keykin",
@@ -11,11 +14,13 @@
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@types/node": "22.20.8",
+    "@types/pngjs": "6.0.5",
     "@types/three": "0.180.0",
     "@types/wicg-file-system-access": "2023.10.7",
     "esbuild": "0.28.2",
     "fzstd": "0.1.1",
     "mp4-muxer": "5.2.2",
+    "pngjs": "7.0.0",
     "prettier": "3.10.3",
     "typescript": "7.1.2"
   },
@@ -27,7 +32,7 @@
     "compile": "npm run types:dom && tsc -p tsconfig.json && tsc -p tsconfig.worker.json",
     "build": "npm run compile && bash bundle.sh && python3 src/build.py",
     "build:pages": "npm run build && python3 src/pages.py",
-    "test": "npm run compile && tsc -p tsconfig.tests.json && node .build/checks/parser-test/checks.mjs && node .build/checks/test/public.mjs && node .build/checks/test/hardware.mjs && node .build/checks/test/rig.mjs && node .build/checks/test/engine.mjs && node .build/checks/test/twin.mjs && node .build/checks/audio-test/generate.mjs",
+    "test": "npm run compile && tsc -p tsconfig.tests.json && node .build/checks/parser-test/checks.mjs && node .build/checks/test/moves.mjs && node .build/checks/test/usage.mjs && node .build/checks/test/public.mjs && node .build/checks/test/hardware.mjs && node .build/checks/test/rig.mjs && node .build/checks/test/engine.mjs && node .build/checks/test/arPose.mjs && node .build/checks/test/arSpace.mjs && node .build/checks/test/arMotion.mjs && node .build/checks/test/arHands.mjs && node .build/checks/test/twin.mjs && node .build/checks/audio-test/generate.mjs",
     "format": "prettier --write \"src/*.ts\" \"test/*.mts\" \"audio-test/*.mts\" \"parser-test/*.mts\"",
     "test:e2e": "npm run build:pages && playwright test --config=test/playwright.config.mts"
   },

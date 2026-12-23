@@ -6,8 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' /*READER_HASH*/; style-src 'self'; frame-src 'self'; worker-src 'self' blob:; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com https://avatars.githubusercontent.com; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Turn your 2026 Codex token history into a 3D character, an 18-second film and a GitHub duo portrait. No account required.">
-<title>Keykin | Your year in Codex</title>
+<meta name="description" content="Track your Codex tokens, play with your 3D companion in AR and turn a month or year into an 18-second film. Your logs stay on your device.">
+<title>Keykin | Your Codex activity</title>
 <meta name="theme-color" content="#fbfaf5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Keykin">
@@ -60,7 +60,7 @@
 <h1>Meet <br><span id="first">Piko</span><span class="period">.</span></h1>
 <p id="storyText"></p>
 <div class="actions"><button class="solid" id="watch">[[filled/player-play]] <b id="watchText">Play film</b></button><button id="arcade" title="Play Key Rush"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M4 8c1-4 4-3 8-3s7-1 8 3l2 9q-1 5-7-1H9q-6 6-7 1zM6 10.5h5m-2.5-2.5v5m7-2h.1m2.3-2h.1"/></svg>Key Rush</button><button class="outline" id="save" aria-label="Save and share" title="Save and share">[[download]]<span>Save &amp; share</span></button></div>
-<div class="studioTools"><button data-lab="Signature">[[movie]] Film studio</button><button data-lab="Passport">Passport</button><button data-memory>My collection</button><button data-open="playroom">[[adjustments-horizontal]] Play settings</button></div>
+<div class="studioTools"><button data-open-usage>My usage</button><button data-lab="Signature">[[movie]] Film studio</button><button data-lab="Passport">Passport</button><button data-memory>My collection</button><button data-open="playroom">[[adjustments-horizontal]] Play settings</button></div>
 <div class="smallRow"><button id="pair">[[terminal-2]] Pair up</button><button id="yearbook">My yearbook</button><button id="duoOpen">[[brand-github]] GitHub duo</button><button id="settings">[[adjustments-horizontal]] Film settings</button><button id="startAgain" hidden>[[x]] Clear recap</button></div>
 <div id="noInstall"><div>[[lock]] Choose your Codex sessions folder or drop it here. The logs stay on this device.</div>
 <div class="fastPath"><button id="fastCopy" title="Copy the default sessions path">[[copy]] <span id="fastPath"></span></button><button data-open="setup" id="findFolder">Find my folder</button></div></div>
@@ -122,6 +122,7 @@
 <div class="tag" id="albumLabel">YEARBOOK</div>
 <canvas width="1080" height="1350" id="sheet" role="img" aria-label="Codex companions for each month with recorded tokens"></canvas>
 <p id="sheetStatus" role="status">Getting everyone together…</p>
+<button id="yearbookMoves" hidden>Replay moves</button>
 <div class="inline"><button id="saveAlbum" class="solid">[[download]] Save yearbook</button><select aria-label="Choose a character" id="monthLink"></select></div></dialog>
 <dialog id="pairing" aria-labelledby="pairingTitle"><button class="close" aria-label="Close">[[x]]</button>
 <div class="tag">PLAYDATE</div><h2 id="pairingTitle">Two of a kind.</h2>
@@ -136,6 +137,7 @@
 <p id="pairStatus" role="status"></p><div class="inline"><button id="duetSave" class="outline">[[download]] Save together</button><button id="visitor">Try a guest</button></div>
 </dialog>
 /*FORM*/
+/*USAGE*/
 <dialog id="privacy" aria-label="Privacy">
   <div class="modalHead">
     <div class="tag">[[shield-lock]] Privacy</div>
@@ -154,7 +156,7 @@
     <summary>What can Keykin read? [[chevron-down]]</summary>
     <p>Use a trusted device and build. Logs can contain private messages, paths, code and secrets. Select a <b>year</b> or <b>sessions</b>, never the entire <b>.codex</b> folder.</p>
     <p>The page can see filenames and relative paths in your selection. It passes only matching Codex rollout files to a temporary worker. The worker discards unrelated events.</p>
-    <p>The worker returns timing summaries when available, progress, errors, monthly totals, day and file counts, relative activity and coverage warnings. It includes uncached input, cached input and output totals when available.</p>
+    <p>My usage counts daily tokens in the source time zone. Recaps use UTC. The worker returns timing summaries when available, progress, errors, monthly totals, day and file counts, relative activity and coverage warnings. It includes uncached input, cached input and output totals when available.</p>
   </details>
   <details>
     <summary>How can I verify it offline? [[chevron-down]]</summary>
@@ -176,7 +178,9 @@
     <p>Returning home keeps your recap in this tab. In supported browsers, <b>Refresh</b> rereads your selected folder on request.</p>
     <p><b>Clear recap</b> releases the folder and restores the demo. You can also close this tab and revoke folder permissions in browser settings. Downloads, clipboard copies, shares and prior GitHub requests remain outside Keykin’s control.</p>
   </details>
+  <p><b>My usage</b> uses tab memory unless you choose Save usage on this device. Manage saved totals and delete usage separately from your recap and collection.</p>
   <div class="privacyActions">
+    <button class="outline" data-open-usage>My usage</button>
     <button class="solid" id="clearData" hidden>Clear recap</button>
     <button class="outline" id="reset">[[refresh]] Reset film settings</button>
   </div>
@@ -225,7 +229,9 @@
             <canvas id="holoCode" width="1" height="1"></canvas>
           </div>
         </div>
-        <div class="tiltBar">
+        <canvas id="arCard" role="img" width="1" height="1" hidden></canvas>
+        <button id="enlargeAr" aria-haspopup="dialog" hidden>[[maximize]] Enlarge card</button>
+        <div id="tiltTools" class="tiltBar">
           <span id="tiltHint" role="status"></span>
           <button id="enableTilt" aria-pressed="false" hidden>Enable tilt</button>
         </div>
@@ -234,11 +240,15 @@
   </div>
   <div class="printActions">
     <p id="exportNote"></p>
+    <button id="showArCard" aria-controls="holoPreview" hidden>[[zoom-scan]] <span id="arToggleLabel">Show AR card</span></button>
+    <a id="openAr" href="/*ROOT*/ar/" target="_blank" rel="noopener noreferrer" hidden>[[zoom-scan]] Play in AR [[arrow-up-right]]</a>
     <p id="holoNote" hidden></p>
+    <p id="arNote" hidden>On this phone, choose Play in AR. To track the card, scan its QR from paper or a second screen. Only the Kin Code and its traits are shared.</p>
     <div class="printRow"><button data-lab="Signature">[[movie]] Film studio</button>
-      <button class="solid" id="photo">[[download]] Save PNG</button>
+      <button class="solid" id="photo">[[download]] <span id="photoLabel">Save PNG</span></button>
       <button class="outline" id="share">[[share]] <span id="shareLabel">Share poster</span></button>
       <button id="exportKinLink">[[copy]] Copy Kin link</button>
+      <button id="copyArLink" aria-live="polite" hidden>[[copy]] Copy AR link</button>
       <button id="exportRush" title="Play a round to earn a Key Rush sticker">Key Rush sticker [[arrow-up-right]]</button>
     </div>
     <p id="result" role="status"></p>
@@ -255,6 +265,9 @@
   </div>
 </div>
 <p class="muted">[[lock]] Nothing is posted automatically.</p>
+</dialog>
+<dialog id="arZoom" aria-label="Enlarged AR card">
+  <button id="closeArZoom" class="close" aria-label="Close enlarged card">[[x]] Close</button>
 </dialog>
 <dialog id="player" aria-label="Keykin cinema">
 <div id="picture">

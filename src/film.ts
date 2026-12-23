@@ -153,22 +153,6 @@ function snapshot(d: UsageData, index: number, showNumbers: boolean, gh: GitHubC
     showNumbers,
   };
 }
-function letter(
-  c: CanvasRenderingContext2D,
-  t: string,
-  x: number,
-  y: number,
-  size: number,
-  font: string,
-  ink: string,
-  width = 620,
-  align: CanvasTextAlign = 'center',
-): void {
-  c.font = size + 'px ' + font + ',serif';
-  c.fillStyle = ink;
-  c.textAlign = align;
-  c.fillText(t, x, y, width);
-}
 // A deterministic camera timeline. The player, portrait and H.264 export all use it.
 const runTime = 18,
   chapters = [0, 2.5, 6, 9, 12, 14.5, 18];

@@ -1,0 +1,166 @@
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+body { margin:0; background:var(--surface); color:var(--text); font:16px/1.5 var(--font-body) }
+button,a { display:inline-flex; align-items:center; justify-content:center; gap:10px; background:none; color:inherit; font:inherit; font-weight:bold; text-decoration:none; cursor:pointer; min-height:44px; padding:0; border:0; touch-action:manipulation }
+svg { height:1.3em; width:1.3em; flex:none }
+button:enabled:hover,a:hover { color:var(--action) }
+:focus-visible { outline:var(--focus-width) solid var(--focus-ring); outline-offset:var(--focus-offset) }
+button:active { transform:translateY(2px) }
+.primary { background:var(--action); color:#fff; border-radius:var(--radius-panel); min-height:54px; padding:0 23px; box-shadow:var(--shadow-action) }
+.primary:enabled:hover { background:var(--action-hover); color:white }
+.primary:active { box-shadow:var(--shadow-pressed) }
+#welcome { max-width:1260px; margin:auto; padding:var(--safe-y) max(6vw,var(--safe-x)) 0 }
+header,.top { display:flex; align-items:center; justify-content:space-between }
+header { min-height:70px }
+header a { font:32px/1 var(--font-display); letter-spacing:-.05em }
+header svg { color:var(--action); width:36px }
+#change { font-size:var(--size-label) }
+#change svg { width:17px; color:inherit }
+main section { display:grid; grid-template-columns:1fr 1.1fr; align-items:center; min-height:calc(96svh - 90px); padding:45px 0 90px }
+#story { grid-column:1; grid-row:1 }
+.label,.code { display:flex; align-items:center; gap:14px; font:13px var(--font-mono); text-transform:uppercase; letter-spacing:1px }
+kbd { display:grid; place-items:center; font:bold 14px var(--font-mono); letter-spacing:-.08em; background:white; border:1.5px solid; border-radius:8px; box-shadow:inset 0 -3px #dededb,0 1px var(--text); padding:0 6px 3px; min-width:35px; height:32px; transform:rotate(-7deg) }
+h1 { margin:24px 0 20px -.035em; font:clamp(55px,7.2vw,104px)/.96 var(--font-display); letter-spacing:-.06em }
+h1 span { color:var(--action) }
+p { color:var(--text-body); font-size:clamp(17px,1.6vw,20px); letter-spacing:-.02em; max-width:22em; margin:0 }
+.actions { display:flex; align-items:center; flex-wrap:wrap; gap:18px clamp(18px,2.4vw,32px); margin-top:28px }
+.privacy { margin:22px 0 0; display:flex; align-items:center; gap:7px; font-size:var(--size-hint); color:var(--text-muted); max-width:none }
+.code { margin:36px 0 0; font-size:var(--size-caption); color:var(--text-muted) }
+.code strong { font:16px var(--font-mono); color:var(--text) }
+form label { display:block; margin:24px 0 6px; font-weight:bold }
+input { background:white; border:1px solid var(--divider); border-radius:var(--radius-control); padding:12px 16px; width:min(270px,100%); text-transform:uppercase; font:20px var(--font-mono); letter-spacing:2px }
+form button { display:flex; margin-top:18px }
+#problem,#invalid { color:var(--text-error); font-size:1rem; margin-top:12px }
+/* The preview portrait uses the same articulated model and the printed palette. */
+#sleeve { grid-column:2; grid-row:1; width:100%; max-width:560px; justify-self:center; aspect-ratio:1; position:relative; isolation:isolate }
+#foil { position:absolute; inset:4% 14% 4% 20%; border-radius:7% / 5%; transform:rotate(10deg); padding:1.4%; background:linear-gradient(130deg,#aaf9ff,#fefbce,#ceafff,#80fff3,#ffe1e7,#b19cff); box-shadow:inset 0 0 0 1px #1419553d,0 5px #20245a,0 26px 30px -11px #19185445 }
+#foil>div { height:100%; overflow:hidden; position:relative; border-radius:5.5% / 4%; color:white; background:linear-gradient(transparent 95%,#fff1 95%) 0 0/100% 5%,linear-gradient(90deg,transparent 95%,#fff1 95%) 0 0/7% 100%,radial-gradient(ellipse closest-side,var(--tone),#536cf2 92%,transparent 155%),linear-gradient(150deg,#111541,#3042a8,#101338) }
+#foil span,#foil b,#foil strong { position:absolute; font:clamp(8px,1vw,13px) var(--font-mono); letter-spacing:1px }
+#foil span { top:4%; left:8%; font:clamp(14px,2vw,25px) var(--font-display); letter-spacing:-.04em }
+#foil b { top:6%; right:8%; color:#c3faff }
+#foil strong { bottom:5%; right:9% }
+#foil i,#foil em { position:absolute; inset:19% 6%; border:1px solid #d6faffaa; border-radius:50% }
+#foil i { box-shadow:0 0 0 5px #fff2,inset 1px 2px 25px #dcf6ff55 }
+#foil em { inset:35% -9%; transform:rotate(-43deg) }
+#portrait { width:102%; position:absolute; top:-2%; left:-4%; filter:drop-shadow(0 14px 8px #19164e45) }
+.star { position:absolute; left:9%; top:68%; width:12%; aspect-ratio:1; background:var(--action); clip-path:polygon(50% 0,57% 36%,64% 43%,100% 50%,64% 57%,57% 64%,50% 100%,43% 64%,36% 57%,0 50%,36% 43%,43% 36%) }
+.star:last-child { left:88%; top:12%; width:9%; background:#ffb80e }
+#fallback { position:absolute; inset:35% 26%; background:var(--tone); border:4px solid #141835; box-shadow:0 8px #151422; display:grid; place-items:center; font:clamp(24px,5vw,55px) var(--font-display); color:#141835; border-radius:20% }
+#stage { position:fixed; inset:0; background:#11142b; color:white; overflow:hidden; --focus-ring:var(--reward) }
+#stage video,#scene,#model { width:100%; height:100%; position:absolute; inset:0; object-fit:cover; object-position:center }
+#scene { touch-action:none }
+.top,#controls { position:absolute; left:calc(10px + var(--safe-x)); right:calc(10px + var(--safe-x)); pointer-events:none }
+.top { top:calc(8px + var(--safe-y)) }
+#controls { bottom:calc(17px + var(--safe-y)); display:flex; flex-direction:column; align-items:center; gap:14px }
+#stage button { pointer-events:auto }
+#stage button:not(.primary),#guidance,#identity { background:#101436e8; color:white; padding:10px 16px; border-radius:var(--radius-pill); font-size:var(--size-label) }
+#identity { font:var(--size-hint) var(--font-mono) }
+#guidance { text-align:center }
+#guidance:empty { display:none }
+[data-mode=model] #stage { background:radial-gradient(#70759a21 1px,transparent 1px) 0 0/12px 12px,#eaeefa; --focus-ring:var(--action) }
+[data-mode=model] #scene { cursor:grab; inset:calc(60px + var(--safe-y)) 0 calc(122px + var(--safe-y)); height:auto }
+[data-mode=model] #scene:active { cursor:grabbing }
+[data-mode=model] #model { filter:drop-shadow(0 10px 11px #10164733) }
+[data-mode=model] #guidance { background:transparent; color:var(--text-body); padding:0 }
+@media(max-width:760px){
+  #welcome { padding-inline:max(5vw,var(--safe-x)); padding-bottom:calc(20px + var(--safe-y)) }
+  header { min-height:52px }
+  header a { font-size:26px; gap:7px }
+  header svg { width:30px }
+  main section { display:flex; flex-direction:column; min-height:0; padding:8px 0 0; gap:20px; text-align:center }
+  #sleeve { width:min(74vw,40svh,385px) }
+  #story { width:100% }
+  .label,.actions,.code,.privacy { justify-content:center }
+  h1 { font-size:clamp(42px,12.6vw,78px); margin:14px 0 }
+  .label { font-size:11px }
+  p { margin:auto; font-size:1rem; max-width:325px }
+  .code { margin-top:16px }
+  .actions { margin-top:20px; font-size:15px }
+  .primary { min-height:50px; padding:0 16px }
+  form button { margin-inline:auto }
+}
+@media(max-width:360px){ .actions { font-size:14px; gap:13px } .actions button { gap:5px } }
+@media(max-height:520px) and (orientation:landscape){
+  main section { display:grid; grid-template-columns:1.2fr 1fr; padding:10px 0; text-align:left }
+  #sleeve { width:min(75svh,39vw) }
+  .label,.actions,.code,.privacy { justify-content:start }
+  .label { display:none }
+  p { margin:0; font-size:15px }
+  h1 { font-size:44px; margin-top:0 }
+  #controls { bottom:var(--safe-y); right:var(--safe-x); left:auto }
+  [data-mode=model] #scene { inset:0 }
+  [data-mode=model] #guidance { max-width:140px }
+}
+/* The one-phone path leads. Keep the existing printed card flow separate. */
+#more { margin-top:24px; max-width:434px; border-block:1px solid var(--divider); padding:12px 0 8px }
+#gestures { font-size:16px; gap:9px }
+#gestures svg { width:23px; height:23px; color:var(--action) }
+#gestures small { padding:3px 7px; border-radius:5px; background:#e5e9ff; color:var(--action-deep); font:11px/1.2 var(--font-mono); text-transform:uppercase; letter-spacing:.03em }
+#handNote { font-size:14px; max-width:none; margin:-2px 0 8px; color:var(--text-muted) }
+#printMode { display:flex; align-items:center; gap:8px; font-size:15px }
+#start { color:var(--action); gap:5px }
+#start:enabled:hover { text-decoration:underline }
+#intro .privacy { margin-top:16px }
+#intro .code { margin-top:14px }
+#intro .actions { margin-top:24px }
+#playTouch { position:absolute; inset:0; touch-action:none; user-select:none; cursor:grab }
+#playTouch:active { cursor:grabbing }
+#stage:xr-overlay { background:transparent }
+[data-mode=space] #stage { background:transparent }
+[data-mode=space] #scene { display:none }
+#screenNote { position:absolute; left:50%; transform:translateX(-50%); top:calc(65px + var(--safe-y)); background:#101436d4; border-radius:20px; padding:6px 12px; font:12px/1.3 var(--font-mono); white-space:nowrap; pointer-events:none }
+#tricks { background:#111437df; border:1px solid #ffffff36; border-radius:24px; padding:8px 8px 11px; display:flex; gap:7px; justify-content:center; box-shadow:0 4px 16px #12194126 }
+#stage #tricks button { flex-direction:column; gap:4px; border-radius:15px; width:clamp(57px,17.2vw,82px); font-size:13px; min-height:62px; padding:5px; color:var(--text); background:var(--surface); box-shadow:0 3px #a3a4b3 }
+#stage #tricks button svg { color:var(--action); width:22px; height:22px }
+#stage #tricks button:is(#move,#how) { background:#dee5ff; color:var(--action-deep) }
+#stage #tricks button[data-active=true],#stage #tricks button:active { background:var(--reward); box-shadow:0 1px #bd8006; transform:translateY(2px) }
+#stage #tricks button[data-active=true] svg { color:var(--text) }
+#stage #tricks button:enabled:hover { outline:2px solid var(--action) }
+#guide { position:absolute; bottom:calc(120px + var(--safe-y)); left:50%; transform:translateX(-50%); width:min(345px,92vw); max-height:calc(100dvh - 210px - 2 * var(--safe-y)); overflow:auto; padding:22px 23px 16px; border-radius:var(--radius-dialog); background:var(--surface); color:var(--text); box-shadow:0 12px 44px #10143745 }
+#stage #closeGuide { background:none; color:var(--text); position:absolute; right:6px; top:10px; padding:0 14px }
+#guide h2 { margin:0 32px 8px 0; font:26px/1.1 var(--font-display); letter-spacing:-.04em }
+#guide p { font-size:14px }
+#guide dl { margin:14px 0 0; font-size:15px }
+#guide dl div { display:flex; justify-content:space-between; border-top:1px solid var(--divider); padding:7px 0 }
+#guide dd { margin:0; color:var(--action-deep); font-weight:bold }
+@media(max-width:760px){
+  #more { margin:16px auto 0; padding:6px 0 3px }
+  #intro .actions { margin-top:18px; gap:9px 19px }
+  #intro .privacy { margin-top:11px }
+  #intro .code { margin-top:10px }
+  #printMode { justify-content:center }
+  #handNote { font-size:13px; margin-bottom:2px }
+  #welcome #sleeve { width:min(68vw,34svh,340px) }
+  main section { gap:14px }
+  #story { width:100%; min-width:0 }
+  #hint { margin-inline:auto; font-size:16px }
+  #place,#cameraPlay { padding:0 16px }
+  #stage #guidance { font-size:13px; padding:8px 14px }
+}
+@media(max-width:405px){
+  #intro .actions { font-size:14px; gap:8px 13px }
+  #intro .actions button { gap:6px }
+  #place,#cameraPlay { padding:0 12px; min-height:49px }
+}
+@media(max-height:520px) and (orientation:landscape){
+  #welcome #sleeve { width:min(75svh,39vw) }
+  #intro .actions { gap:8px 14px; margin-top:12px }
+  #more { margin-top:12px }
+  #printMode { justify-content:flex-start }
+  #screenNote { top:calc(10px + var(--safe-y)); max-width:35vw; white-space:normal; text-align:center; font-size:11px }
+  :is([data-mode=overlay],[data-mode=space]) #controls { align-items:flex-end }
+  #stage #tricks button { width:auto; min-width:60px; min-height:44px; flex-direction:row; gap:5px; padding:6px 10px }
+  #guide { left:var(--safe-x); transform:none; bottom:var(--safe-y); width:min(325px,48vw); max-height:calc(100dvh - 88px) }
+}
+
+/* The private player lives below a close button in its parent dialog. */
+[data-personal] #welcome :is(header,#printMode,#inspect) {display:none}
+[data-personal] #welcome section {min-height:82svh}
+[data-personal] #myMove {min-height:44px;padding:6px 20px;font-size:var(--size-label)}
+[data-personal] #myMove[aria-pressed=true] {background:var(--reward);box-shadow:0 3px #c58500;color:var(--text)}
+[data-personal] #myMove::before {content:'▶';font-size:.85em}
+[data-personal] #myMove[aria-pressed=true]::before {content:'■'}
+@media (max-height:520px) and (orientation:landscape) {
+  [data-personal] #controls {gap:8px}
+  [data-personal] #guidance {max-width:260px}
+}

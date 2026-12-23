@@ -53,15 +53,15 @@ dialog#export {
   padding:18px 10px;
 }
 #export #mini {width:min(92%,24dvh,234px);box-shadow:0 6px 16px #16164729,0 1px 2px #17172d33}
-#export :is(#exportNote,#holoNote) {margin-bottom:var(--space-lg);color:var(--text-body)}
+#export :is(#exportNote,#holoNote,#arNote) {margin-bottom:var(--space-lg);color:var(--text-body)}
 #export #removeExportCredits {margin-top:10px;padding:8px 12px}
 .printRow,#movieOptions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#exportKinLink,#exportRush,#enableTilt {
+#exportKinLink,#copyArLink,#exportRush,#enableTilt {
   border:1px solid #21213428;
   border-radius:var(--radius-control);
   background:#fff;
 }
-#export :is(#exportKinLink,#exportRush,#enableTilt):hover {border-color:var(--action)}
+#export :is(#exportKinLink,#copyArLink,#exportRush,#enableTilt):hover {border-color:var(--action)}
 #export .manualKinLink {grid-column:1/-1;grid-row:3;min-width:0;width:100%;padding:10px}
 #export #result:not(:empty) {font-size:var(--size-hint);margin-top:var(--space-md)}
 #movieOptions {align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--divider)}
@@ -125,6 +125,47 @@ dialog#export {
   mix-blend-mode:color-dodge;
   opacity:.46;
 }
+/* A separate, flat print keeps the quiet zone clear during motion and zoom. */
+#arCard {
+  display:block;
+  width:min(94%,32dvh,270px);
+  height:auto;
+  border-radius:7% / 5%;
+  box-shadow:0 2px #605e8a,0 5px 12px #12194130;
+  image-rendering:pixelated;
+}
+#export #showArCard {
+  width:100%;
+  border-radius:var(--radius-control);
+  background:linear-gradient(105deg,#d4f7ff,#ece4ff,#ffede2);
+  border:1px solid #21213421;
+  margin-bottom:var(--space-md);
+  color:var(--action-deep);
+}
+#export #showArCard:hover {border-color:var(--action)}
+#export #enlargeAr {color:var(--action-deep)}
+#export #enlargeAr:hover {text-decoration:underline}
+dialog#arZoom {
+  max-width:none;
+  max-height:none;
+  width:min(calc(100vw - 2 * var(--safe-x)),calc((100dvh - 2 * var(--safe-y) - 54px) * 5 / 7),1080px);
+  padding:0;
+  overflow:visible;
+  background:none;
+  border:none;
+}
+#arZoom #closeArZoom {
+  position:static;
+  display:flex;
+  margin:0 auto 10px;
+  width:auto;
+  padding:0 18px;
+  background:var(--surface);
+  border-radius:var(--radius-pill);
+  font-size:var(--size-label);
+  font-weight:bold;
+}
+#arZoom #arCard {width:100%}
 .tiltBar {display:flex;align-items:center;justify-content:center;gap:10px;min-height:var(--touch-target);text-align:center}
 #tiltHint {color:var(--text-body);font-size:var(--size-caption)}
 #export #enableTilt {font-size:var(--size-hint);flex:none;padding:0 11px}
@@ -138,8 +179,9 @@ dialog#export {
   .printTray {padding:12px 10px}
   #export #mini {width:min(18dvh,163px)}
   #holoCard {width:min(78%,24dvh,225px)}
+  #arCard {width:min(90%,27dvh,230px)}
   #holoPreview {gap:7px;margin-bottom:-6px}
-  #export :is(#exportNote,#holoNote) {font-size:var(--size-hint);margin:0 0 12px}
+  #export :is(#exportNote,#holoNote,#arNote) {font-size:var(--size-hint);margin:0 0 12px}
   #export #caption {font-size:var(--size-hint)}
   #export #mp4Hint {text-align:center}
   .printRow,#movieOptions {gap:10px 8px}
@@ -159,3 +201,20 @@ dialog#export {
   #holoCard,#holoCard:active {cursor:auto}
   #holoCard .holoFace,#holoCard canvas {transform:none}
 }
+#export #openAr {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  background:var(--action);
+  color:white;
+  border-radius:var(--radius-control);
+  font-size:var(--size-label);
+  min-height:var(--touch-target);
+  font-weight:700;
+  text-decoration:none;
+  margin-bottom:var(--space-md);
+}
+#export #openAr[hidden] {display:none}
+#export #openAr:hover {background:var(--action-hover)}
+#export #openAr svg {width:18px;height:18px}

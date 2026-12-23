@@ -8,7 +8,7 @@ interface Month {
   mix?: TokenMix | null;
   expected?: number;
 }
-// Only coarse categories and distributions cross the opaque reader boundary.
+// The recap consumes coarse categories and distributions.
 interface ActivitySignals {
   period: number;
   span: number;
@@ -29,13 +29,33 @@ interface UsageData {
   uncertain?: boolean;
 }
 type StudioData = UsageData | { kind: 'pocket'; pocket: Kin; editionId?: number };
+// A missing calendar date is unknown. An explicit zero is a reported day.
+type UsageDay = { date: string; tokens: number; mix?: TokenMix | null };
+interface UsageSummary {
+  version: 1;
+  year: number;
+  timeZone: string;
+  source: 'device' | 'report' | 'transfer';
+  generatedAt: string;
+  days: UsageDay[];
+  coverage: 'partial' | 'complete' | 'unknown';
+  uncertain?: boolean;
+  skipped?: number;
+}
 type ReaderRequest = ({ files: File[]; report?: never } | { report: string; files?: never }) & {
   year?: number;
   through?: string;
+  usage?: {
+    timeZone: string;
+    generatedAt: string;
+    includeRecap?: boolean;
+    strictReportYear?: boolean;
+  };
 };
 type ReaderReply =
   | { step: number; all: number }
   | { result: UsageData }
+  | { usage: UsageSummary; recap?: UsageData }
   | { failure: 'blocked' | 'range' | 'empty' | 'report' | 'limit' };
 interface PublicActivity {
   handle: string;

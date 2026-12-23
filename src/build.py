@@ -24,17 +24,39 @@ FONTS = [
 ]
 STYLES = [
     "tokens", "style", "direct", "cinema", "kin", "home", "hardware", "rushFx",
-    "impacts", "mobile", "modal", "holo", "living", "rig", "identity", "cinemaLab",
+    "impacts", "mobile", "modal", "holo", "living", "rig", "identity", "cinemaLab", "usage",
 ]
 # Classic scripts share globals. Keep initializers in dependency order and start the app last.
 SCRIPTS = [
-    "ui", "art", "score", "film", "player", "tactileSynth", "impacts", "loupe", "hardware",
-    "play", "rush", "public", "twins", "home", "import", "bench", "kinLink", "holo", "music", "living", "pocketPlay", "identity", "cinemaLab", "app",
+    "ui", "art", "encoder", "arCode", "holoBase", "arCard", "score", "film", "player", "tactileSynth", "impacts", "loupe", "hardware",
+    "moves", "play", "rush", "public", "twins", "home", "import", "bench", "kinLink", "holo", "music", "living", "pocketPlay", "identity", "cinemaLab", "usageDomain", "usageStore", "usageCharts", "usage", "app",
 ]
 STATIC_FILES = [
     "app.css", "engine.js", "app.js", "export.js", "isolate.html", "bridge.js",
     *(filename for _, _, filename in FONTS),
 ]
+
+
+# Optional hand recognition assets are served only on request, outside the
+# offline shell. Ship the classic worker runtime only, with its original notices.
+HAND_FILES = ["gesture_recognizer.task", "LICENSE", "README.md"]
+HAND_RUNTIME = ["vision_wasm_internal.js", "vision_wasm_internal.wasm"]
+HAND_SHA256 = "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482"
+
+
+def hand_assets():
+    src = ASSETS / "gestures"
+    runtime = MODULES / "@mediapipe/tasks-vision"
+    dest = STATIC / "gestures"
+    if hashlib.sha256((src / "gesture_recognizer.task").read_bytes()).hexdigest() != HAND_SHA256:
+        raise ValueError("Unexpected MediaPipe gesture model")
+    dest.mkdir(exist_ok=True)
+    for name in HAND_FILES:
+        copyfile(src / name, dest / name)
+    for name in HAND_RUNTIME:
+        copyfile(runtime / "wasm" / name, dest / name)
+    copyfile(runtime / "NOTICE", dest / "NOTICE")
+    copyfile(BUILD / "ar/arHandWorker.js", STATIC / "arHandWorker.js")
 
 
 def read(path):
@@ -82,6 +104,14 @@ def build_assets():
     app = "\n".join(read(BUILD / f"{name}.js") for name in SCRIPTS)
     (STATIC / "app.js").write_text(minify(app), encoding="utf-8")
 
+    # The standalone viewer has no import, recap, storage, sound or game initializers.
+    viewer = "\n".join(read(BUILD / f"{name}.js") for name in ("art", "arCode", "holoBase", "moves", "ar/ar"))
+    (STATIC / "ar.js").write_text(minify(viewer), encoding="utf-8")
+    copyfile(BUILD / "ar/arDetector.js", STATIC / "arDetector.js")
+    hand_assets()
+    styles = font_faces() + read(ROOT / "tokens.css") + read(ROOT / "ar.css")
+    (STATIC / "ar.css").write_text(minify(styles, "css"), encoding="utf-8")
+
     mux = read(MODULES / "mp4-muxer/build/mp4-muxer.js")
     audio = base64.b64encode((ASSETS / "score.aac").read_bytes()).decode("ascii")
     export = read(BUILD / "gifenc.js") + "\n" + mux + "\nconst keykinAudio = " + json.dumps(audio) + ";\n"
@@ -103,6 +133,7 @@ def build(footer="", nav="", landing=False, root="./"):
     text = read(ROOT / "index.html")
     parts = {
         "FORM": read(ROOT / "import.html"),
+        "USAGE": read(ROOT / "usage.html"),
         "IDENTITY": read(ROOT / "identity.html"),
         "CINEMA": read(ROOT / "cinemaLab.html"),
         "PLAYROOM": read(ROOT / "playroom.html"),
@@ -149,7 +180,17 @@ def build(footer="", nav="", landing=False, root="./"):
     text = text.replace("/*READER_HASH*/", allowed)
     text = text.replace("/*READER_DOCUMENT*/", html.escape(source, quote=True))
     licenses = "\n".join(read(path) for path in sorted(ASSETS.glob("*.txt")))
+    licenses += "\n" + read(MODULES / "qrcode/license") + "\n" + read(MODULES / "dijkstrajs/LICENSE.md")
     return text + "\n<!--\n" + licenses.replace("--", "- -") + "\n-->\n"
+
+
+def ar_page():
+    brand = read(ROOT / "index.html").split('aria-label="Keykin home">')[1].split("</button>")[0]
+    page = read(ROOT / "ar.html").replace("/*BRAND*/", brand)
+    page = re.sub(r"\[\[([a-z0-9/-]+)\]\]", icon, page)
+    licenses = "\n".join(read(path) for path in sorted(ASSETS.glob("*.txt")))
+    licenses += "\n" + read(MODULES / "jsqr/LICENSE")
+    return page + "\n<!--\n" + licenses.replace("--", "- -") + "\n-->\n"
 
 
 def contrast_ratios():

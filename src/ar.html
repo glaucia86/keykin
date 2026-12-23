@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self'; font-src 'self'; media-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#fbfaf5">
+<title>Holo AR | Keykin</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon.png">
+<link rel="stylesheet" href="../static/ar.css">
+<script defer src="../static/engine.js"></script>
+<script defer src="../static/ar.js"></script>
+</head>
+<body>
+<main id="welcome">
+  <header>
+    <a href="../" aria-label="Keykin home">/*BRAND*/</a>
+    <button id="change" hidden>Change Kin [[refresh]]</button>
+  </header>
+  <section>
+    <div id="sleeve" aria-hidden="true">
+      <div id="foil"><div><span>keykin</span><b>HOLO / AR</b><i></i><em></em><strong id="hue"></strong></div></div>
+      <canvas id="portrait" width="880" height="880"></canvas>
+      <div id="fallback" hidden></div>
+      <div class="star"></div><div class="star"></div>
+    </div>
+    <div id="story">
+      <div class="label"><kbd id="symbol">&gt;_</kbd> Holo AR</div>
+      <div id="intro" hidden>
+        <h1>Meet <span id="name"></span>.</h1>
+        <p id="hint"></p>
+        <p role="alert" id="problem" hidden></p>
+        <div class="actions">
+          <button class="primary" id="place" hidden>[[zoom-scan]] Place in my space</button>
+          <button class="primary" id="cameraPlay" hidden>[[video]] Play on camera</button>
+          <button class="primary" id="retry" hidden>[[refresh]] Try again</button>
+          <button id="inspect"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>View in 3D</button>
+        </div>
+        <div id="more">
+          <button id="gestures" aria-describedby="handNote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13V6a1.5 1.5 0 0 1 3 0v5-7.5a1.5 1.5 0 0 1 3 0V11 5a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-12.5 4.3L2.8 14a1.65 1.65 0 0 1 2.4-2.2L7 13Z"/></svg>Hand gestures <small aria-hidden="true">Beta</small></button>
+          <p id="handNote">Use one hand in front of the rear camera. Screen mode only.</p>
+          <div id="printMode"><span>Have a QR card?</span><button id="start">Start camera [[arrow-right]]</button></div>
+        </div>
+        <p class="privacy">[[lock]] Camera frames stay on this device.</p>
+        <div class="code">Kin Code <strong id="code"></strong></div>
+      </div>
+      <form id="entry" hidden>
+        <h1>Find your <span>Kin</span>.</h1>
+        <p>Enter your six-character Kin Code. No card needed.</p>
+        <label for="input">Kin Code</label>
+        <input id="input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABR-MSA" maxlength="7" required>
+        <p id="invalid" role="alert" hidden>Check your Kin Code and try again.</p>
+        <button class="primary" type="submit">Open Kin [[arrow-right]]</button>
+      </form>
+    </div>
+  </section>
+</main>
+<section id="stage" aria-label="Holo AR" hidden>
+  <video playsinline muted></video>
+  <div id="scene"></div>
+  <div id="playTouch" hidden></div>
+  <div class="top">
+    <button id="exit">[[x]] Exit</button>
+    <span id="identity"></span>
+  </div>
+  <div id="screenNote" hidden>Screen mode · Follows your phone</div>
+  <div id="controls">
+    <p id="guidance" role="status"></p>
+    <button class="primary" id="drop" hidden>[[zoom-scan]] Place here</button>
+    <button class="primary" id="myMove" hidden></button>
+    <div id="tricks" role="group" aria-label="Play with your Kin" hidden>
+      <button id="dance">[[music]] Dance</button>
+      <button id="jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17V3M6 9l6-6 6 6M5 19q7 3 14 0"/></svg>Jump</button>
+      <button id="spin">[[refresh]] Spin</button>
+      <button id="move" hidden>[[zoom-scan]] Move</button>
+      <button id="how" aria-expanded="false" aria-controls="guide" hidden>[[info-circle]] Help</button>
+    </div>
+    <button class="primary" id="release" hidden></button>
+    <button id="again" hidden>[[refresh]] Replay</button>
+  </div>
+  <aside id="guide" aria-label="Hand gestures" hidden>
+    <button id="closeGuide" aria-label="Close help">[[x]]</button>
+    <h2>Hand gestures</h2>
+    <p>Hold one hand in front of the rear camera. Relax it between moves.</p>
+    <dl>
+      <div><dt>Open palm</dt><dd>Wave</dd></div>
+      <div><dt>Peace sign</dt><dd>Dance</dd></div>
+      <div><dt>Point up</dt><dd>Jump</dd></div>
+      <div><dt>Thumbs up</dt><dd>Spin</dd></div>
+      <div><dt>Closed fist</dt><dd>Stop</dd></div>
+      <div><dt>Pinch &amp; drag</dt><dd>Move</dd></div>
+    </dl>
+  </aside>
+</section>
+</body>
+</html>

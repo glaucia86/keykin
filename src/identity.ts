@@ -1,4 +1,5 @@
-// Version 1. The collection contains derived traits, melodies and play memories.
+// Version 2 adds earned movement levels to the private collection.
+// Keep the original storage key to upgrade existing v1 collections in place.
 // Neither the worker result nor the recap snapshot is ever serialized.
 const eyeNames = ['Pearl', 'Honey', 'Lagoon', 'Rose', 'Moonstone'];
 const vocations = [
@@ -37,19 +38,55 @@ interface Bond {
 }
 interface Collection {
   kind: 'keykin.private';
-  version: 1;
+  version: 2;
+  moves: Record<string, number>;
   current: number;
   editions: Edition[];
   bonds: Record<string, Bond>;
 }
 function newCollection(): Collection {
-  return { kind: 'keykin.private', version: 1, current: 0, editions: [], bonds: {} };
+  return { kind: 'keykin.private', version: 2, moves: {}, current: 0, editions: [], bonds: {} };
 }
 let collection = newCollection();
 let keepCollection = false;
 // A public link is consumed before the async boot sequence restores storage.
 // Opening a guest must never overwrite an existing tab's unsaved collection.
 let memoryReady = false;
+const pendingMoves: Record<string, number> = {};
+
+function unlockedMoves(year: number, month: number) {
+  const key = year + '-' + zero(month);
+  return Math.max(collection.moves[key] ?? 0, pendingMoves[key] ?? 0);
+}
+
+// Earn from active dates only. A shorter or corrected report can change the
+// dashboard without taking a move away or rewriting an existing edition.
+function earnMoves(year: number, month: number, activeDays: number) {
+  if (
+    !memoryInt(year, 2026, 2099) ||
+    !memoryInt(month, 1, 12) ||
+    !memoryInt(activeDays, 0, countDays(month, year))
+  )
+    return;
+  const level = moveMilestones.filter((days) => days <= activeDays).length;
+  if (level <= unlockedMoves(year, month)) return;
+  const key = year + '-' + zero(month);
+  // Usage storage and collection storage may restore in either order.
+  if (!memoryReady) {
+    pendingMoves[key] = level;
+    return;
+  }
+  collection.moves[key] = level;
+  persistCollection();
+}
+
+function finishMemoryLoad() {
+  memoryReady = true;
+  for (const [key, level] of Object.entries(pendingMoves)) {
+    collection.moves[key] = Math.max(collection.moves[key] ?? 0, level);
+    delete pendingMoves[key];
+  }
+}
 
 function archetypeFor(signals: ActivitySignals, active: number): string {
   if (signals.span === 3) return 'Deep Diver';
@@ -164,6 +201,9 @@ function currentEdition(): Edition {
     landing() ||
     isSample ||
     crew.some((member) => member === k || (D.kind === 'pocket' && member === D.pocket));
+  return guestEdition(k, demo);
+}
+function guestEdition(k: Kin, demo: boolean): Edition {
   return {
     kin: k,
     serial: (demo ? 'DEMO-' : 'KIN-') + kinCode(k).replace('-', ''),
@@ -272,9 +312,13 @@ function unpackCollection(text: string): Collection {
   if (text.length > 4_000_000) throw invalid;
   const b: unknown = JSON.parse(text);
   if (
-    !memoryRecord(b, 'kind version current editions bonds') ||
+    !memoryRecord(b) ||
     b.kind !== 'keykin.private' ||
-    b.version !== 1 ||
+    (b.version !== 1 && b.version !== 2) ||
+    !memoryRecord(
+      b,
+      b.version === 1 ? 'kind version current editions bonds' : 'kind version current editions bonds moves',
+    ) ||
     !Array.isArray(b.editions) ||
     !memoryInt(b.current, Number(b.editions.length > 0), b.editions.length) ||
     !memoryRecord(b.bonds)
@@ -282,6 +326,17 @@ function unpackCollection(text: string): Collection {
     throw invalid;
   const draft = newCollection();
   draft.current = b.current;
+  if (b.version === 2) {
+    if (!memoryRecord(b.moves)) throw invalid;
+    for (const [month, level] of Object.entries(b.moves)) {
+      if (
+        !/^20(?:2[6-9]|[3-9]\d)-(?:0[1-9]|1[0-2])$/.test(month) ||
+        !memoryInt(level, 1, moveMilestones.length)
+      )
+        throw invalid;
+      draft.moves[month] = level;
+    }
+  }
   const known = new Set<string>();
   for (const row of b.editions as unknown[]) {
     if (
@@ -416,6 +471,7 @@ async function eraseMemories() {
   const clear = keepCollection;
   keepCollection = false;
   collection = newCollection();
+  for (const key of Object.keys(pendingMoves)) delete pendingMoves[key];
   crew.forEach((k) => delete k.badges);
   $('rememberHere').checked = false;
   try {
@@ -438,11 +494,12 @@ function memoryStatus() {
     'memoryMode',
     keepCollection
       ? 'Your collection is saved in IndexedDB in this browser. Turn this off to remove the saved copy and keep playing in this tab.'
-      : 'This tab only. Saving here keeps traits, editions, play counts and visit dates in this browser. Session files and recap totals are never saved.',
+      : 'This tab only. Saving your collection keeps traits, editions, unlocked months and moves, play counts and visit dates. Your usage totals have a separate setting.',
   );
 }
 function playEdition(e: Edition) {
   $('collection').close();
+  if ($('usageDesk').open) usageDesk.leave();
   if (ownedEdition()?.edition === e.edition && !landing()) return;
   selectedHandle = null;
   replaceData({ kind: 'pocket', pocket: e.kin, editionId: e.edition });
@@ -450,6 +507,8 @@ function playEdition(e: Edition) {
 // Drop old canvas pixels and closures as well as the visible labels. The
 // second column may disappear when a backup replaces the entire collection.
 function clearShelfViews() {
+  stopMovePreview?.();
+  stopMovePreview = undefined;
   for (const menu of [$('leftEdition'), $('rightEdition')]) {
     menu.replaceChildren();
     menu.onchange = null;
@@ -475,18 +534,22 @@ function clearShelfViews() {
     $(id).replaceChildren();
   say('shelfTitle', 'My collection.');
 }
-function renderShelf() {
+function renderShelf(preferredYear?: number, preferredMonth?: number) {
   clearShelfViews();
-  const entries = collection.editions.length ? collection.editions : [currentEdition()];
-  const single = entries.length === 1;
   const personal = !!collection.editions.length;
+  // A compact usage transfer unlocks moves without creating an edition.
+  // Use the dashboard's Kin here even if a visitor is open in the Studio.
+  const entries = personal
+    ? collection.editions
+    : [preferredYear ? guestEdition(crew[0], true) : currentEdition()];
+  const single = entries.length === 1;
   const active = latestEdition() ?? entries[0];
   say('shelfTag', (personal ? 'Private' : active.demo ? 'Demo' : 'Kin Code') + ' / ' + active.serial);
   say('shelfTitle', personal ? active.kin.name + '’s editions.' : 'My collection.');
   $('compareLeft').hidden = single;
   $('evolution').hidden = single;
   $('visitEdition').hidden = !personal;
-  const badgeMask = collection.bonds[personal ? 'owner' : bondKey()]?.badges ?? 0;
+  const badgeMask = collection.bonds[personal ? 'owner' : 'guest-' + active.kin.nameId]?.badges ?? 0;
   const achievements = ['Week 1 · Stud', 'Day 30 · Cuff', '100 plays · Star', 'Birthday · Hat'];
   $('keepsakes').replaceChildren(
     ...achievements.map((name, i) => {
@@ -566,7 +629,9 @@ function renderShelf() {
         say(
           'shelfHint',
           !personal
-            ? 'Import your activity to start an edition history.'
+            ? preferredYear
+              ? 'Moves work without an edition. Open My recap with your full activity to create one.'
+              : 'Import your activity to start an edition history.'
             : (single
                 ? 'Update with a different activity profile to unlock Evolution Replay. '
                 : 'Compare any two editions. ') +
@@ -583,7 +648,21 @@ function renderShelf() {
   fill('right');
   for (const id of ['leftPassport', 'rightPassport', 'evolution', 'reopenBox'] as const)
     $(id).disabled = noGpu;
+  renderMoves(active.kin, preferredYear, preferredMonth);
   memoryStatus();
+}
+
+function openCollection(preferredYear?: number, preferredMonth?: number) {
+  $('transfer').open = false;
+  say('memoryNotice', '');
+  renderShelf(preferredYear, preferredMonth);
+  const panel = $('collection');
+  openDialog(panel);
+  panel.scrollTop = 0;
+  if (preferredYear && !$('moveShelf').hidden) {
+    $('moveMonth').focus({ preventScroll: true });
+    $('moveShelf').scrollIntoView({ block: 'nearest' });
+  }
 }
 
 function saveJson(text: string, filename: string) {
@@ -653,6 +732,7 @@ async function setupIdentity() {
         const character = decodeKin(payload.code);
         if (!character) throw Error();
         panel.close();
+        if ($('usageDesk').open) usageDesk.leave();
         selectedHandle = null;
         replaceData({ kind: 'pocket', pocket: character });
         return;
@@ -669,6 +749,7 @@ async function setupIdentity() {
           selectHomeKin();
           if (owner) replaceData({ kind: 'pocket', pocket: owner.kin, editionId: owner.edition });
           else replaceData(demo());
+          usageDesk.collectionChanged();
           renderShelf();
           notice('Backup restored. Your collection is ready.');
         },
@@ -687,12 +768,13 @@ async function setupIdentity() {
   $('eraseMemories').onclick = () => {
     cancelTransfer();
     confirmTransfer(
-      'Permanently erase this collection and all play memories from this browser? Your current recap will close.',
+      'Erase this collection, monthly moves and all play memories? Your current recap will close. Usage is separate. Reopening My usage can unlock moves again from any remaining summaries.',
       async () => {
         panel.inert = true;
         const erased = await eraseMemories();
         selectedHandle = null;
         if (!landing() || D.kind !== 'demo') replaceData(demo(), false);
+        usageDesk.collectionChanged();
         panel.inert = false;
         renderShelf();
         notice(
@@ -740,16 +822,9 @@ async function setupIdentity() {
     },
     { signal: pageLife.signal },
   );
-  document.querySelectorAll<HTMLButtonElement>('[data-memory]').forEach(
-    (button) =>
-      (button.onclick = () => {
-        $('transfer').open = false;
-        say('memoryNotice', '');
-        renderShelf();
-        openDialog(panel);
-        panel.scrollTop = 0;
-      }),
-  );
+  document
+    .querySelectorAll<HTMLButtonElement>('[data-memory]')
+    .forEach((button) => (button.onclick = () => openCollection()));
   window.addEventListener(
     'storage',
     (event) => {
@@ -766,7 +841,7 @@ async function setupIdentity() {
     const text = stored ? await memoryDB('read') : sessionStorage.getItem(memoryKey);
     if (pageLife.signal.aborted) return;
     if (D !== source) {
-      memoryReady = true;
+      finishMemoryLoad();
       visitKin();
       return;
     }
@@ -775,7 +850,7 @@ async function setupIdentity() {
   } catch {
     announce('Could not restore memory in this browser. This visit will use tab memory.');
   }
-  memoryReady = true;
+  finishMemoryLoad();
   const owner = latestEdition();
   if (owner) {
     selectHomeKin();
@@ -785,4 +860,195 @@ async function setupIdentity() {
     }
   }
   visitKin();
+}
+
+// A private AR session gets one selected move, never a reference to the
+// collection. Its URL remains a public Kin link. A reload drops the move.
+function playMoveInAR(k: Kin, year: number, month: number, level: number) {
+  if (
+    !memoryInt(level, 1, unlockedMoves(year, month)) ||
+    !memoryInt(month, 1, 12) ||
+    location.protocol === 'file:'
+  )
+    return;
+  const dialog = $('privateAR');
+  if (dialog.open) return;
+  const url = new URL($('openAr').href);
+  if (url.origin !== location.origin) return;
+  url.hash = 'kin=' + kinCode(k).replace('-', '');
+  say('privateMove', moveTitle(month, level) + ' · Holo AR');
+  say('privateLoading', 'Loading AR…');
+  $('privateLoading').hidden = false;
+  openDialog(dialog);
+  const signal = dialogSignal(dialog);
+  const frame = document.createElement('iframe');
+  frame.allow = 'camera; xr-spatial-tracking; fullscreen';
+  frame.referrerPolicy = 'no-referrer';
+  frame.title = 'Private AR player';
+  frame.tabIndex = 0;
+  frame.addEventListener(
+    'load',
+    () => {
+      try {
+        if (
+          frame.contentWindow?.location.href !== url.href ||
+          !frame.contentDocument?.getElementById('myMove')
+        )
+          throw Error();
+        frame.contentWindow.postMessage(
+          { type: 'keykin.move', id: (month - 1) * 5 + level },
+          location.origin,
+        );
+        $('privateLoading').hidden = true;
+      } catch {
+        frame.remove();
+        say('privateLoading', 'AR unavailable. Connect to the internet and try again.');
+      }
+    },
+    { once: true, signal },
+  );
+  signal.addEventListener(
+    'abort',
+    () => {
+      frame.remove();
+      say('privateMove', '');
+    },
+    { once: true },
+  );
+  frame.src = url.href;
+  dialog.append(frame);
+}
+
+let stopMovePreview: (() => void) | undefined;
+
+// Playback and storage are deliberately separate. No visit, play count or
+// collection update is recorded when scrubbing through the move selector.
+function renderMoves(k: Kin, preferredYear?: number, preferredMonth?: number) {
+  const keys = Object.keys(collection.moves).sort().reverse();
+  $('moveShelf').hidden = !keys.length;
+  if (!keys.length) return;
+  const menu = $('moveMonth'),
+    preview = $('movePreview'),
+    name = $('moveName');
+  const play = $('movePlay'),
+    ar = $('moveAR');
+  const parts = (key: string) => key.split('-').map(Number);
+  menu.replaceChildren(
+    ...keys.map((key) => {
+      const [year, month] = parts(key);
+      return new Option(dateNames[month - 1] + ' ' + year, key);
+    }),
+  );
+  menu.value =
+    keys.find((key) => {
+      const [year, month] = parts(key);
+      return year === preferredYear && month === preferredMonth;
+    }) ??
+    keys.find((key) => parts(key)[0] === preferredYear) ??
+    keys[0];
+
+  let [year, month] = parts(menu.value);
+  let level = 1,
+    frame = 0;
+  const label = play.querySelector('span')!;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    label.textContent = 'Replay';
+  };
+  const draw = (time: number) => {
+    if (noGpu) return;
+    const c = canvasContext(preview);
+    try {
+      c.clearRect(0, 0, preview.width, preview.height);
+      c.drawImage(
+        kinView(k, { ...sampleMove(month, level, time), w: preview.width, h: preview.height }),
+        0,
+        0,
+      );
+    } catch {
+      stop();
+      preview.hidden = play.disabled = true;
+      say('moveGuide', 'Move previews require WebGL 2. Your unlocked moves are safe.');
+    }
+  };
+  preview.hidden = play.disabled = noGpu;
+  ar.hidden = location.protocol === 'file:';
+  ar.disabled = noGpu;
+  ar.onclick = () => {
+    stop();
+    playMoveInAR(k, year, month, level);
+  };
+
+  function replay() {
+    if (frame) {
+      stop();
+      draw(0.42);
+      return;
+    }
+    if (reduceMotion.matches) {
+      draw(0.42);
+      say('moveGuide', 'Showing a still pose with reduced motion on.');
+      return;
+    }
+    const start = performance.now();
+    const tick = (time: number) => {
+      if (document.hidden || !$('collection').open || reduceMotion.matches) {
+        stop();
+        return;
+      }
+      const elapsed = (time - start) / 1000;
+      if (elapsed >= moveDuration(month, level)) stop();
+      else frame = requestAnimationFrame(tick);
+      draw(elapsed);
+    };
+    label.textContent = 'Stop';
+    frame = requestAnimationFrame(tick);
+  }
+  function select(next: number) {
+    stop();
+    level = next;
+    name.textContent = moveTitle(month, level);
+    const earned = unlockedMoves(year, month);
+    say(
+      'moveGuide',
+      noGpu
+        ? 'Preview unavailable. Your unlocked moves are safe.'
+        : earned === 5
+          ? 'All five moves unlocked.'
+          : 'Next move at ' + moveMilestones[earned] + ' active days. They don’t have to be in a row.',
+    );
+    for (const [i, button] of buttons.entries()) {
+      const title = moveTitle(month, i + 1);
+      button.disabled = i >= earned;
+      button.ariaLabel = title + (button.disabled ? ' · Locked' : '');
+      button.title = button.ariaLabel;
+      button.ariaPressed = String(level === i + 1);
+    }
+    draw(0.42);
+  }
+  const buttons = moveMilestones.map((_, i) => {
+    const button = document.createElement('button');
+    button.textContent = String(i + 1);
+    button.onclick = () => select(i + 1);
+    return button;
+  });
+  $('moveKeys').replaceChildren(...buttons);
+  menu.onchange = () => {
+    [year, month] = parts(menu.value);
+    select(unlockedMoves(year, month));
+  };
+  play.onclick = replay;
+  document.addEventListener('visibilitychange', stop);
+  stopMovePreview = () => {
+    stop();
+    document.removeEventListener('visibilitychange', stop);
+    $('moveKeys').replaceChildren();
+    menu.replaceChildren();
+    menu.onchange = play.onclick = ar.onclick = null;
+    name.textContent = $('moveGuide').textContent = '';
+    canvasContext(preview).clearRect(0, 0, preview.width, preview.height);
+    $('moveShelf').hidden = true;
+  };
+  select(unlockedMoves(year, month));
 }

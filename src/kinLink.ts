@@ -30,9 +30,8 @@ function clearKinLink() {
   }
 }
 
-async function copyKinLink(button: HTMLButtonElement): Promise<void> {
+async function copyKinLink(button: HTMLButtonElement, url = kinLink(kin())): Promise<void> {
   const dialog = button.closest('dialog');
-  const url = kinLink(kin());
   const original = [...button.childNodes];
   button.disabled = true;
   try {
@@ -44,12 +43,15 @@ async function copyKinLink(button: HTMLButtonElement): Promise<void> {
     }, 1800);
   } catch {
     button.disabled = false;
-    if (!dialog?.open) return;
+    if (!dialog?.open || button.hidden) return;
     let field = dialog.querySelector<HTMLInputElement>('.manualKinLink');
     if (!field) {
       field = document.createElement('input');
       field.className = 'manualKinLink';
-      field.setAttribute('aria-label', 'Copy this public Kin link');
+      field.setAttribute(
+        'aria-label',
+        button.id === 'copyArLink' ? 'Copy this AR link' : 'Copy this public Kin link',
+      );
       field.readOnly = true;
       button.after(field);
       dialog.addEventListener('close', () => field?.remove(), { once: true });

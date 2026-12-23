@@ -830,6 +830,13 @@ async function openAlbum() {
   say('sheetStatus', 'Getting everyone together…');
   menu.replaceChildren(new Option('Meet a kin…', ''));
   menu.disabled = $('saveAlbum').disabled = true;
+  const annualYear = Number(data.end.slice(0, 4));
+  const moves = $('yearbookMoves');
+  moves.hidden = sample || !data.months.some((_, i) => unlockedMoves(annualYear, i + 1));
+  moves.onclick = () => {
+    book.close();
+    openCollection(annualYear, section + 1);
+  };
   openDialog(book);
   const circle = (x: number, y: number, r: number, color: string) => {
     c.fillStyle = color;
