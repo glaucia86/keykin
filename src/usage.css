@@ -1,0 +1,230 @@
+/* A full-page dialog pauses the Studio stage without destroying its selected edition. */
+#usageDesk {
+  --ink:#191a23; --sub:#535467; --lavender:#eaedff; --line:#deded9;
+  width:100%;height:100dvh;max-width:none;max-height:none;inset:0;position:fixed;
+  margin:0;border:0;border-radius:0;padding:0;overflow:auto;overscroll-behavior:contain;
+  color:var(--ink);background:var(--surface);font:16px/1.42 var(--font-body);
+}
+#usageDesk::backdrop {background:var(--surface);backdrop-filter:none}
+#usageDesk :is(h2,h3,p) {margin:0}
+:where(#usageDesk) button,.usageBox button {font-weight:700;min-height:var(--touch-target)}
+#usageDesk svg {stroke-width:1.9}
+.usageBound {width:min(calc(100% - 2 * max(5.5vw,var(--safe-x))),1210px);margin-inline:auto}
+#usageHeading:focus {outline:none}
+.usageTop {border-bottom:1px solid var(--line)}
+.usageTop .usageBound,.usageTitle,.usageTitle>div,.usageCalendar,.usageTools,.usageNav,.usagePetHead,.usagePlotHead,.usagePlotFoot,.usageHistoryHead,.usageDetails,.usageBottom,.usageBoxHead,.usagePlay,.usageTricks>div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.usageTop .usageBound {min-height:79px;padding:5px 0 8px;position:relative}
+#usageHome {font:400 33px/1 var(--font-display);letter-spacing:-.038em;gap:8px}
+#usageHome svg {width:36px;height:32px;color:var(--action)}
+.usageNav {align-self:stretch;gap:32px;margin-left:32px;font-size:15px}
+.usageNav button {position:relative}
+.usageNav [aria-current] {color:var(--action)}
+.usageNav [aria-current]::after {content:'';position:absolute;inset:auto 0 -8px;height:3px;background:currentColor;border-radius:6px}
+.usageNav [aria-current] svg {stroke-width:2.5}
+.usageTools {gap:16px}
+#usageSettings,#usageShelf {width:44px}
+#usageSettings svg {width:23px;height:23px}
+.usagePrimary,#usageDance,#usageAR {background:var(--action);border-radius:13px;box-shadow:var(--shadow-action);color:white;font-size:15px;padding:0 19px}
+.usagePrimary:hover,#usageDance:hover,#usageAR:hover {color:white;background:var(--action-hover)}
+.usagePrimary:active,#usageDance:active,#usageAR:active {transform:translateY(3px);box-shadow:var(--shadow-pressed)}
+.usageTitle {margin:30px 0 23px}
+#usageHeading {font:400 clamp(52px,5.4vw,80px)/1 var(--font-display);letter-spacing:-.041em}
+#usageHeading span {color:var(--action)}
+#usageBadge {background:#fff0bc;color:#57400b;border-radius:7px;padding:5px 9px 6px;text-transform:uppercase;font:12px/1.25 var(--font-mono);letter-spacing:.05em;margin:10px 0 0 5px}
+.usageCalendar {gap:0;background:#fffefb;border:1px solid #c6c6c3;border-radius:13px;box-shadow:0 2px #2f324522;padding:1px 3px}
+.usageCalendar>button {width:40px}
+.usageCalendar button:disabled {opacity:.28}
+.usageCalendar label {position:relative;gap:9px;font-weight:700;padding:0 5px;height:44px}
+.usageCalendar label:focus-within {outline:3px solid var(--action)}
+.usageCalendar select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.usageCalendar label svg:last-of-type {width:15px}
+#usageNotice:not([hidden]){margin:-4px 0 18px;color:var(--text-body);font-size:15px}
+.usageMain {display:grid;grid-template-columns:minmax(0,2.08fr) minmax(300px,1fr);gap:24px}
+.usagePanel {min-width:0;border:1px solid #d9d9d3;border-radius:24px;background:#fffefa;box-shadow:0 3px 0 #2324360b}
+.usagePlot {padding:25px clamp(20px,2vw,31px) 23px;display:flex;flex-direction:column}
+#usagePeriods {display:grid;grid-template-columns:repeat(4,1fr);margin:0 -4px 0;gap:3px;border-bottom:1px solid var(--line)}
+#usagePeriods button {position:relative;align-items:flex-start;text-align:left;flex-direction:column;gap:4px;padding:0 3px 20px 9%;font-size:15px;color:var(--sub)}
+#usagePeriods button:first-child {padding-left:4px}
+#usagePeriods b {color:var(--ink);letter-spacing:-.027em;font:400 clamp(22px,2.7vw,39px)/1.11 var(--font-display)}
+#usagePeriods :is(button:hover,[aria-pressed=true]),#usagePeriods :is(button:hover,[aria-pressed=true]) b,#usageCustom.selected {color:var(--action)}
+#usagePeriods [aria-pressed=true]::after {content:'';height:4px;position:absolute;inset:auto 1px -1px;background:currentColor;border-radius:6px}
+#usageDesk h3 {font:400 25px/1.12 var(--font-display);letter-spacing:-.038em}
+.usagePlotHead {margin:19px 0 12px;align-items:flex-start}
+.usagePlotHead>div:first-child {display:flex;align-items:flex-start;gap:7px 14px;flex-direction:column}
+#usageDelta {font-size:14px;color:var(--sub)}
+#usageCustom,#usageManage {font-size:14px;gap:5px;border:1px solid var(--line);padding:0 13px;border-radius:12px;background:#fff}
+#usageDates {display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-bottom:15px}
+#usageDates label {flex-direction:column;align-items:start;gap:4px;font-size:13px}
+#usageDates input {min-width:0;width:155px;height:44px;background:white;border:1px solid #b7b7bd;border-radius:9px;padding:0 5px;font-size:15px}
+.usageChart {flex:1;position:relative;margin:10px 0 27px 48px;min-height:194px}
+#usageAxes {position:absolute;inset:0 0 0 -48px;display:flex;flex-direction:column;justify-content:space-between}
+#usageAxes span {height:0;display:flex;align-items:center;gap:6px;font:12px/1 var(--font-mono);color:var(--sub)}
+#usageAxes span::after {content:'';position:absolute;left:46px;right:0;border-top:1px dashed #d9d9db}
+#usageAxes span:last-child::after {border-top-style:solid}
+#usageBars,#usageTicks {position:absolute;inset:0;display:flex;align-items:stretch;gap:0}
+#usageBars button {flex:1;display:flex;align-items:flex-end;justify-content:center;min-width:0}
+#usageBars i {display:block;width:68%;max-width:56px;background:#455af4;height:max(4px,var(--height));border-radius:5px 5px 1px 1px}
+#usageBars .absent i {background:none;border-top:2px dashed #a6a7b1;border-radius:0;height:1px}
+#usageBars .zero i {background:#cdd2ff;height:4px}
+#usageBars button[data-highlight]:not(.absent,.zero) i {background:var(--reward);box-shadow:inset 0 -3px #e5ac29}
+#usageBars button:focus-visible {outline-offset:0}
+#usageTicks {inset:calc(100% + 8px) 0 auto;pointer-events:none}
+#usageTicks span {flex:1;min-width:0;color:var(--sub);font:12px/1.3 var(--font-mono);text-align:center;white-space:nowrap}
+#usageNone {position:absolute;inset:40% 0 auto;text-align:center;pointer-events:none;font-weight:bold;background:#fffefa}
+.usagePlotFoot,.usageDetails,.usageBottom {font-size:14px;color:var(--sub)}
+.usagePlotFoot {margin-top:10px;flex-wrap:wrap;gap:6px}
+#usagePoint {display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:700}
+#usagePoint::before {content:'';flex:none;width:11px;height:11px;border-radius:3px;background:var(--reward)}
+.usagePet {overflow:hidden;display:flex;flex-direction:column;position:relative;background:radial-gradient(circle,#a3afe65e 1px,transparent 1.3px) 0 0/18px 18px,linear-gradient(150deg,#e8eaff 15%,#cdd4ff 100%);border-color:#c4ccf7}
+.usagePetHead {position:absolute;inset:16px 18px auto 24px;z-index:1;pointer-events:none}
+#usageShelf {pointer-events:auto;border:1px solid #bfc6ee;border-radius:50%;background:#ffffffa1}
+#usageName {color:#243aa9}
+#usagePet {flex:1;position:relative;display:grid;width:100%;isolation:isolate;min-height:279px;overflow:hidden}
+#usageToy {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 9px #27309725)}
+#usagePet:has(canvas[hidden])::after {content:'>_';display:grid;place-items:center;font:bold 46px var(--font-mono);width:140px;height:120px;color:#1e35cd;background:white;border-radius:30px;box-shadow:0 10px #a0aee0;transform:rotate(-10deg)}
+#usagePet i {position:absolute;background:var(--action);width:29px;aspect-ratio:1;clip-path:polygon(50% 0,62% 36%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 36%);top:41%;left:13%;transform:rotate(12deg)}
+#usagePet i:nth-child(2) {top:22%;left:76%;width:21px;background:white}
+#usagePet i:nth-child(3) {top:62%;left:83%;width:16px}
+#usagePet:focus-visible {outline-offset:-7px}
+.usageTricks {margin:0 14px 14px;background:#fffefa;border:1px solid #c3c7df;border-radius:17px;padding:16px 18px 11px;box-shadow:0 2px #1a237322}
+.usageTricks>div:first-child {font-weight:700;font-size:16px;letter-spacing:-.02em}
+#usageMoveCount {font:13px var(--font-mono);color:var(--sub)}
+#usageMoves {gap:8px;margin:10px 0 16px}
+#usageMoves button {flex:1;background:var(--key-face);border-radius:10px;color:var(--ink);border:1px solid #a5a6ae;min-height:40px;font-family:var(--font-mono);font-size:14px;box-shadow:0 3px #c4c2b9}
+#usageMoves button[aria-pressed=true] {border-color:#cc971e;background:var(--reward);box-shadow:0 3px #b5881e}
+#usageMoves button:hover:enabled {border-color:var(--action);color:var(--action-deep)}
+.usagePlay {gap:9px}
+#usageDance {flex:1}
+#usageAR {padding:0 13px;color:var(--action);background:var(--lavender);box-shadow:0 4px #b0bafa}
+#usageEarn {display:block;text-align:center;margin-top:11px;font-size:13px;color:var(--sub)}
+.usageHistory,.usageAnalysis {padding:25px 30px;margin-top:24px}
+.usageHistoryHead {justify-content:start;flex-wrap:wrap}
+#usageActive {color:var(--sub);font-size:15px}
+.usageKey {margin-left:auto;display:flex;gap:5px;font-size:13px;color:var(--sub);align-items:center}
+.usageKey i {width:14px;height:14px;border-radius:3px}
+#usageMapScroll {overflow-x:auto;overscroll-behavior-inline:contain;margin:18px -5px 12px;padding:5px;scrollbar-width:thin}
+#usageMap {display:grid;position:relative;min-width:765px;grid-template-columns:38px repeat(var(--weeks),minmax(0,1fr));gap:4px;align-items:center}
+#usageMap span {font:12px var(--font-mono);white-space:nowrap;color:var(--sub)}
+#usageMap button {width:100%;min-width:0;min-height:0;aspect-ratio:1;border-radius:4px}
+#usageMap button:is(:hover,:focus-visible):enabled {outline:2px solid var(--ink);outline-offset:1px}
+#usageMap [data-shade=unknown] {background:#fffefa;border:1px dashed #cbcbd1}
+#usageMap [data-shade=future] {border:1px solid var(--line)}
+#usageMap [data-shade="0"],.usageKey i:first-of-type {background:#eeefed}
+#usageMap [data-shade="1"],.usageKey i:nth-of-type(2) {background:#dce1ff}
+#usageMap [data-shade="2"],.usageKey i:nth-of-type(3) {background:#a5afff}
+#usageMap [data-shade="3"],.usageKey i:nth-of-type(4) {background:#687afa}
+#usageMap [data-shade="4"],.usageKey i:nth-of-type(5) {background:var(--action)}
+.usageAnalysis {display:grid;grid-template-columns:24% minmax(0,1fr);gap:24px}
+.usageNumbers {display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.usageNumbers span,.usageAnalysis p,#usageDesk .usageBottom p {color:var(--sub);font-size:14px}
+.usageNumbers b {display:block;font:800 22px var(--font-display);letter-spacing:-.04em;overflow-wrap:anywhere;color:var(--ink)}
+#usageDesk .usageAnalysis p {margin-top:9px;font-size:14px;color:var(--sub)}
+#usageMix {display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:20px}
+#usageMix>div {display:flex;flex-basis:100%;border-radius:6px;height:13px;overflow:hidden}
+#usageMix>span {font-size:14px;display:flex;align-items:center;gap:6px}
+#usageMix>span::before {content:'';width:10px;height:10px;border-radius:3px}
+#usageMix div span:first-child,#usageMix>span:nth-child(2)::before {background:var(--action)}
+#usageMix div span:nth-child(2),#usageMix>span:nth-child(3)::before {background:#aab3ff}
+#usageMix div span:nth-child(3),#usageMix>span:nth-child(4)::before {background:var(--reward)}
+#usageTable {margin:19px 0 0}
+#usageTable summary {font-size:15px;font-weight:700;color:var(--action)}
+#usageTable table {width:100%;text-align:left;font-variant-numeric:tabular-nums;border-collapse:collapse}
+#usageTable :is(th,td){border-bottom:1px solid var(--line);padding:7px}
+#usageTable :is(th,td):last-child{text-align:right}
+.usageBottom {margin:24px 0 48px}
+.usageBox {background:var(--surface);max-height:90dvh;color:var(--text)}
+.usageBox h2 {font-size:38px;margin:0 0 12px}
+.usageBoxHead {align-items:start}
+.usageBoxHead .close {position:static}
+.usageBox p,#summaryPicker p {font-size:15px;color:var(--sub,var(--text-body))}
+#usageConfirm>div {display:flex;gap:30px;justify-content:end}
+#usageErase {color:var(--text-error)}
+#usageFeedback:not(:empty) {font-weight:700}
+#summaryPicker {background:#edf0ff;padding:14px;border-radius:12px;margin-bottom:18px}
+#summaryPicker p {margin-bottom:0}
+#setup.usageImport #choosePanel {display:flex;flex-direction:column}
+#setup.usageImport #alternative {order:2}
+@media(max-width:1060px){
+  .usageBound{width:94%}
+  .usageMain{gap:16px;grid-template-columns:minmax(0,1fr) minmax(280px,34%)}
+  .usagePlot{padding:20px 16px}
+  .usagePlotHead{margin-top:22px}
+  #usagePeriods button{font-size:13px;padding-left:3px}
+  .usageAnalysis{grid-template-columns:1fr}
+  .usageTricks{padding:13px 12px;margin:0 10px 10px}
+  #usageMoves {gap:5px}
+  #usageMap{gap:3px}
+  #usageTicks span {font-size:10px}
+  .usageNav{gap:18px}
+}
+@media(max-width:800px){
+  .usageMain{grid-template-columns:1fr}
+  #usagePet{min-height:225px}
+  .usagePet{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+  .usageTricks{margin:12px 12px 12px 0}
+  .usageHistory,.usageAnalysis{margin-top:16px;padding:20px}
+  .usageTop .usageBound{min-height:68px;gap:0}
+  .usageTools{gap:4px}
+  .usagePrimary{padding:0 12px}
+  #usageHome{font-size:26px;gap:5px}
+  #usageHome svg{width:29px}
+  .usageNav{gap:17px;margin:0;font-size:14px}
+  #usageHeading {font-size:47px}
+  .usageTitle{margin:22px 0 20px}
+  .usageDetails{flex-wrap:wrap}
+}
+@media(max-width:640px){
+  .usageBound{width:calc(100% - max(32px,2 * var(--safe-x)))}
+  .usageTop .usageBound{flex-wrap:wrap;min-height:0;padding:9px 0 0}
+  .usageTools{order:2}
+  .usageNav{order:3;flex-basis:100%;justify-content:start;gap:25px;margin:4px 0 0}
+  .usageNav [aria-current]::after{bottom:-1px}
+  .usageTitle {flex-wrap:wrap;gap:15px}
+  #usageBadge {font-size:10px;margin:5px 0 0 0}
+  .usageCalendar{width:100%}
+  #usageHeading{font-size:42px}
+  .usageChart{min-height:142px;margin-left:37px}
+  #usageAxes{left:-37px}
+  #usageAxes span{font-size:10px}
+  #usageAxes span::after{left:36px}
+  .usagePlotHead>div:first-child{gap:4px}
+  #usageDesk h3{font-size:21px}
+  #usageDelta{font-size:12px}
+  .usagePlotFoot,.usageDetails,.usageBottom{font-size:12px;flex-wrap:wrap}
+  #usageRange{display:none}
+  #usagePeriods button{font-size:12px;padding:0 1px 15px}
+  #usagePeriods b{font-size:clamp(18px,5.5vw,26px)}
+  #usageCustom{font-size:12px;padding:0 8px}
+  .usagePlot {padding:18px 12px}
+  .usagePanel {border-radius:18px}
+  .usagePetHead {inset:12px 10px auto 16px}
+  .usagePet {display:flex}
+  .usageTricks {width:calc(100% - 20px);margin:0 10px 10px}
+  #usageShelf{min-height:40px!important;width:40px}
+  .usagePetHead #usageName {font-size:25px}
+  #usagePet {min-height:228px}
+  #usagePet i:first-child{left:18%}
+  .usageNumbers{grid-template-columns:1fr 1fr}
+  .usageHistory,.usageAnalysis{padding:20px 15px}
+  .usageCalendar>button {width:50px}
+  #usageMapScroll {margin-top:12px}
+  .usageKey{margin-left:0}
+  #usageSettings {width:36px}
+  #usageImport,#usageRefresh {font-size:14px}
+  #usageDates label {flex:1;min-width:112px}
+  #usageDates input {width:100%}
+}
+@media(max-width:400px){
+  .usagePlotHead{gap:4px}
+  .usageNav{gap:16px}
+  .usagePlotHead>div:first-child {min-width:0}
+  #usagePeriods button{font-size:11px}
+  #usageHeading{font-size:37px}
+  #usageBadge{font-size:9px}
+  #usageTicks span{font-size:9px}
+}
+@media(forced-colors:active){
+  #usageBars i,#usageMap button{forced-color-adjust:none}
+}
+
+@media(max-width:1160px) and (min-width:961px){#home nav{gap:14px;font-size:14px}#home .mast{width:93%}}

@@ -14,7 +14,9 @@ The same traits that shape the companion drive the labels. The keycap represents
 
 The studio uses a single Three.js renderer. Eight light sources follow the face, chest LEDs and desk controls. The lid, visor, display and cable move apart in local space. The camera projects their anchors onto a separate Canvas 2D overlay. The live lighting and callouts stay out of the film.
 
-The Holo Card preview tilts four printed layers. Motion sensors are optional. The PNG is a still image. Browsers omit the `#kin=` fragment from requests to the web host. Older `?kin=` links still send the code on first load. The code omits session files, exact counts, dates, handles and project names. A phone can also receive a code by hand.
+Choose **Play in AR** on the Holo Card to open the same Kin on this phone. Try tabletop placement on an ARCore phone, touch controls, or experimental hand gestures. Choose **Show AR card** for a stationary QR edition. The [Holo AR guide](holo-ar.md) covers device support, the camera-free 3D view and private HTTPS testing.
+
+The classic Holo Card preview tilts four printed layers. Motion sensors are optional. The PNG is a still image. Browsers omit the `#kin=` fragment from requests to the web host. Older `?kin=` links still send the code on first load. The code omits session files, exact counts, dates, handles and project names. A phone can also receive a code by hand.
 
 ## Change map
 

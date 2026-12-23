@@ -174,6 +174,21 @@ def main():
     card = asset(HOME, image)
     assert card.suffix in {".png", ".jpg", ".jpeg"}, card
     assert (home.meta["og:image:width"], home.meta["og:image:height"]) == ("1200", "630")
+    ar = Page("ar/")
+    assert ar.meta["referrer"] == "no-referrer" and "noindex" in ar.meta["robots"]
+    assert ar.scripts == [SITE / "static/engine.js", SITE / "static/ar.js"] and not ar.frames
+    assert ar.csp == (
+        "default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; "
+        "img-src 'self'; font-src 'self'; media-src 'self' blob:; connect-src 'none'; "
+        "base-uri 'none'; form-action 'none'"
+    )
+    shell = (SITE / "sw.js").read_text()
+    for name in ("arDetector.js", "arHandWorker.js", "gestures/gesture_recognizer.task",
+                 "gestures/vision_wasm_internal.js", "gestures/vision_wasm_internal.wasm"):
+        asset(ar.url, "../static/" + name)
+        assert name not in shell
+    assert "keykin-test-origin" not in shell
+    assert "keykin-test-origin" not in (SITE / "ar/index.html").read_text()
     check_manifest()
     check_policy(Page("static/isolate.html"), isolated=True)
     print("Pages routes, assets, security policies and manifest passed.")

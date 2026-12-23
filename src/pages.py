@@ -3,14 +3,14 @@ import hashlib
 import json
 from pathlib import Path
 from shutil import copyfile
-from build import ROOT, STATIC_FILES, build
+from build import HAND_FILES, HAND_RUNTIME, ROOT, STATIC_FILES, ar_page, build
 
 DEST = ROOT.parent / "site"
 URL = "https://glaucia86.github.io/keykin/"
 SOURCE = "https://github.com/glaucia86/keykin"
 CARD = "art/social.jpg"
-TITLE = "Keykin | Your year in Codex"
-DESCRIPTION = "Turn your Codex tokens into a 3D keyboard companion, a holo card and an 18-second film. Your session files stay on your device."
+TITLE = "Keykin | Your Codex activity"
+DESCRIPTION = "Track your Codex tokens, play with your 3D companion in AR and turn a month or year into an 18-second film. Your logs stay on your device."
 ALT = "Keykin, your code in character. Piko, a yellow keyboard companion, jumps between floating keycaps."
 ART = ["hero", "hero-576", "book", "cap1", "cap2", "cap3"] + [f"pal{i}" for i in range(6)]
 
@@ -20,8 +20,15 @@ def main():
     (DEST / "studio").mkdir(exist_ok=True)
     (DEST / "static").mkdir(exist_ok=True)
     (DEST / "icons").mkdir(exist_ok=True)
-    for name in STATIC_FILES:
+    (DEST / "ar").mkdir(exist_ok=True)
+    (DEST / "ar/index.html").write_text(ar_page(), encoding="utf-8")
+    # Fetch camera assets on demand, outside the studio service worker shell.
+    for name in (*STATIC_FILES, "ar.css", "ar.js", "arDetector.js"):
         copyfile(ROOT / "static" / name, DEST / "static" / name)
+    (DEST / "static/gestures").mkdir(exist_ok=True)
+    for name in (*HAND_FILES, *HAND_RUNTIME, "NOTICE"):
+        copyfile(ROOT / "static/gestures" / name, DEST / "static/gestures" / name)
+    copyfile(ROOT / "static/arHandWorker.js", DEST / "static/arHandWorker.js")
     for icon in (ROOT / "icons").glob("*.png"):
         copyfile(icon, DEST / "icons" / icon.name)
     copyfile(ROOT / "manifest.json", DEST / "manifest.json")

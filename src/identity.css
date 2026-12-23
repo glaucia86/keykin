@@ -47,3 +47,34 @@
   #shelfView small {font-size:var(--size-caption)}
   #collection .shelfActions {gap:6px 14px}
 }
+
+/* The move player shares the Studio renderer. Keep both actions and the five
+   keys in reach on a narrow phone without squeezing the labels. */
+#moveShelf {margin:16px 0 20px;border:1px solid var(--divider);border-radius:18px;background:var(--surface);padding:14px 15px;min-width:0}
+#moveShelf .moveHead {display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:8px}
+#moveHeading {font:23px/1.1 var(--font-display);letter-spacing:-.04em}
+#moveMonth {background:var(--surface-field);width:auto;max-width:100%;min-height:44px;margin:0;padding:6px 10px;font-weight:700;font-size:var(--size-label)}
+#moveShelf .moveBody {display:flex;align-items:center;justify-content:center;gap:16px;margin-top:8px}
+#movePreview {display:block;width:min(34%,186px);height:auto;flex-shrink:0;border-radius:14px;background:radial-gradient(#fff 11%,transparent 12%) 0 0/12px 12px,#e6ebff}
+#moveKeys {display:flex;gap:6px}
+#moveKeys button {min-width:44px;border-radius:11px;background:#fff;border:1px solid #b9bfd9;box-shadow:0 3px #b9bfd9;font-family:var(--font-mono)}
+#moveKeys button[aria-pressed=true] {background:var(--reward);border-color:#c58500;box-shadow:0 3px #c58500}
+#moveShelf #moveName {font-weight:bold;margin:15px 0 8px;color:var(--text)}
+#moveShelf #moveGuide {margin:10px 0 0;font-size:var(--size-hint)}
+#moveShelf #moveAR,#album #yearbookMoves {font-weight:700;color:var(--action-deep);min-height:44px}
+#privateAR[open] {display:flex;flex-direction:column;position:fixed;inset:0;margin:0;padding:0;border-radius:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--surface);overflow:hidden}
+#privateAR .modalHead {display:flex;justify-content:space-between;align-items:center;padding:var(--safe-y) var(--safe-x) 6px 20px;gap:8px;border-bottom:1px solid var(--divider)}
+#privateAR .close {position:static;width:44px;height:44px}
+#privateAR iframe {width:100%;flex:1;border:0;display:block}
+#privateLoading {margin:auto;padding:20px;color:var(--text)}
+@media(max-width:540px) {
+  #moveShelf .moveBody {flex-direction:column}
+  #movePreview {width:min(160px,42vw)}
+  #moveShelf .moveHead {justify-content:center}
+  #moveShelf .shelfActions {justify-content:center}
+  #moveShelf #moveName,#moveShelf #moveGuide {text-align:center}
+}
+@media(max-width:345px){
+  #moveShelf {padding-inline:6px}
+  #moveKeys {gap:3px}
+}

@@ -14,7 +14,12 @@
   </ul>
   <p id="importError" role="alert"></p>
   <section id="choosePanel">
-    <label class="yearPick">Activity year (UTC)<select id="importYear"><option>2026</option></select></label>
+    <div id="summaryPicker" hidden>
+      <button class="outline" id="openUsageFile">[[upload]] Open usage summary</button>
+      <input type="file" id="usageFile" accept=".json,application/json" hidden>
+      <p>On a phone, open the small JSON from your computer. Keep the sessions folder on your computer.</p>
+    </div>
+    <label class="yearPick"><span id="yearBasis">Activity year (UTC)</span><select id="importYear"><option>2026</option></select></label>
     <div id="localChoice">
       <h3>Use local Codex sessions</h3>
       <p id="createHint">Logs can contain private messages and code. Choose <b id="yearHint">2026</b> or <b>sessions</b>. Never select the entire <b>.codex</b> folder.</p>
@@ -43,14 +48,14 @@
     </div>
     <details>
       <summary>What will be included? [[chevron-down]]</summary>
-      <p>Keykin counts activity in the selected year by UTC day. A year folder can miss sessions started earlier. The <b>sessions</b> folder can include several years and accounts.</p>
+      <p>My usage counts sessions in the computer’s time zone. Recaps and pasted daily totals use UTC. A year folder can miss sessions started earlier. The <b>sessions</b> folder can include several years and accounts.</p>
       <p>Deleted logs, cloud work or activity on other devices may be missing. Treat your totals as estimates.</p>
       <p>Some browsers call this an “upload.” Keykin reads matching logs locally and keeps summaries in this tab’s memory. You can disconnect before choosing a folder.</p>
       <p>The reader estimates eye color from local event hours and antenna length from gaps between usage events. A daily report has neither, so both traits stay neutral.</p>
-      <p>Reimporting updates your companion. Editions and memories stay in this tab unless you enable storage in My collection.</p>
+      <p>Importing a recap updates your companion. Checking usage leaves your edition unchanged. Editions and memories stay in this tab unless you enable storage in My collection.</p>
     </details>
     <details id="alternative">
-      <summary>Only use ChatGPT on the web? [[chevron-down]]</summary>
+      <summary>Paste daily totals (JSON) [[chevron-down]]</summary>
       <p>Signing in to ChatGPT won’t give Keykin your history. If your workspace offers Personal Analytics, ask for a daily report there. Available dates vary.</p>
       <p class="sample" id="query">@personal-analytics Return my available Codex token totals for each day of 2026 in JSON only, in this format {"dailyUsageBuckets":[{"startDate":"YYYY-MM-DD","tokens":123}]}. Include only verified dates and counts. Exclude Work, projects, names and messages. Never estimate. If unavailable, say so.</p>
       <button id="copyQuery" class="textButton">Copy prompt</button>

@@ -303,7 +303,9 @@ function setUp() {
   initHome();
   setupStageLoop();
   setupLiving();
-  void setupIdentity().then(welcomeKin);
+  const identityReady = setupIdentity();
+  void identityReady.then(welcomeKin);
+  usageDesk.setup(identityReady);
 }
 // The low-priority export script follows the app. All deferred scripts
 // have either run or failed by DOMContentLoaded, even on a slow connection.
@@ -443,6 +445,7 @@ function download(blob: Blob | null, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 45000);
 }
 function imageName() {
+  if (holo.arKin) return 'keykin-ar-' + kinCode(holo.arKin).replace('-', '') + '.png';
   return fileName() + ($('holoPreview').hidden ? '.png' : '-holo.png');
 }
 function still() {

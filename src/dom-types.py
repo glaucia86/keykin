@@ -16,7 +16,7 @@ class Controls(HTMLParser):
             self.tags[key] = tag
 
 parser = Controls()
-for template in ("index", "home", "import", "twins", "identity", "cinemaLab", "playroom"):
+for template in ("index", "home", "import", "twins", "identity", "cinemaLab", "playroom", "usage"):
     parser.feed((ROOT / f"{template}.html").read_text(encoding="utf-8"))
 rows = [f"  '{key}': '{tag}';" for key, tag in sorted(parser.tags.items())]
 (ROOT / "dom.d.ts").write_text(

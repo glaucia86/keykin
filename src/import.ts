@@ -22,7 +22,7 @@ type DroppedDirectory = {
 };
 type SessionDirectory = FileSystemDirectoryHandle | DroppedDirectory;
 type SessionFile = FileSystemFileHandle | DroppedFile;
-type SessionCandidates<T> = Map<string, { plain: boolean; item: T }>;
+type SessionCandidates<T> = Map<string, { plain: boolean; name: string; item: T }>;
 interface Window {
   directKeykin: () => Promise<void>;
 }
@@ -50,7 +50,8 @@ function eligible<T>(files: SessionCandidates<T>, name: string, item: T) {
   const id = m[1].toLowerCase(),
     plain = !m[2];
   const existing = files.get(id);
-  if (!existing || (plain && !existing.plain)) files.set(id, { plain, item });
+  if (!existing || (plain && !existing.plain) || (plain === existing.plain && name < existing.name))
+    files.set(id, { plain, name, item });
 }
 function numericFolder(root: string, depth: number, name: string) {
   const level = depth + (/^20\d\d$/.test(root) ? 1 : 0);
@@ -185,7 +186,11 @@ function problem(reason: string) {
   endRead();
   say(
     'importError',
-    knownImportError(reason) ? errors[reason].replace('2026', String(importYear())) : errors.read,
+    reason === 'report' && $('setup').classList.contains('usageImport')
+      ? 'Choose a valid Keykin usage summary or paste daily totals from a single year. No data was replaced.'
+      : knownImportError(reason)
+        ? errors[reason].replace('2026', String(importYear()))
+        : errors.read,
   );
   showImportHelp();
 }
@@ -219,6 +224,23 @@ function replaceData(data: StudioData, recordVisit = true) {
   sync();
   if (recordVisit) visitKin();
   switchPerformer();
+}
+// Only explicit recap creation may adopt an edition or reset the Studio.
+function presentRecap(d: UsageData, handle: FileSystemDirectoryHandle | null) {
+  selectedHandle = handle;
+  const previous = latestEdition();
+  adoptEdition(d);
+  replaceData(d);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (!previous && !noGpu && !reduceMotion.matches && !document.hidden) openLab('Birth');
+  else if (previous) {
+    const active = latestEdition();
+    announce(
+      active === previous
+        ? 'Activity updated. Your edition is unchanged.'
+        : active.kin.name + ' is back. Compare edition ' + active.edition + ' in My collection.',
+    );
+  }
 }
 function processInSandbox(
   payload: ReaderRequest,
@@ -262,24 +284,18 @@ function processInSandbox(
       problem(data.failure);
       return;
     }
-    if ('result' in data) {
-      const d = data.result;
-      selectedHandle = handle;
+    if ('usage' in data || 'result' in data) {
+      const dashboard = $('setup').classList.contains('usageImport');
+      const recap = 'result' in data ? data.result : data.recap;
+      if (dashboard && !('usage' in data)) return problem('empty');
       endRead();
       $('setup').close();
-      const previous = latestEdition();
-      adoptEdition(d);
-      replaceData(d);
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      if (!previous && !noGpu && !reduceMotion.matches && !document.hidden) openLab('Birth');
-      else if (previous) {
-        const active = latestEdition();
-        announce(
-          active === previous
-            ? 'Activity updated. Your edition is unchanged.'
-            : active.kin.name + ' is back. Compare edition ' + active.edition + ' in My collection.',
-        );
+      if (dashboard || !recap) {
+        if ('usage' in data) void usageDesk.accept(data.usage, recap, handle);
+        return;
       }
+      presentRecap(recap, handle);
+      if ('usage' in data) usageDesk.fromRecap(data.usage, recap, handle);
       return;
     }
     if (Number.isInteger(data.step) && data.all) {
@@ -293,7 +309,12 @@ function processInSandbox(
     link.port1.postMessage({
       ...payload,
       year: importYear(),
-      through: new Date(Date.now()).toISOString().slice(0, 10),
+      usage: {
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        generatedAt: new Date(Date.now()).toISOString(),
+        includeRecap: true,
+        strictReportYear: !$('setup').classList.contains('usageImport'),
+      },
     });
   } catch {
     link.port2.close();
@@ -357,7 +378,13 @@ function bindFolderDrop() {
   const hasFiles = (e: DragEvent): e is DragEvent & { dataTransfer: DataTransfer } =>
     !!e.dataTransfer?.types.includes('Files');
   const available = () =>
-    !loading && !rendering && $('busyPanel').hidden && !document.querySelector('dialog[open]:not(#setup)');
+    !loading &&
+    !rendering &&
+    $('busyPanel').hidden &&
+    (!document.querySelector('dialog[open]:not(#setup)') ||
+      ($('setup').open &&
+        $('setup').classList.contains('usageImport') &&
+        !document.querySelector('dialog[open]:not(#setup,#usageDesk)')));
   const hide = () => {
     clearTimeout(timer);
     zone.hidden = true;
@@ -456,6 +483,36 @@ function updateImportUI() {
     say('fileNotice', '');
   }
 }
+function usageImportMode(enabled: boolean) {
+  const setup = $('setup');
+  setup.classList.toggle('usageImport', enabled);
+  $('summaryPicker').hidden = !enabled;
+  $('phonePath').hidden = enabled;
+  $('fromPhone').hidden = enabled;
+  say('yearBasis', enabled ? 'Session year (local)' : 'Activity year (UTC)');
+  say('createTitle', enabled ? 'Import usage.' : 'Meet your Keykin.');
+  if (enabled) {
+    const y = Math.max(2026, Math.min(2099, new Date(Date.now()).getFullYear()));
+    const select = $('importYear');
+    if (!Array.from(select.options).some((o) => o.value === String(y))) select.add(new Option(String(y)));
+    select.value = String(y);
+    select.dispatchEvent(new Event('change'));
+  }
+}
+async function refreshUsage(handle: FileSystemDirectoryHandle, year: number) {
+  usageImportMode(true);
+  $('importYear').value = String(year);
+  $('importYear').dispatchEvent(new Event('change'));
+  const ver = startRead();
+  try {
+    const allowed = await handle.requestPermission({ mode: 'read' });
+    if (!currentRead(ver)) return;
+    if (allowed === 'granted') await scan(handle, ver);
+    else problem('permission');
+  } catch {
+    if (currentRead(ver)) problem('permission');
+  }
+}
 function setupImports() {
   const ua = 'userAgentData' in navigator ? navigator.userAgentData : null;
   const preferred = ua && typeof ua === 'object' && 'platform' in ua ? ua.platform : null;
@@ -494,6 +551,20 @@ function setupImports() {
   );
   $('copyPath').onclick = () => copy('path', 'copyPath');
   $('copyQuery').onclick = () => copy('query', 'copyQuery');
+  $('openUsageFile').onclick = () => $('usageFile').click();
+  $('usageFile').onchange = async () => {
+    const file = $('usageFile').files?.[0];
+    $('usageFile').value = '';
+    if (!file) return;
+    if (file.size > 100000) return problem('report');
+    const ver = startRead();
+    try {
+      const report = await file.text();
+      if (currentRead(ver)) processInSandbox({ report }, ver);
+    } catch {
+      if (currentRead(ver)) problem('read');
+    }
+  };
   $('chooseFolder').onclick = pick;
   $('backupPicker').onclick = () => {
     window.onKeykinGesture?.();
@@ -528,6 +599,7 @@ function setupImports() {
     () => {
       if (!$('setup').open) {
         endRead();
+        usageImportMode(false);
         say('importError', '');
       }
     },
@@ -548,6 +620,7 @@ function setupImports() {
   );
   $('clearData').onclick = $('startAgain').onclick = () => {
     selectedHandle = null;
+    usageDesk.clearRecap();
     endRead();
     $('privacy').close();
     replaceData(demo());

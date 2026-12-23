@@ -1,13 +1,14 @@
 /*
  * This code runs in a short-lived worker in an opaque sandbox. It has no
- * network access. Only totals, normalized bands, coarse habits and status messages leave.
+ * network access. Only daily or monthly summaries, coarse habits and status messages leave.
  */
 'use strict';
 
 // The worker bootstrap injects the bundled decompressor before this script.
 declare const fzstd: typeof import('fzstd');
 
-type UsageEvent = [day: string, tokens: number, key: string, mix: TokenMix | null, time: number];
+type UsageEvent = [time: number, tokens: number, key: string, mix: TokenMix | null];
+type UsageRequest = NonNullable<ReaderRequest['usage']>;
 type ParsedFile = { events: UsageEvent[]; uncertain: boolean };
 type ImportBudget = { bytes: number; records: number };
 
@@ -22,7 +23,8 @@ const readLimits = {
 };
 class ImportLimit extends Error {}
 
-// A fresh worker handles exactly one selected UTC year.
+// A fresh worker handles one selected year. The recap always uses UTC.
+// The dashboard projects the same accepted events onto its source calendar.
 let readerYear = 2026;
 let endDay = '';
 const natural = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
@@ -35,7 +37,7 @@ function validDay(day: unknown): day is string {
   return Number.isFinite(time) && new Date(time).toISOString().startsWith(day);
 }
 
-function utcDay(t: unknown): string | null {
+function eventTime(t: unknown): number | null {
   if (
     typeof t !== 'string' ||
     !validDay(t.slice(0, 10)) ||
@@ -43,10 +45,49 @@ function utcDay(t: unknown): string | null {
   )
     return null;
   const time = Date.parse(t);
-  return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : null;
+  return Number.isFinite(time) ? time : null;
 }
 
-const within = (day: string): boolean => day >= readerYear + '-01-01' && day <= endDay;
+function validYear(year: unknown): year is number {
+  return natural(year) && year >= 2026 && year <= 2099;
+}
+
+function isoTime(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length === 24 &&
+    eventTime(value) !== null &&
+    new Date(value).toISOString() === value
+  );
+}
+
+const utcDay = (time: number): string => new Date(time).toISOString().slice(0, 10);
+
+// Format the actual event instant in the requested zone. A single offset for
+// the year would assign events near midnight to the wrong day across DST.
+function calendar(timeZone: unknown) {
+  if (timeZone === 'UTC') return utcDay;
+  if (typeof timeZone !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_+/-]{0,79}$/.test(timeZone)) throw Error('range');
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return (time: number) => {
+    let year = '',
+      month = '',
+      day = '';
+    for (const part of formatter.formatToParts(time)) {
+      if (part.type === 'year') year = part.value;
+      if (part.type === 'month') month = part.value;
+      if (part.type === 'day') day = part.value;
+    }
+    return year + '-' + month + '-' + day;
+  };
+}
+
+const within = (day: string, cutoff = endDay): boolean => day.startsWith(readerYear + '-') && day <= cutoff;
 
 function amount(u: unknown): number | null {
   if (!isRecord(u)) return null;
@@ -175,7 +216,7 @@ function aggregate(
   };
 }
 
-function fromReport(text: string): UsageData {
+function fromReport(text: string, usage?: UsageRequest): ReaderReply {
   if (typeof text !== 'string' || text.length > 100000) throw new Error('report');
   const rows: unknown = JSON.parse(
     text
@@ -185,12 +226,48 @@ function fromReport(text: string): UsageData {
   );
   if (
     !isRecord(rows) ||
-    Object.keys(rows).length !== 1 ||
     !Array.isArray(rows.dailyUsageBuckets) ||
+    !rows.dailyUsageBuckets.length ||
     rows.dailyUsageBuckets.length > 366
   )
-    throw new Error('report');
+    throw Error('report');
+
+  const transfer = rows.kind === 'keykin.usage';
+  let timeZone = 'UTC',
+    generatedAt = usage?.generatedAt;
+  let coverage: UsageSummary['coverage'] = 'complete';
+  if (transfer) {
+    // Private summaries carry their source calendar. Do not reinterpret a
+    // desktop day in the phone's time zone or feed it to the UTC recap.
+    if (
+      !usage ||
+      Object.keys(rows).length !== 7 ||
+      rows.version !== 1 ||
+      !validYear(rows.year) ||
+      typeof rows.timeZone !== 'string' ||
+      !isoTime(rows.generatedAt) ||
+      rows.generatedAt > usage.generatedAt ||
+      (rows.coverage !== 'complete' && rows.coverage !== 'partial' && rows.coverage !== 'unknown')
+    )
+      throw Error('report');
+    readerYear = rows.year;
+    timeZone = rows.timeZone;
+    generatedAt = rows.generatedAt;
+    coverage = rows.coverage;
+  } else {
+    if (Object.keys(rows).length !== 1) throw Error('report');
+    const first: unknown = rows.dailyUsageBuckets[0];
+    if (usage && !usage.strictReportYear && isRecord(first) && validDay(first.startDate)) {
+      readerYear = Number(first.startDate.slice(0, 4));
+      if (!validYear(readerYear)) throw Error('report');
+    }
+  }
+  if (generatedAt) {
+    const cap = calendar(timeZone)(Date.parse(generatedAt));
+    endDay = cap < readerYear + '-12-31' ? cap : readerYear + '-12-31';
+  }
   const days = new Map<string, number>();
+  let total = 0;
   const buckets: unknown[] = rows.dailyUsageBuckets;
   for (const row of buckets) {
     if (!isRecord(row)) throw new Error('report');
@@ -204,9 +281,24 @@ function fromReport(text: string): UsageData {
       (days.has(day) && days.get(day) !== n)
     )
       throw new Error('report');
+    if (!days.has(day)) total = safeSum(total, n);
     days.set(day, n);
   }
-  return aggregate(days, 'report', 0, 0, false);
+  if (!usage || !generatedAt) return { result: aggregate(days, 'report', 0, 0, false) };
+  const expected = 1 + (Date.parse(endDay) - Date.UTC(readerYear, 0, 1)) / 86400000;
+  const summary: UsageSummary = {
+    version: 1,
+    year: readerYear,
+    source: transfer ? 'transfer' : 'report',
+    timeZone,
+    generatedAt,
+    days: [...days.keys()].sort().map((date) => ({ date, tokens: days.get(date)! })),
+    coverage: coverage === 'complete' && days.size < expected ? 'partial' : coverage,
+  };
+  // All-zero day buckets are useful information. They have no character traits.
+  return !transfer && usage.includeRecap && total > 0
+    ? { usage: summary, recap: aggregate(days, 'report', 0, 0, false) }
+    : { usage: summary };
 }
 
 // Only inspect the Zstandard envelope (RFC 8878 §3.1). fzstd 0.1.1 allocates
@@ -356,7 +448,11 @@ async function readLines(file: File, budget: ImportBudget, accept: (line: string
   }
 }
 
-async function collect(file: File, budget: ImportBudget): Promise<ParsedFile> {
+async function collect(
+  file: File,
+  budget: ImportBudget,
+  include: (time: number) => boolean,
+): Promise<ParsedFile> {
   let base: number | null = null;
   let baseMix: TokenMix | null = null;
   let uncertain = false,
@@ -374,12 +470,15 @@ async function collect(file: File, budget: ImportBudget): Promise<ParsedFile> {
     key: string | null,
     mix: TokenMix | null,
   ): void {
-    const day = utcDay(timestamp);
-    if (!day || !natural(tokens)) {
+    const time = eventTime(timestamp);
+    if (time === null || !natural(tokens)) {
       uncertain = true;
       return;
     }
-    if (!within(day) || tokens === 0) return;
+    // Explicit IDs can conflict across New Year. Resolve them before either
+    // calendar projection so separate yearly scans of the same files agree.
+    // A fallback key includes the instant itself and can be filtered early.
+    if (tokens === 0 || (!key && !include(time))) return;
     // Cap all candidate arrays before precedence and cross-file deduplication.
     // A timestamp with unbounded fractional digits could otherwise dominate a key.
     if (--budget.records < 0 || (!key && String(timestamp).length > 256)) throw new ImportLimit();
@@ -389,7 +488,7 @@ async function collect(file: File, budget: ImportBudget): Promise<ParsedFile> {
       occurrence.set(fallback, ord + 1);
       key = 't|' + fallback + '|' + ord;
     }
-    list.push([day, tokens, key, mix, Date.parse(String(timestamp))]);
+    list.push([time, tokens, key, mix]);
   }
 
   await readLines(file, budget, (line) => {
@@ -446,7 +545,43 @@ function reply(message: ReaderReply): void {
   postMessage(message);
 }
 
-async function fromFiles(files: File[]): Promise<UsageData> {
+// Conflicting copies of a response must not move its tokens across days when
+// the folder picker returns a different enumeration. Choose the earliest event,
+// then the lower total, then a complete breakdown. Mark discrepancies uncertain.
+function compareEvents(a: UsageEvent, b: UsageEvent) {
+  const delta = a[0] - b[0] || a[1] - b[1];
+  if (delta) return delta;
+  const left = a[3],
+    right = b[3];
+  if (!left || !right) return Number(!left) - Number(!right);
+  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+}
+
+// Tied events can come from overlapping files. Choose a stable owner for
+// the recap's per-session spans without keeping file names in the model.
+function compareSessions(a: UsageEvent[], b: UsageEvent[]) {
+  if (a.length !== b.length) return b.length - a.length;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i][2] !== b[i][2]) return a[i][2] < b[i][2] ? -1 : 1;
+    const delta = compareEvents(a[i], b[i]);
+    if (delta) return delta;
+  }
+  return 0;
+}
+
+function addMix(current: TokenMix | null, mix: TokenMix | null): TokenMix | null {
+  if (!current || !mix) return null;
+  for (let i = 0; i < 3; i++) current[i] = safeSum(current[i], mix[i]);
+  return current;
+}
+
+async function fromFiles(files: File[], usage?: UsageRequest, through?: string): Promise<ReaderReply> {
+  const projectRecap = !usage || usage.includeRecap === true;
+  const localDay = calendar(usage?.timeZone ?? 'UTC');
+  const today = usage ? localDay(Date.parse(usage.generatedAt)) : endDay;
+  const cutoff = through && through < today ? through : today;
+  const include = (time: number) =>
+    !!((projectRecap && within(utcDay(time))) || (usage && within(localDay(time), cutoff)));
   // File sizes bound input, including skippable frames. Charge emitted bytes
   // independently, including output from files later discarded as malformed.
   let inputBytes = 0;
@@ -455,46 +590,70 @@ async function fromFiles(files: File[]): Promise<UsageData> {
     if (file.size > readLimits.file || inputBytes > readLimits.total) throw new ImportLimit();
   }
   const budget: ImportBudget = { bytes: readLimits.total, records: readLimits.records };
-  const days = new Map<string, number>(),
-    seen = new Map<string, number>();
+  const sessions: UsageEvent[][] = [];
+  let skipped = 0,
+    uncertain = false,
+    lastProgress = 0;
+  for (const [i, file] of files.entries()) {
+    try {
+      const parsed = await collect(file, budget, include);
+      uncertain ||= parsed.uncertain;
+      if (parsed.events.length) sessions.push(parsed.events);
+    } catch (error) {
+      if (error instanceof ImportLimit) throw error;
+      skipped++;
+    }
+    if (Date.now() - lastProgress > 120 || i === files.length - 1) {
+      reply({ step: i + 1, all: files.length });
+      lastProgress = Date.now();
+    }
+  }
+
+  // Only bounded candidate usage records survive collect(), never raw lines.
+  const winners = new Map<string, UsageEvent>();
+  if (projectRecap) sessions.sort(compareSessions);
+  for (const events of sessions) {
+    for (const event of events) {
+      const old = winners.get(event[2]);
+      const order = old ? compareEvents(event, old) : -1;
+      if (old && order && (old[0] !== event[0] || old[1] !== event[1] || (old[3] && event[3]))) {
+        uncertain = true;
+      }
+      if (order < 0) winners.set(event[2], event);
+    }
+  }
+
+  const days = new Map<string, number>();
+  const local = new Map<string, UsageDay>();
   const mixes: (TokenMix | null)[] = Array.from({ length: 12 }, (): TokenMix => [0, 0, 0]);
   const periods = [0, 0, 0, 0],
     spans: number[] = [];
   let used = 0,
-    skipped = 0,
-    uncertain = false,
-    lastProgress = 0;
-  for (const [i, file] of files.entries()) {
-    let parsed: ParsedFile;
-    try {
-      parsed = await collect(file, budget);
-    } catch (error) {
-      if (error instanceof ImportLimit) throw error;
-      skipped++;
-      continue;
-    }
-    uncertain ||= parsed.uncertain;
+    total = 0;
+  for (const events of sessions) {
     const times: number[] = [];
-    for (const [day, n, key, mix, time] of parsed.events) {
-      if (seen.has(key)) {
-        if (seen.get(key) !== n) uncertain = true;
-        continue;
+    for (const event of events) {
+      const [time, n, key, mix] = event;
+      if (winners.get(key) !== event) continue;
+      if (usage) {
+        const date = localDay(time);
+        if (within(date, cutoff)) {
+          const prior: UsageDay = local.get(date) ?? { date, tokens: 0, mix: [0, 0, 0] };
+          total = safeSum(total, n);
+          prior.tokens = safeSum(prior.tokens, n);
+          prior.mix = addMix(prior.mix ?? null, mix);
+          local.set(date, prior);
+        }
       }
-      seen.set(key, n);
+      if (!projectRecap) continue;
+      const day = utcDay(time);
+      if (!within(day)) continue;
       times.push(time);
       const hour = new Date(time).getHours();
       periods[hour < 5 || hour >= 22 ? 3 : hour < 11 ? 0 : hour < 17 ? 1 : 2]++;
       days.set(day, safeSum(days.get(day) ?? 0, n));
-      // Apply the same year, source and dedup filters as the total. A single
-      // accepted increment without a complete split disables that whole month.
       const m = Number(day.slice(5, 7)) - 1;
-      const monthMix = mixes[m];
-      if (!mix) mixes[m] = null;
-      else if (monthMix) {
-        monthMix[0] = safeSum(monthMix[0], mix[0]);
-        monthMix[1] = safeSum(monthMix[1], mix[1]);
-        monthMix[2] = safeSum(monthMix[2], mix[2]);
-      }
+      mixes[m] = addMix(mixes[m], mix);
     }
     if (times.length) used++;
     times.sort((a, b) => a - b);
@@ -504,29 +663,43 @@ async function fromFiles(files: File[]): Promise<UsageData> {
       if (gap <= 30 * 60_000) activeMs += gap;
     }
     if (activeMs) spans.push(activeMs);
-    if (Date.now() - lastProgress > 120 || i === files.length - 1) {
-      reply({ step: i + 1, all: files.length });
-      lastProgress = Date.now();
-    }
   }
-  return aggregate(days, 'device', used, skipped, uncertain, mixes, periods, spans);
+  const recap = days.size
+    ? aggregate(days, 'device', used, skipped, uncertain, mixes, periods, spans)
+    : undefined;
+  if (!usage || !total) {
+    if (recap) return { result: recap };
+    throw Error('empty');
+  }
+  const summary: UsageSummary = {
+    version: 1,
+    source: 'device',
+    year: readerYear,
+    timeZone: usage.timeZone,
+    generatedAt: usage.generatedAt,
+    coverage: 'partial',
+    skipped,
+    uncertain,
+    days: [...local.values()].sort((a, b) => a.date.localeCompare(b.date)),
+  };
+  return recap ? { usage: summary, recap } : { usage: summary };
 }
 
 self.onmessage = async (event: MessageEvent<ReaderRequest>) => {
-  const {
-    files,
-    report,
-    year = 2026,
-    through = new Date(Date.now()).toISOString().slice(0, 10),
-  } = event.data;
+  const { files, report, year = 2026, through, usage } = event.data;
   try {
-    if (!Number.isInteger(year) || year < 2026 || year > 2099 || !validDay(through)) throw new Error('range');
+    if (
+      !validYear(year) ||
+      (through !== undefined && !validDay(through)) ||
+      (usage && !isoTime(usage.generatedAt))
+    )
+      throw new Error('range');
     readerYear = year;
-    endDay = through < year + '-12-31' ? through : year + '-12-31';
-    const result = files ? await fromFiles(files) : fromReport(report);
-    reply({ result });
+    const cap = usage ? usage.generatedAt.slice(0, 10) : (through ?? utcDay(Date.now()));
+    endDay = cap < year + '-12-31' ? cap : year + '-12-31';
+    reply(files ? await fromFiles(files, usage, through) : fromReport(report, usage));
   } catch (error) {
-    const range = error instanceof Error && error.message === 'range';
+    const range = error instanceof RangeError || (error instanceof Error && error.message === 'range');
     if (error instanceof ImportLimit) reply({ failure: 'limit' });
     else reply({ failure: files ? (range ? 'range' : 'empty') : 'report' });
   } finally {

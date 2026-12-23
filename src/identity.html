@@ -31,11 +31,29 @@
     <button id="reopenBox">[[refresh]] Open box</button>
   </div>
   <div id="keepsakes" role="list" aria-label="Keepsakes"></div>
+  <section id="moveShelf" aria-labelledby="moveHeading" hidden>
+    <div class="moveHead">
+      <h3 id="moveHeading">Monthly moves</h3>
+      <select id="moveMonth" aria-label="Choose a month in your collection"></select>
+    </div>
+    <div class="moveBody">
+      <canvas width="372" height="372" id="movePreview" aria-hidden="true"></canvas>
+      <div>
+        <div id="moveKeys" role="group" aria-label="Select a move"></div>
+        <p id="moveName" role="status"></p>
+        <div class="shelfActions">
+          <button id="movePlay" class="solid">[[filled/player-play]] <span>Replay</span></button>
+          <button id="moveAR">[[zoom-scan]] Play in AR</button>
+        </div>
+      </div>
+    </div>
+    <p id="moveGuide"></p>
+  </section>
   <label class="keepLocal"><input type="checkbox" id="rememberHere"><span>Remember on this device</span></label>
   <p id="memoryMode"></p>
   <details id="transfer">
     <summary>Transfer or erase memories</summary>
-    <p><b>Private backup.</b> Take your editions, play history and dates to another device. This file is unencrypted. Keep it private.</p>
+    <p><b>Private backup.</b> Take your editions, monthly moves, play history and dates to another device. This file is unencrypted. Keep it private.</p>
     <div class="shelfActions">
       <button class="outline" id="saveMemories">[[download]] Private backup</button>
       <button id="loadMemories">[[upload]] Restore backup</button>
@@ -57,4 +75,12 @@
     </div>
   </details>
   <p id="memoryNotice" role="status"></p>
+</dialog>
+
+<dialog id="privateAR" aria-label="Play a monthly move in AR">
+  <div class="modalHead">
+    <strong id="privateMove"></strong>
+    <button class="close" aria-label="Close AR">[[x]]</button>
+  </div>
+  <p role="status" id="privateLoading">Loading AR…</p>
 </dialog>

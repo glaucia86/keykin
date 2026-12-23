@@ -1,6 +1,8 @@
 // Keykin • procedural toy and camera rig. All materials and motion are generated locally.
 import * as T from 'three';
 import { expression, reachFor } from './expression';
+import { createPortal, type CardView } from './arPortal';
+import { createGround, METRES_PER_UNIT, runSpace, type SpaceInput } from './arSpace';
 import { createDome } from './dome';
 import { createBlueprint } from './blueprint';
 import { lighting, lightShader, setExposure, deskReflection } from './benchLight';
@@ -17,7 +19,26 @@ declare global {
     y: number;
     z: number;
   }
+  interface SpaceControls extends SpaceInput {
+    sample(timeMs: number): KinViewOptions;
+  }
   interface KinViewOptions {
+    card?: CardView;
+    routine?: {
+      x: number;
+      y: number;
+      turn: number;
+      lean: number;
+      nod: number;
+      stretch: number;
+      stride: number;
+      right: number;
+      left: number;
+      lift: number;
+      stance: number;
+      energy: number;
+    };
+    play?: { scale: number; yaw: number; entry: number; jump: number; x: number; y: number };
     act?: string;
     actAge?: number;
     variant?: number;
@@ -61,7 +82,9 @@ declare global {
   function kinView(spec: Kin, options?: KinViewOptions): HTMLCanvasElement;
   interface Window {
     kinView: typeof kinView;
+    startKinSpace: (session: XRSession, k: Kin, controls: SpaceControls) => Promise<void>;
     prepareKin: () => void;
+    disposeKin: () => void;
     kinSymbol: (key: number) => string;
     trimKinCache: (keep: Kin) => void;
     releaseKinInspection: () => void;
@@ -635,10 +658,27 @@ function createStudio() {
   // against their plate even on a 16-bit mobile depth buffer.
   const world = new T.Scene(),
     camera = new T.PerspectiveCamera(35, 1, 0.5, 100);
-  const rig = new T.Scene();
-  world.add(rig);
+  // Only the outer frame moves through the room. Rig motion and the IK
+  // targets below it always use the original, unscaled toy coordinates.
+  const platform = new T.Group(),
+    rig = new T.Scene();
+  platform.matrixAutoUpdate = false;
+  platform.add(rig);
+  world.add(platform);
+  let ground: ReturnType<typeof createGround> | undefined;
+  function floor() {
+    if (!ground) {
+      ground = createGround();
+      platform.add(ground.root);
+    }
+    return ground;
+  }
+  const units = new T.Vector3(),
+    eyeOffset = new T.Vector3(),
+    normal = new T.Vector3();
   const desk = deskReflection();
   world.add(desk);
+  let portal: ReturnType<typeof createPortal> | undefined;
   let cover: T.Group | undefined, blueprint: ReturnType<typeof createBlueprint> | undefined;
   const shadowTex = document.createElement('canvas');
   shadowTex.width = shadowTex.height = 192;
@@ -659,7 +699,7 @@ function createStudio() {
       new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.36 }),
     );
     sh.rotation.x = -PI / 2;
-    world.add(sh);
+    platform.add(sh);
     contact.push(sh);
   }
   const particle = new T.Object3D();
@@ -698,7 +738,15 @@ function createStudio() {
     gl.renderLists.dispose();
   }
   function dispose() {
+    if (life.signal.aborted) return;
     life.abort();
+    // The session end event restores Three's framebuffer and can restart
+    // its desktop RAF. Retire this renderer only after that handoff.
+    if (gl.xr?.getSession()) gl.xr.addEventListener('sessionend', release);
+    else release();
+  }
+  function release() {
+    gl.xr?.removeEventListener('sessionend', release);
     trim();
     releaseInspection();
     if (!suspended) disposeMeshes(world);
@@ -730,8 +778,13 @@ function createStudio() {
     { signal: life.signal },
   );
 
-  function render(spec: Kin, opt: KinViewOptions = {}) {
+  function render(spec: Kin, opt: KinViewOptions = {}, placement?: T.Matrix4) {
     if (suspended) return gl.domElement;
+    const { play } = opt;
+    platform.matrix.identity();
+    platform.visible = rig.visible = true;
+    rig.position.y = 0;
+    if (ground) ground.root.visible = false;
     const {
       w = 800,
       h = 800,
@@ -772,11 +825,11 @@ function createStudio() {
       if (hour >= 12 && hour < 17) lighting.keyTint.value.set(1.03, 0.974, 1.075);
       if (hour >= 17 && hour < 20) lighting.keyTint.value.set(1.18, 0.91, 0.72);
     }
-    if (gl.domElement.width !== w || gl.domElement.height !== h) gl.setSize(w, h, false);
+    if (!placement && (gl.domElement.width !== w || gl.domElement.height !== h)) gl.setSize(w, h, false);
     let rhythm = opt.bpm ? opt.bpm / 120 : spec.tempo || 1,
       beat = t * TAU * 2,
       phase = (opt.musicTime === undefined ? beat : opt.musicTime * TAU * 2) * rhythm;
-    let spin = -0.33,
+    let spin = play ? 0 : -0.33,
       y = 0,
       roll = 0.035,
       bow = 0.008,
@@ -1031,6 +1084,61 @@ function createStudio() {
     if (p.mood >= 0) mood = p.mood;
     smile = p.smile;
     distance += p.hang * 0.78;
+    const routine = opt.routine;
+    let stance = 0,
+      step = 0;
+    if (routine) {
+      const w = routine.energy;
+      p.x += routine.x * w;
+      jump += routine.y * w;
+      spin += routine.turn * (Math.abs(routine.turn) > Math.PI ? 1 : w);
+      stretch += routine.stretch * w;
+      wave += routine.right * w;
+      waveL += routine.left * w;
+      roll += routine.lean * w;
+      nod += routine.nod * w;
+      stride += routine.stride * w;
+      stance = routine.stance * w;
+      step = routine.lift * w;
+      // Leave room for the airborne key without changing the AR camera.
+      if (!play) {
+        distance = Math.max(distance, 9.9);
+        aim = 2.28;
+      }
+      if (w > 0.6) mood = 2;
+    }
+    let lift = 0,
+      gaze = 0;
+    if (play) {
+      if (placement) {
+        // A phone above a table sees the keycap first. Lift the gaze and
+        // pivot the head at the neck, without turning the feet to the viewer.
+        eyeOffset.setFromMatrixPosition(placement).negate().add(gl.xr.getCamera().position);
+        normal.setFromMatrixColumn(placement, 1);
+        const height = eyeOffset.dot(normal) - 2.7 * METRES_PER_UNIT * play.scale;
+        const range = eyeOffset.projectOnPlane(normal).length();
+        gaze = smooth(Math.atan2(max(0, height), range) / 1.48);
+        nod -= 0.82 * gaze;
+      }
+      // Start below the occluding surface and settle onto it. An independent
+      // squat, ballistic arc and landing add a jump without moving the floor.
+      const entry = play.entry;
+      const emergence = smooth((entry - 0.08) / 0.62);
+      lift = -4.9 * (1 - emergence) + 0.36 * sin(PI * clamp((entry - 0.58) / 0.36));
+      stretch -= 0.09 * sin(PI * clamp((entry - 0.88) / 0.26));
+      const a = play.jump;
+      if (a >= 0 && a < 0.9) {
+        const flight = clamp((a - 0.16) / 0.48);
+        const arc = 4 * flight * (1 - flight);
+        const squash = sin(PI * clamp(a / 0.16)) + sin(PI * clamp((a - 0.64) / 0.26));
+        lift += 1.53 * arc;
+        stretch += 0.08 * arc - 0.17 * squash;
+        wave += arc;
+        waveL += 1.4 * arc;
+        stride += 0.39 * arc;
+      }
+      burst = -1;
+    }
     if (opt.dome) {
       if (!cover) {
         cover = createDome();
@@ -1049,7 +1157,7 @@ function createStudio() {
     uniforms.wake.value = awake;
     uniforms.happy.value = smile;
     uniforms.look.value = film ? 0.58 * sin(t * 3) : look + p.look;
-    uniforms.tilt.value = tilt + p.tilt;
+    uniforms.tilt.value = tilt + p.tilt + 0.6 * gaze;
     const width = 1 / Math.sqrt(stretch);
     // Pull the camera back and turn the local +Z rails into a three-quarter
     // profile. Use absolute poses throughout; the cache also serves exports.
@@ -1086,6 +1194,8 @@ function createStudio() {
     tail.rotation.set(0.26 * cos(t * 1.4), 0.09 * sin(t * 1.3) - 1.58 * p.tail, 0.11 * sin(phase * 0.41));
     for (let j = 0; j < 2; j++) {
       const sign = j * 2 - 1;
+      const raised = max(0, sign * step);
+      legs[j].position.set(sign * (0.453 + stance), 0.875 + raised, 0);
       legs[j].rotation.set(sign * stride - seated * 1.27, -0.15 * sign, sign * (0.095 + 0.09 * abs(stride)));
       arms[j].rotation.set(
         -0.5 + sign * stride * 0.42,
@@ -1104,12 +1214,13 @@ function createStudio() {
       actor.rods[j].visible = actor.elbows[j].visible = false;
       ears[j].rotation.x = 0.05 * cos(t * 2.64 + j);
       const sh = contact[j + 1],
-        xx = sign * 0.53;
-      sh.position.set(xx * cos(spin), -0.1 + j * 0.008, -xx * sin(spin) + 0.09);
+        xx = sign * (0.53 + stance);
+      sh.position.set((routine ? p.x : 0) + xx * cos(spin), -0.1 + j * 0.008, -xx * sin(spin) + 0.09);
       sh.scale.set(1.46 + abs(stride), 1.5, 1);
-      sh.material.opacity = 0.39 * (1 - p.hang) * (1 - clamp(jump * 1.69)) * (1 - 0.52 * abs(stride));
+      sh.material.opacity =
+        0.39 * (1 - raised * 2) * (1 - p.hang) * (1 - clamp(jump * 1.69)) * (1 - 0.52 * abs(stride));
     }
-    contact[0].position.set(0.17, -0.112, -0.13);
+    contact[0].position.set(0.17 + (routine ? p.x : 0), -0.112, -0.13);
     contact[0].scale.set(5.19 * width, 2.8 * width, 1);
     contact[0].material.opacity = (1 - p.hang) * max(0, 0.31 - 0.13 * jump + 0.4 * (width - 1));
     for (const mesh of debris) mesh.count = 0;
@@ -1136,14 +1247,28 @@ function createStudio() {
       aim = 2.97;
       roll = 0;
     }
-    camera.aspect = w / h;
-    camera.position.set(0, aim + up, distance);
-    camera.lookAt(aimX, aim, 0);
-    camera.rotateZ(bank);
-    camera.fov = lens;
-    camera.clearViewOffset();
-    if (offsetY) camera.setViewOffset(w, h, 0, offsetY * h, w, h);
-    camera.updateProjectionMatrix();
+    if (!placement) {
+      // The explicit camera overlay uses screen coordinates. An off-axis
+      // projection moves the Kin with the gesture without tipping it over.
+      if (play) {
+        aim = 2.1;
+        const span = 0.42 * min(w / h, 1) * play.scale;
+        const radius = 4.25 / (2 * span * Math.tan((lens * PI) / 360));
+        up = radius * sin(0.18);
+        distance = radius * cos(0.18);
+      }
+      camera.aspect = w / h;
+      camera.near = play ? distance * 0.25 : 0.5;
+      camera.far = play ? distance + 10 : 100;
+      camera.position.set(0, aim + up, distance);
+      camera.lookAt(aimX, aim, 0);
+      camera.rotateZ(bank);
+      camera.fov = lens;
+      camera.clearViewOffset();
+      if (play) camera.setViewOffset(w, h, (0.5 - play.x) * w, (0.5 - play.y) * h, w, h);
+      else if (offsetY) camera.setViewOffset(w, h, 0, offsetY * h, w, h);
+      camera.updateProjectionMatrix();
+    }
     if (p.contacts.length) {
       camera.updateMatrixWorld();
       for (const target of p.contacts) {
@@ -1156,6 +1281,26 @@ function createStudio() {
           actor.gloves[j].quaternion.slerp(local, target.weight);
         }
       }
+    }
+    if (portal) portal.root.visible = !!opt.card;
+    for (const sh of contact) sh.visible = !opt.card;
+    if (play) {
+      rig.position.y = lift;
+      platform.matrix.makeRotationY(play.yaw);
+      if (placement)
+        platform.matrix.premultiply(placement).scale(units.setScalar(METRES_PER_UNIT * play.scale));
+      floor().show(play.entry, vec(inks[spec.tone]));
+      for (const sh of contact) {
+        sh.position.y = 0;
+        sh.material.opacity *= smooth((play.entry - 0.58) / 0.38) / (1 + 2.5 * max(0, lift));
+      }
+    }
+    if (opt.card) {
+      if (!portal) {
+        portal = createPortal();
+        world.add(portal.root);
+      }
+      portal.apply(opt.card, camera, t, vec(inks[spec.tone]));
     }
     const chest = opt.scan?.part === 'chest';
     const cycle = chest ? opt.scan!.age * 2 * rhythm : musicPhase / TAU;
@@ -1221,7 +1366,28 @@ function createStudio() {
     }
     return gl.domElement;
   }
-  return { render, dispose, trim, releaseInspection };
+  function startSpace(session: XRSession, k: Kin, controls: SpaceControls) {
+    const tint = vec(inks[k.tone]);
+    camera.near = 0.04;
+    camera.far = 40;
+    desk.visible = false;
+    if (portal) portal.root.visible = false;
+    if (cover) cover.visible = false;
+    for (const mesh of debris) mesh.visible = false;
+    return runSpace(gl, session, controls, (time, phase, matrix) => {
+      if (phase === 'placed') {
+        render(k, controls.sample(time), matrix);
+        return;
+      }
+      rig.visible = false;
+      for (const sh of contact) sh.visible = false;
+      platform.visible = phase === 'ready';
+      platform.matrix.copy(matrix).scale(units.setScalar(METRES_PER_UNIT));
+      floor().show(-1, tint);
+      gl.render(world, camera);
+    });
+  }
+  return { render, dispose, trim, releaseInspection, startSpace };
 }
 window.kinSymbol = (key) => ['>_', '{ }', '/ /', '+ +', '< >', '*'][key];
 let studio: ReturnType<typeof createStudio> | undefined;
@@ -1230,11 +1396,17 @@ window.prepareKin = () => {
   studio ??= createStudio();
 };
 window.kinView = (spec, options) => (studio ??= createStudio()).render(spec, options);
+window.startKinSpace = async (session, k, controls) => {
+  if (!controls.signal.aborted) await (studio ??= createStudio()).startSpace(session, k, controls);
+};
 window.trimKinCache = (keep) => studio?.trim(modelKey(keep));
 window.releaseKinInspection = () => studio?.releaseInspection();
 // The command-line film also loads this engine without the studio UI.
 window.addEventListener('pagehide', (event) => {
-  if (event.persisted) return;
-  studio?.dispose();
-  studio = undefined;
+  if (!event.persisted) window.disposeKin();
 });
+window.disposeKin = () => {
+  const current = studio;
+  studio = undefined;
+  current?.dispose();
+};

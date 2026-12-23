@@ -410,7 +410,16 @@ export function expression(k: Kin, opt: KinViewOptions, t: number, phase: number
         p.nod = -0.19 * pulse(loop, 0, 1) + 0.24 * search;
         p.roll = 0.24 * search * cos(loop * 6);
         p.z = 0.86 * press;
-        both(1.32, 1.84, 1.95, press);
+        // This knock lands on the glass in card coordinates. The normal
+        // touch-driven knock below targets the screen and would drift in AR.
+        if (opt.card) {
+          const a = opt.card.knockAge;
+          const recoil = a < 0 ? sin(PI * clamp(-a / 0.25)) : exp(-8 * a) * sin(21 * a);
+          point(-1, -1.32, 1.84, 1.95, press);
+          point(1, 1.32, 1.84, 2.02 - 0.72 * recoil, press);
+          p.press = a < 0 ? 0 : 0.72 * exp(-10 * a);
+          p.look *= 0.28;
+        } else both(1.32, 1.84, 1.95, press);
         p.eyes = 1 - 0.61 * (escape + slump);
         p.smile = 0;
         p.spin += 0.59 * cos(3 * loop) * search;

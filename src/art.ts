@@ -172,3 +172,20 @@ function companion(k: Kin): Kin {
     (k.nameId + 33) % 64,
   ]);
 }
+
+function letter(
+  c: CanvasRenderingContext2D,
+  t: string,
+  x: number,
+  y: number,
+  size: number,
+  font: string,
+  ink: string,
+  width = 620,
+  align: CanvasTextAlign = 'center',
+): void {
+  c.font = size + 'px ' + font + ',serif';
+  c.fillStyle = ink;
+  c.textAlign = align;
+  c.fillText(t, x, y, width);
+}
